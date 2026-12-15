@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { JAPAN_CITIES } from '../data/japanCities';
 import { pickLocalized, t } from '../utils/i18n';
+import { COUNTRY_CURRENCY_MAP, getDefaultCurrencyForCountry } from '../utils/tripImporter';
 
 export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSave }) {
   const [title, setTitle] = useState('');
+  const [country, setCountry] = useState('JP');
   const [region, setRegion] = useState('Tokyo');
   const [startDate, setStartDate] = useState('2026-12-20');
   const [daysCount, setDaysCount] = useState(5);
@@ -15,6 +17,7 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
     if (!isOpen) return;
     if (initialTrip) {
       setTitle(initialTrip.title || '');
+      setCountry(initialTrip.country || 'JP');
       setRegion(initialTrip.region || 'Tokyo');
       setStartDate(initialTrip.startDate || '2026-12-20');
       setDaysCount(initialTrip.days?.length || 5);
@@ -22,6 +25,7 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
       setMembersText((initialTrip.members || ['Me']).join(', '));
     } else {
       setTitle('');
+      setCountry('JP');
       setRegion('Tokyo');
       setStartDate(new Date().toISOString().slice(0, 10));
       setDaysCount(5);
@@ -39,10 +43,12 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
       .map((s) => s.trim())
       .filter(Boolean);
     onSave({
-      title: title.trim() || `${region} Japan Trip`,
-      region,
+      title: title.trim() || `${region} Trip`,
+      country,
+      defaultCurrency: getDefaultCurrencyForCountry(country),
+      region: region.trim() || 'Tokyo',
       startDate,
-      daysCount: Math.max(1, Math.min(21, Number(daysCount) || 5)),
+      daysCount: Math.max(1, Math.min(30, Number(daysCount) || 5)),
       budgetHkd: Math.max(500, Number(budgetHkd) || 15000),
       members: members.length ? members : ['Me'],
     });
@@ -66,22 +72,45 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
                 className="input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="北海道冬季雪祭 6日之旅"
+                placeholder="北海道冬季自駕 8日 (2027-01)"
                 required
               />
             </div>
 
             <div className="grid-2">
               <div>
-                <label className="form-label">{t(lang, 'trip.region')}</label>
-                <select className="select" value={region} onChange={(e) => setRegion(e.target.value)}>
-                  {JAPAN_CITIES.map((c) => (
-                    <option key={c.id} value={c.names.en}>
-                      {pickLocalized(c.names, lang)} ({c.names.en})
+                <label className="form-label">{t(lang, 'trip.country')}</label>
+                <select className="select" value={country} onChange={(e) => setCountry(e.target.value)}>
+                  {Object.entries(COUNTRY_CURRENCY_MAP).map(([code, meta]) => (
+                    <option key={code} value={code}>
+                      {meta.label}
                     </option>
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="form-label">{t(lang, 'trip.region')}</label>
+                <input
+                  className="input"
+                  list="trip-region-presets"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  placeholder="Tokyo / Kyoto / Chongqing"
+                />
+                <datalist id="trip-region-presets">
+                  {JAPAN_CITIES.map((c) => (
+                    <option key={c.id} value={c.names.en}>
+                      {pickLocalized(c.names, lang)}
+                    </option>
+                  ))}
+                  <option value="Chongqing">重慶</option>
+                  <option value="Taipei">台北</option>
+                  <option value="Seoul">首爾</option>
+                </datalist>
+              </div>
+            </div>
+
+            <div className="grid-3">
               <div>
                 <label className="form-label">{t(lang, 'trip.startDate')}</label>
                 <input
@@ -91,15 +120,12 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </div>
-            </div>
-
-            <div className="grid-2">
               <div>
                 <label className="form-label">{t(lang, 'trip.daysCount')}</label>
                 <input
                   type="number"
                   min={1}
-                  max={21}
+                  max={30}
                   className="input num"
                   value={daysCount}
                   onChange={(e) => setDaysCount(e.target.value)}

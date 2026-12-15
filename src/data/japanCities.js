@@ -66,13 +66,29 @@ export const SHINKANSEN_CORRIDORS = [
   },
 ];
 
-export function matchCityCoords(regionText = '') {
+export function matchCityCoords(regionText = '', days = []) {
   const txt = String(regionText).toLowerCase();
   if (txt.includes('kyoto') || txt.includes('京都')) return JAPAN_CITIES[1];
-  if (txt.includes('osaka') || txt.includes('大阪') || txt.includes('kansai') || txt.includes('關西') || txt.includes('关西') || txt.includes('간사이')) return JAPAN_CITIES[2];
+  if (txt.includes('osaka') || txt.includes('大阪') || txt.includes('kansai') || txt.includes('關西') || txt.includes('关西') || txt.includes('간사이') || txt.includes('神戶') || txt.includes('kobe')) return JAPAN_CITIES[2];
   if (txt.includes('sapporo') || txt.includes('hokkaido') || txt.includes('札幌') || txt.includes('北海道') || txt.includes('삿포로')) return JAPAN_CITIES[3];
   if (txt.includes('fukuoka') || txt.includes('hakata') || txt.includes('福岡') || txt.includes('博多') || txt.includes('후쿠오카')) return JAPAN_CITIES[4];
   if (txt.includes('nagoya') || txt.includes('名古屋') || txt.includes('나고야')) return JAPAN_CITIES[5];
   if (txt.includes('okinawa') || txt.includes('naha') || txt.includes('沖繩') || txt.includes('沖縄') || txt.includes('오키나와')) return JAPAN_CITIES[6];
+  if (txt.includes('chongqing') || txt.includes('重慶') || txt.includes('重庆')) {
+    return { id: 'chongqing', lat: 29.563, lng: 106.5516, names: { 'zh-HK': '重慶', en: 'Chongqing', ja: '重慶', 'zh-CN': '重庆', ko: '충칭' } };
+  }
+  if (txt.includes('taipei') || txt.includes('台北') || txt.includes('臺北')) {
+    return { id: 'taipei', lat: 25.033, lng: 121.5654, names: { 'zh-HK': '台北', en: 'Taipei', ja: '台北', 'zh-CN': '台北', ko: '타이베이' } };
+  }
+  if (txt.includes('seoul') || txt.includes('首爾') || txt.includes('首尔') || txt.includes('서울')) {
+    return { id: 'seoul', lat: 37.5665, lng: 126.978, names: { 'zh-HK': '首爾', en: 'Seoul', ja: 'ソウル', 'zh-CN': '首尔', ko: '서울' } };
+  }
+  for (const d of days || []) {
+    for (const s of d.stops || []) {
+      if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))) {
+        return { id: 'custom', lat: Number(s.lat), lng: Number(s.lng) };
+      }
+    }
+  }
   return JAPAN_CITIES[0];
 }

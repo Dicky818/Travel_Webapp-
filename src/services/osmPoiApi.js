@@ -67,10 +67,11 @@ export async function fetchOsmNearbyPois(category, bounds) {
   return [];
 }
 
-export async function searchJapanPlace(query) {
+export async function searchJapanPlace(query, countryCode = 'jp') {
   if (!query || !query.trim()) return [];
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=jp&limit=6&addressdetails=1&q=${encodeURIComponent(query.trim())}`;
+    const cc = countryCode ? `&countrycodes=${encodeURIComponent(countryCode.toLowerCase())}` : '';
+    const url = `https://nominatim.openstreetmap.org/search?format=json${cc}&limit=6&addressdetails=1&q=${encodeURIComponent(query.trim())}`;
     const res = await fetch(url, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(7000),

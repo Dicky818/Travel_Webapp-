@@ -1,4 +1,4 @@
-import { convertCurrency } from './currency';
+import { convertCurrency } from './currency.js';
 
 export const EXPENSE_CATEGORIES = [
   { key: 'food', color: '#ea580c' },
@@ -13,6 +13,10 @@ export const PAYMENT_METHODS = ['card', 'cash', 'ic', 'epay'];
 
 export function computeExpenseHkd(expense, ratesFromHkd) {
   if (!expense) return 0;
+  const lockedBase = Number(expense.baseAmountHkd);
+  if (Number.isFinite(lockedBase) && lockedBase > 0) {
+    return lockedBase;
+  }
   const amt = Number(expense.amount) || 0;
   const curr = expense.currency || 'JPY';
   if (curr === 'HKD') return amt;
@@ -55,6 +59,7 @@ export function computeSettlements(expenses = [], members = [], ratesFromHkd = {
   }
 
   for (const exp of expenses) {
+    if (exp.isSettled) continue;
     const hkd = computeExpenseHkd(exp, ratesFromHkd);
     const payer = ledger[exp.payer] ? exp.payer : roster[0];
     ledger[payer].paidHkd += hkd;

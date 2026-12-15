@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Globe,
   History,
+  Lock,
   Maximize2,
   Minimize2,
   Pencil,
@@ -43,6 +44,7 @@ export default function TopBar({
   onDeleteTrip,
   onExportJson,
   onImportJsonFile,
+  onOpenSync,
   activeTab,
   onSelectTab,
   panelExpanded,
@@ -165,6 +167,20 @@ export default function TopBar({
                 </span>
               </button>
               <div className="dropdown-divider" />
+              <button
+                type="button"
+                id="open-private-sync-btn"
+                className="dropdown-item"
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onOpenSync?.();
+                }}
+              >
+                <span>
+                  <Lock size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'sync.menuBtn')}
+                </span>
+              </button>
               <button
                 type="button"
                 className="dropdown-item"

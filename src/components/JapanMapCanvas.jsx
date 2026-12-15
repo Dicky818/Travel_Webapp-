@@ -102,7 +102,7 @@ export default function JapanMapCanvas({
   // Initialize Leaflet Map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const centerCity = matchCityCoords(trip?.region);
+    const centerCity = matchCityCoords(trip?.region, trip?.days);
     const map = L.map(containerRef.current, {
       center: [centerCity.lat, centerCity.lng],
       zoom: 12,

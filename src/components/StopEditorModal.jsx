@@ -10,6 +10,7 @@ export default function StopEditorModal({
   lang,
   isOpen,
   days,
+  tripCountry = 'JP',
   initialDayIndex = 0,
   initialStop = null,
   pickedCoords,
@@ -73,7 +74,7 @@ export default function StopEditorModal({
     if (!searchQuery.trim()) return;
     setSearching(true);
     try {
-      const list = await searchJapanPlace(searchQuery);
+      const list = await searchJapanPlace(searchQuery, tripCountry || 'jp');
       setSearchResults(list);
     } finally {
       setSearching(false);

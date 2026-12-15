@@ -5,6 +5,7 @@ import { formatMoney } from '../utils/currency';
 import { EXPENSE_CATEGORIES, computeSettlements } from '../utils/expenses';
 import { computeTripDistanceKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
+import FlightsHotelsCard from './FlightsHotelsCard';
 
 export default function SummaryPanel({
   lang,
@@ -144,6 +145,9 @@ export default function SummaryPanel({
           </div>
         </div>
       </div>
+
+      {/* Flights & Accommodations */}
+      <FlightsHotelsCard lang={lang} trip={trip} />
 
       {/* Chart + Settlement */}
       <div className="grid-2">

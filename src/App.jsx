@@ -9,6 +9,7 @@ import JapanMapCanvas from './components/JapanMapCanvas';
 import KpiStrip from './components/KpiStrip';
 import MobileBottomNav from './components/MobileBottomNav';
 import PackingPanel from './components/PackingPanel';
+import PrivateSyncModal from './components/PrivateSyncModal';
 import StopEditorModal from './components/StopEditorModal';
 import SummaryPanel from './components/SummaryPanel';
 import ToolsPanel from './components/ToolsPanel';
@@ -30,6 +31,7 @@ import {
   parseImportedBackupJson,
   saveAppState,
 } from './utils/storage';
+import { extractTripsFromJsonText, getDefaultCurrencyForCountry } from './utils/tripImporter';
 
 export default function App() {
   const [appState, setAppState] = useState(() => loadAppState());
@@ -43,6 +45,7 @@ export default function App() {
   const [detailPayload, setDetailPayload] = useState(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [tripModal, setTripModal] = useState({ open: false, mode: 'new' });
   const [stopModal, setStopModal] = useState({
     open: false,
@@ -77,12 +80,12 @@ export default function App() {
     fetchLiveFxFromHkd(false).then(setFxState);
   }, []);
 
-  // Fetch live Japan weather for active trip region
+  // Fetch live weather for active trip region/coords
   useEffect(() => {
     if (!activeTrip) return;
-    const city = matchCityCoords(activeTrip.region);
+    const city = matchCityCoords(activeTrip.region, activeTrip.days);
     fetchJapanWeather(city.lat, city.lng, city.id).then(setWeather);
-  }, [activeTrip?.region]);
+  }, [activeTrip?.id, activeTrip?.region]);
 
   const effectiveRates = useMemo(
     () => getEffectiveRates(fxState?.rates, appState.customJpyPerHkd),
@@ -135,6 +138,9 @@ export default function App() {
         return {
           ...tr,
           title: payload.title,
+          country: payload.country || tr.country || 'JP',
+          defaultCurrency:
+            payload.defaultCurrency || getDefaultCurrencyForCountry(payload.country || 'JP'),
           region: payload.region,
           startDate: payload.startDate,
           budgetHkd: payload.budgetHkd,
@@ -151,10 +157,15 @@ export default function App() {
       const newTrip = {
         id: `trip_${Date.now()}`,
         title: payload.title,
+        country: payload.country || 'JP',
+        defaultCurrency:
+          payload.defaultCurrency || getDefaultCurrencyForCountry(payload.country || 'JP'),
         region: payload.region,
         startDate: payload.startDate,
         budgetHkd: payload.budgetHkd,
         members: payload.members,
+        flights: [],
+        accommodations: [],
         days,
         wishlist: [],
         expenses: [],
@@ -169,6 +180,21 @@ export default function App() {
       setActiveDayIndex(-1);
     }
     setTripModal({ open: false, mode: 'new' });
+  };
+
+  const mergeImportedTrips = (incomingTrips) => {
+    if (!Array.isArray(incomingTrips) || incomingTrips.length === 0) return;
+    setAppState((prev) => {
+      const incomingMap = new Map(incomingTrips.map((tr) => [tr.id, tr]));
+      const kept = prev.trips.filter((tr) => !incomingMap.has(tr.id));
+      const merged = [...incomingTrips, ...kept];
+      return {
+        ...prev,
+        trips: merged,
+        activeTripId: incomingTrips[0].id,
+      };
+    });
+    setActiveDayIndex(-1);
   };
 
   const handleDuplicateTrip = () => {
@@ -202,7 +228,14 @@ export default function App() {
   const handleImportJsonFile = (file) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const imported = parseImportedBackupJson(String(reader.result || ''));
+      const rawText = String(reader.result || '');
+      const extracted = extractTripsFromJsonText(rawText, file?.name || '');
+      if (extracted?.mode === 'merge_trips') {
+        mergeImportedTrips(extracted.trips);
+        notify(t(lang, 'sync.importMerged', { n: extracted.trips.length }));
+        return;
+      }
+      const imported = parseImportedBackupJson(rawText);
       if (!imported) {
         notify(t(lang, 'trip.restoreInvalid'));
         return;
@@ -211,6 +244,26 @@ export default function App() {
       notify(t(lang, 'trip.restoreSuccess'));
     };
     reader.readAsText(file);
+  };
+
+  const handleImportMultipleFiles = async (files) => {
+    const collected = [];
+    for (const file of files) {
+      const text = await file.text();
+      const extracted = extractTripsFromJsonText(text, file.name);
+      if (extracted?.mode === 'merge_trips') {
+        collected.push(...extracted.trips);
+      } else if (extracted?.mode === 'full_backup' && Array.isArray(extracted.data?.trips)) {
+        collected.push(...extracted.data.trips);
+      }
+    }
+    if (collected.length === 0) {
+      notify(t(lang, 'trip.restoreInvalid'));
+      return;
+    }
+    mergeImportedTrips(collected);
+    setSyncOpen(false);
+    notify(t(lang, 'sync.importMerged', { n: collected.length }));
   };
 
   // Itinerary Stop Actions
@@ -344,6 +397,7 @@ export default function App() {
           onDeleteTrip={handleDeleteTrip}
           onExportJson={() => exportStateAsJson(appState)}
           onImportJsonFile={handleImportJsonFile}
+          onOpenSync={() => setSyncOpen(true)}
           activeTab={activeTab}
           onSelectTab={(tab) => {
             setActiveTab(tab);
@@ -520,6 +574,14 @@ export default function App() {
                     expenses: (tr.expenses || []).filter((e) => e.id !== exId),
                   }))
                 }
+                onToggleSettled={(exId) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    expenses: (tr.expenses || []).map((e) =>
+                      e.id === exId ? { ...e, isSettled: !e.isSettled } : e,
+                    ),
+                  }))
+                }
                 onNotify={notify}
               />
             )}
@@ -681,6 +743,7 @@ export default function App() {
           lang={lang}
           isOpen={stopModal.open && !pickMode}
           days={activeTrip?.days || []}
+          tripCountry={activeTrip?.country || 'JP'}
           initialDayIndex={stopModal.dayIndex}
           initialStop={stopModal.stop}
           pickedCoords={pickedCoords}
@@ -693,6 +756,24 @@ export default function App() {
             setPickedCoords(null);
           }}
           onSave={handleSaveStop}
+        />
+
+        <PrivateSyncModal
+          lang={lang}
+          isOpen={syncOpen}
+          appState={appState}
+          onClose={() => setSyncOpen(false)}
+          onApplyPullResult={(res) => {
+            if (res.mode === 'full_state' && res.state) {
+              setAppState((prev) => ({ ...prev, ...res.state }));
+              setActiveDayIndex(-1);
+            } else if (res.mode === 'merge_trips') {
+              mergeImportedTrips(res.trips);
+            }
+            setSyncOpen(false);
+          }}
+          onImportMultipleFiles={handleImportMultipleFiles}
+          onNotify={notify}
         />
 
         {toast && <div className="toast-pill">{toast}</div>}

@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v1.0.0';
-export const APP_RELEASE_DATE = '2026-12-14';
+export const APP_VERSION = 'v1.1.0';
+export const APP_RELEASE_DATE = '2026-12-15';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.1.0',
+    date: '2026-12-15',
+    title: {
+      'zh-HK': '私人倉庫同步・批次行程匯入・航班住宿卡・跨區幣別升級',
+      en: 'Private Repo Sync, Batch JSON Import, Flights/Hotels Card & Cross-Region Currency',
+      ja: '非公開リポジトリ同期・一括JSON取込・フライト/宿泊カード・多地域通貨対応',
+      'zh-CN': '私有仓库同步・批量行程导入・航班住宿卡・跨区币种升级',
+      ko: '프라이빗 저장소 동기화 · JSON 일괄 가져오기 · 항공/숙소 카드 · 현지 통화 지원',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增「私人倉庫同步 / 批次匯入 JSON」中心：支援透過 Fine-Grained PAT 直接讀寫個人 GitHub Private Repo，以及本機一次多選外部行程 JSON 自動補全座標、NFKC 修復字元與合併匯入',
+          en: 'Added Private Repo Sync & Batch JSON Import modal: pull/push trips directly to your private GitHub repo via browser-local PAT, or multi-select external JSON files with auto geocoding & NFKC text cleanup',
+          ja: 'プライベートリポジトリ同期＆複数JSON一括取込を追加：個人非公開GitHubリポジトリとの直接同期および外部形式JSONの自動座標補完・文字正規化マージに対応',
+          'zh-CN': '新增「私有仓库同步 / 批量导入 JSON」中心：支持通过 Fine-Grained PAT 直接读写个人 GitHub Private Repo，以及本地多选外部行程 JSON 自动补全坐标与合并导入',
+          ko: '프라이빗 저장소 동기화 & 다중 JSON 가져오기 추가: 개인 GitHub Private Repo 직접 동기화 및 외부 일정 JSON 자동 좌표 보완/병합 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '行程與總覽新增「航班與住宿預訂速覽卡」，自動整合航班號、起降時間、民宿地址與入住日期',
+          en: 'Added Flights & Lodging overview card in Itinerary and Summary, consolidating flight numbers, schedules, hotel addresses, and check-in/out dates',
+          ja: '旅程表・サマリーに「フライト・宿泊予約サマリーカード」を追加し、便名・時刻・ホテル住所を一覧表示',
+          'zh-CN': '行程与总览新增「航班与住宿预订速览卡」，自动整合航班号、起降时间、酒店地址与入住日期',
+          ko: '일정 및 요약 화면에 항공편/숙소 예약 요약 카드 추가',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '記賬支援 `Is_Settled` 已結清切換（已結清項目自動排除在待轉帳分帳外）、保留細分類標籤 (`Sub_Category`) 與歷史鎖定港幣金額 (`Base_Amount`)',
+          en: 'Expenses now support Is_Settled toggle (excluded from pending settlements), Sub_Category badges, and exact locked historical HKD amounts',
+          ja: '家計簿に精算済(Is_Settled)トグル、サブカテゴリ表示、確定HKD金額の保持に対応',
+          'zh-CN': '记账支持 Is_Settled 已结清切换（自动排除待转账分摊）、细分类标签与历史锁定港币金额',
+          ko: '가계부에 정산완료(Is_Settled) 토글, 세부 카테고리 태그, 확정 HKD 금액 보존 기능 추가',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '開啟輕量跨區相容：可設定旅程國家／地區（如日本 JP、中國大陸 CN、台灣 TW、韓國 KR 等），非日本行程記賬預設自動切換當地貨幣（維持 HKD 結算）並支援對應國家地點搜尋與天氣',
+          en: 'Lightweight cross-region support: set trip country/region so non-Japan trips auto-default expense currency to local currency (settled in HKD) with matching geocoding & weather',
+          ja: '軽量クロスリージョン対応：日本以外の国・地域設定時に現地通貨を自動選択（HKD精算維持）し、該当地域の検索・天気に対応',
+          'zh-CN': '开启轻量跨区兼容：可设置旅程国家/地区，非日本行程记账默认自动切换当地货币（维持 HKD 结算）并支持对应国家地点搜索与天气',
+          ko: '경량 다국가 호환 지원: 비일본 여행 시 현지 통화 자동 기본 설정(HKD 정산 유지) 및 현지 검색·날씨 연동',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.0.0',
     date: '2026-12-14',

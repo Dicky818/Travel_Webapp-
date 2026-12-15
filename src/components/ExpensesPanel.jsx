@@ -19,6 +19,8 @@ import {
 } from '../utils/expenses';
 import { t } from '../utils/i18n';
 
+import { getDefaultCurrencyForCountry } from '../utils/tripImporter';
+
 ChartJS.register(ArcElement, BarElement, CategoryScale, Legend, LinearScale, Tooltip);
 
 export default function ExpensesPanel({
@@ -30,6 +32,7 @@ export default function ExpensesPanel({
   onClearPrefill,
   onAddExpense,
   onDeleteExpense,
+  onToggleSettled,
   onNotify,
 }) {
   const [subTab, setSubTab] = useState('list');
@@ -38,10 +41,12 @@ export default function ExpensesPanel({
 
   const members = trip?.members?.length ? trip.members : ['Me'];
   const days = trip?.days || [];
+  const defaultLocalCurrency =
+    trip?.defaultCurrency || getDefaultCurrencyForCountry(trip?.country || 'JP');
 
   const [desc, setDesc] = useState('');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('JPY');
+  const [currency, setCurrency] = useState(defaultLocalCurrency);
   const [category, setCategory] = useState('food');
   const [day, setDay] = useState(1);
   const [payer, setPayer] = useState(members[0]);
@@ -51,23 +56,24 @@ export default function ExpensesPanel({
   const [customRate, setCustomRate] = useState('');
 
   useEffect(() => {
+    setCurrency(defaultLocalCurrency);
     setPayer((prev) => (members.includes(prev) ? prev : members[0]));
     setSplitAmong((prev) => {
       const valid = prev.filter((m) => members.includes(m));
       return valid.length ? valid : members;
     });
-  }, [trip?.id]);
+  }, [trip?.id, defaultLocalCurrency]);
 
   useEffect(() => {
     if (!prefillExpense) return;
     setDesc(prefillExpense.desc || '');
     setAmount(prefillExpense.amount ? String(prefillExpense.amount) : '');
-    setCurrency(prefillExpense.currency || 'JPY');
+    setCurrency(prefillExpense.currency || defaultLocalCurrency);
     setDay(prefillExpense.day || 1);
     setShowAddForm(true);
     setSubTab('list');
     onClearPrefill?.();
-  }, [prefillExpense]);
+  }, [prefillExpense, defaultLocalCurrency]);
 
   const expenses = trip?.expenses || [];
   const filteredExpenses = useMemo(() => {
@@ -464,11 +470,22 @@ export default function ExpensesPanel({
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 3, fontSize: 11 }}>
                       <span className="tag tag-blue num">Day {ex.day}</span>
                       <span className="tag">{t(lang, `expenses.cat.${ex.category}`)}</span>
+                      {ex.subCategory && <span className="tag tag-purple">{ex.subCategory}</span>}
                       <span className="tag tag-green">{ex.payer}</span>
                       <span style={{ color: '#64748b' }}>
                         ÷ {(ex.splitAmong || members).join(', ')}
                       </span>
                       {ex.taxFree && <span className="tag tag-amber">Tax-Free</span>}
+                      {onToggleSettled && (
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${ex.isSettled ? 'btn-live' : ''}`}
+                          style={{ padding: '1px 6px', fontSize: 10 }}
+                          onClick={() => onToggleSettled(ex.id)}
+                        >
+                          {ex.isSettled ? t(lang, 'expenses.settled') : t(lang, 'expenses.unsettled')}
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>

@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react';
+import { CloudDownload, CloudUpload, FolderUp, Lock, ShieldCheck, X } from 'lucide-react';
+import {
+  loadSyncConfig,
+  pullTripsFromPrivateRepo,
+  pushStateToPrivateRepo,
+  saveSyncConfig,
+} from '../services/githubSyncApi';
+import { t } from '../utils/i18n';
+
+export default function PrivateSyncModal({
+  lang,
+  isOpen,
+  appState,
+  onClose,
+  onApplyPullResult,
+  onImportMultipleFiles,
+  onNotify,
+}) {
+  const [owner, setOwner] = useState('Dicky818');
+  const [repo, setRepo] = useState('Travel_Webapp_Data');
+  const [branch, setBranch] = useState('main');
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const multiFileRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const cfg = loadSyncConfig();
+    setOwner(cfg.owner);
+    setRepo(cfg.repo);
+    setBranch(cfg.branch);
+    setToken(cfg.token);
+    setStatusMsg('');
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const persistCfg = () => {
+    saveSyncConfig({ owner: owner.trim(), repo: repo.trim(), branch: branch.trim() || 'main', token: token.trim() });
+  };
+
+  const handlePull = async () => {
+    if (!owner.trim() || !repo.trim() || !token.trim()) {
+      setStatusMsg(t(lang, 'sync.missingFields'));
+      return;
+    }
+    persistCfg();
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      const result = await pullTripsFromPrivateRepo({
+        owner: owner.trim(),
+        repo: repo.trim(),
+        branch: branch.trim() || 'main',
+        token: token.trim(),
+      });
+      onApplyPullResult(result);
+      const msg = t(lang, 'sync.pullSuccess', { n: result.count });
+      setStatusMsg(msg);
+      onNotify?.(msg);
+    } catch (err) {
+      setStatusMsg(err?.message || 'Sync failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePush = async () => {
+    if (!owner.trim() || !repo.trim() || !token.trim()) {
+      setStatusMsg(t(lang, 'sync.missingFields'));
+      return;
+    }
+    persistCfg();
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      await pushStateToPrivateRepo({
+        owner: owner.trim(),
+        repo: repo.trim(),
+        branch: branch.trim() || 'main',
+        token: token.trim(),
+        state: appState,
+      });
+      const msg = t(lang, 'sync.pushSuccess');
+      setStatusMsg(msg);
+      onNotify?.(msg);
+    } catch (err) {
+      setStatusMsg(err?.message || 'Push failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" id="private-sync-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Lock size={16} color="#0b5cab" />
+            <div>
+              <strong style={{ fontSize: 14 }}>{t(lang, 'sync.title')}</strong>
+              <div style={{ fontSize: 11, color: '#64748b' }}>{t(lang, 'sync.subtitle')}</div>
+            </div>
+          </div>
+          <button type="button" className="btn btn-icon" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="modal-body">
+          {/* Option 1: Multi-File Local JSON Import */}
+          <div className="panel-card" style={{ background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <strong style={{ fontSize: 13 }}>{t(lang, 'sync.localMultiTitle')}</strong>
+                <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                  {t(lang, 'sync.localMultiDesc')}
+                </div>
+              </div>
+              <button
+                type="button"
+                id="multi-import-json-btn"
+                className="btn btn-sm btn-primary"
+                onClick={() => multiFileRef.current?.click()}
+              >
+                <FolderUp size={13} />
+                <span>{t(lang, 'sync.selectFiles')}</span>
+              </button>
+              <input
+                ref={multiFileRef}
+                type="file"
+                accept=".json,application/json"
+                multiple
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  if (files.length) onImportMultipleFiles(files);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Option 2: Private GitHub Repo Sync */}
+          <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ShieldCheck size={15} color="#0d9468" />
+              <strong style={{ fontSize: 13 }}>{t(lang, 'sync.ghTitle')}</strong>
+            </div>
+            <p style={{ margin: 0, fontSize: 11.5, color: '#475569', lineHeight: 1.5 }}>
+              {t(lang, 'sync.ghDesc')}
+            </p>
+
+            <div className="grid-3">
+              <div>
+                <label className="form-label">{t(lang, 'sync.owner')}</label>
+                <input className="input" value={owner} onChange={(e) => setOwner(e.target.value)} />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'sync.repo')}</label>
+                <input className="input" value={repo} onChange={(e) => setRepo(e.target.value)} />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'sync.branch')}</label>
+                <input className="input" value={branch} onChange={(e) => setBranch(e.target.value)} />
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t(lang, 'sync.tokenLabel')}</label>
+              <input
+                type="password"
+                className="input num"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder="github_pat_..."
+              />
+              <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+                {t(lang, 'sync.tokenHint')}
+              </div>
+            </div>
+
+            <div className="pill-row">
+              <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={handlePull}>
+                <CloudDownload size={13} />
+                <span>{busy ? t(lang, 'common.loading') : t(lang, 'sync.pullBtn')}</span>
+              </button>
+              <button type="button" className="btn btn-sm btn-live" disabled={busy} onClick={handlePush}>
+                <CloudUpload size={13} />
+                <span>{busy ? t(lang, 'common.loading') : t(lang, 'sync.pushBtn')}</span>
+              </button>
+            </div>
+
+            {statusMsg && (
+              <div
+                style={{
+                  fontSize: 12,
+                  padding: '7px 10px',
+                  borderRadius: 7,
+                  background: '#f1f5f9',
+                  color: '#0f172a',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {statusMsg}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

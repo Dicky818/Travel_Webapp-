@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getDayColor } from '../data/seedTrips';
+import FlightsHotelsCard from './FlightsHotelsCard';
 import { formatMoney } from '../utils/currency';
 import {
   TRANSIT_MODES,
@@ -132,6 +133,8 @@ export default function ItineraryPanel({
 
       {subView === 'timeline' ? (
         <>
+          <FlightsHotelsCard lang={lang} trip={trip} />
+
           <div style={{ fontSize: 11, color: '#64748b', padding: '0 2px' }}>
             {t(lang, 'itinerary.dragHint')}
           </div>
