@@ -1,0 +1,306 @@
+import { useEffect, useState } from 'react';
+import { Crosshair, Search, X } from 'lucide-react';
+import { POPULAR_JAPAN_PRESETS } from '../data/japanCities';
+import { searchJapanPlace } from '../services/osmPoiApi';
+import { pickLocalized, t } from '../utils/i18n';
+
+const STOP_CATEGORIES = ['sight', 'food', 'hotel', 'transit', 'shopping', 'onsen'];
+
+export default function StopEditorModal({
+  lang,
+  isOpen,
+  days,
+  initialDayIndex = 0,
+  initialStop = null,
+  pickedCoords,
+  onRequestMapPick,
+  onClose,
+  onSave,
+}) {
+  const [targetDayIndex, setTargetDayIndex] = useState(0);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('sight');
+  const [time, setTime] = useState('10:00');
+  const [stayMin, setStayMin] = useState(60);
+  const [estJpy, setEstJpy] = useState(0);
+  const [bookingCode, setBookingCode] = useState('');
+  const [notes, setNotes] = useState('');
+  const [lat, setLat] = useState(35.6812);
+  const [lng, setLng] = useState(139.7671);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setTargetDayIndex(initialDayIndex >= 0 ? initialDayIndex : 0);
+    if (initialStop) {
+      setName(initialStop.name || '');
+      setCategory(initialStop.category || 'sight');
+      setTime(initialStop.time || '10:00');
+      setStayMin(initialStop.stayMin ?? 60);
+      setEstJpy(initialStop.estJpy ?? 0);
+      setBookingCode(initialStop.bookingCode || '');
+      setNotes(initialStop.notes || '');
+      setLat(initialStop.lat ?? 35.6812);
+      setLng(initialStop.lng ?? 139.7671);
+    } else {
+      setName('');
+      setCategory('sight');
+      setTime('10:00');
+      setStayMin(60);
+      setEstJpy(0);
+      setBookingCode('');
+      setNotes('');
+      setLat(35.6812);
+      setLng(139.7671);
+    }
+    setSearchResults([]);
+    setSearchQuery('');
+  }, [isOpen, initialDayIndex, initialStop]);
+
+  useEffect(() => {
+    if (pickedCoords && isOpen) {
+      setLat(pickedCoords.lat);
+      setLng(pickedCoords.lng);
+    }
+  }, [pickedCoords, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) return;
+    setSearching(true);
+    try {
+      const list = await searchJapanPlace(searchQuery);
+      setSearchResults(list);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(targetDayIndex, {
+      id: initialStop?.id || `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: name.trim(),
+      category,
+      time,
+      stayMin: Math.max(5, Number(stayMin) || 60),
+      estJpy: Math.max(0, Number(estJpy) || 0),
+      bookingCode: bookingCode.trim(),
+      notes: notes.trim(),
+      lat: Number(lat),
+      lng: Number(lng),
+      modeFromPrev: initialStop?.modeFromPrev || 'rail',
+    });
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <strong>{initialStop ? t(lang, 'itinerary.editStop') : t(lang, 'itinerary.addStop')}</strong>
+          <button type="button" className="btn btn-icon" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            {/* Search Japan Place */}
+            <div className="panel-card" style={{ background: '#f8fafc' }}>
+              <label className="form-label">{t(lang, 'itinerary.editor.searchJapan')}</label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  className="input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSearch();
+                    }
+                  }}
+                  placeholder="Tokyo Tower / 清水寺 / 梅田"
+                />
+                <button type="button" className="btn" onClick={handleSearch} disabled={searching}>
+                  <Search size={13} />
+                  <span>{searching ? t(lang, 'common.loading') : t(lang, 'itinerary.editor.searchBtn')}</span>
+                </button>
+              </div>
+              {searchResults.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
+                  {searchResults.map((res) => (
+                    <button
+                      key={res.id}
+                      type="button"
+                      className="dropdown-item"
+                      style={{ background: '#ffffff', border: '1px solid #e2e8f0' }}
+                      onClick={() => {
+                        if (!name.trim()) setName(res.name);
+                        setLat(Number(res.lat.toFixed(6)));
+                        setLng(Number(res.lng.toFixed(6)));
+                        setSearchResults([]);
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{res.fullAddress}</span>
+                      <span className="tag tag-blue num">
+                        {res.lat.toFixed(3)}, {res.lng.toFixed(3)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <label className="form-label" style={{ marginTop: 8 }}>
+                {t(lang, 'itinerary.editor.quickPresets')}
+              </label>
+              <div className="pill-scroll">
+                {POPULAR_JAPAN_PRESETS.map((p, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="pill-btn"
+                    onClick={() => {
+                      setName(pickLocalized(p.name, lang));
+                      setCategory(p.category);
+                      setLat(p.lat);
+                      setLng(p.lng);
+                    }}
+                  >
+                    {pickLocalized(p.name, lang)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.name')}</label>
+                <input
+                  id="stop-name-input"
+                  className="input"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t(lang, 'itinerary.editor.namePlaceholder')}
+                />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.targetDay')}</label>
+                <select
+                  className="select"
+                  value={targetDayIndex}
+                  onChange={(e) => setTargetDayIndex(Number(e.target.value))}
+                >
+                  {(days || []).map((d, idx) => (
+                    <option key={d.id} value={idx}>
+                      Day {idx + 1}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid-4">
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.category')}</label>
+                <select className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {STOP_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {t(lang, `itinerary.cat.${c}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.time')}</label>
+                <input type="time" className="input num" value={time} onChange={(e) => setTime(e.target.value)} />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.stayMin')}</label>
+                <input
+                  type="number"
+                  min={5}
+                  step={5}
+                  className="input num"
+                  value={stayMin}
+                  onChange={(e) => setStayMin(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.estJpy')}</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={100}
+                  className="input num"
+                  value={estJpy}
+                  onChange={(e) => setEstJpy(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid-3" style={{ alignItems: 'end' }}>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.lat')}</label>
+                <input
+                  type="number"
+                  step="0.000001"
+                  className="input num"
+                  value={lat}
+                  onChange={(e) => setLat(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.lng')}</label>
+                <input
+                  type="number"
+                  step="0.000001"
+                  className="input num"
+                  value={lng}
+                  onChange={(e) => setLng(e.target.value)}
+                />
+              </div>
+              <button type="button" className="btn" onClick={onRequestMapPick}>
+                <Crosshair size={13} />
+                <span>{t(lang, 'itinerary.editor.pickOnMap')}</span>
+              </button>
+            </div>
+
+            <div className="grid-2">
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.booking')}</label>
+                <input
+                  className="input"
+                  value={bookingCode}
+                  onChange={(e) => setBookingCode(e.target.value)}
+                  placeholder="SKY-44820"
+                />
+              </div>
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.notes')}</label>
+                <input
+                  className="input"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn" onClick={onClose}>
+              {t(lang, 'common.cancel')}
+            </button>
+            <button type="submit" id="save-stop-submit-btn" className="btn btn-primary">
+              {t(lang, 'common.save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

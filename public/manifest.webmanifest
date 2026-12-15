@@ -1,0 +1,17 @@
+{
+  "name": "JP Travel Pro",
+  "short_name": "JP Travel",
+  "description": "Local-First All-in-One Japan Travel Planner, Interactive Map, Gourmet Guide, Expense Splitter, Smart Packing & FX Toolkit",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0b5cab",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

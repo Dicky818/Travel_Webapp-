@@ -1,0 +1,702 @@
+import { useEffect, useMemo, useState } from 'react';
+import ChangelogModal from './components/ChangelogModal';
+import DetailDrawer from './components/DetailDrawer';
+import ErrorBoundary from './components/ErrorBoundary';
+import ExpensesPanel from './components/ExpensesPanel';
+import GourmetPanel from './components/GourmetPanel';
+import ItineraryPanel from './components/ItineraryPanel';
+import JapanMapCanvas from './components/JapanMapCanvas';
+import KpiStrip from './components/KpiStrip';
+import MobileBottomNav from './components/MobileBottomNav';
+import PackingPanel from './components/PackingPanel';
+import StopEditorModal from './components/StopEditorModal';
+import SummaryPanel from './components/SummaryPanel';
+import ToolsPanel from './components/ToolsPanel';
+import TopBar from './components/TopBar';
+import TripFormModal from './components/TripFormModal';
+import TripVersionDrawer from './components/TripVersionDrawer';
+import { CURATED_GOURMET } from './data/gourmetData';
+import { matchCityCoords } from './data/japanCities';
+import { fetchLiveFxFromHkd, readCachedFx } from './services/fxApi';
+import { fetchJapanWeather } from './services/weatherApi';
+import { getEffectiveRates } from './utils/currency';
+import { computeExpenseSummary } from './utils/expenses';
+import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
+import { generateSmartPackingList } from './utils/packingEngine';
+import { createTripSnapshot } from './utils/snapshots';
+import {
+  exportStateAsJson,
+  loadAppState,
+  parseImportedBackupJson,
+  saveAppState,
+} from './utils/storage';
+
+export default function App() {
+  const [appState, setAppState] = useState(() => loadAppState());
+  const [activeTab, setActiveTab] = useState('itinerary');
+  const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
+  const [panelExpanded, setPanelExpanded] = useState(false);
+  const [activeDayIndex, setActiveDayIndex] = useState(-1);
+  const [selectedStopId, setSelectedStopId] = useState('');
+  const [focusTarget, setFocusTarget] = useState(null);
+
+  const [detailPayload, setDetailPayload] = useState(null);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [tripModal, setTripModal] = useState({ open: false, mode: 'new' });
+  const [stopModal, setStopModal] = useState({
+    open: false,
+    dayIndex: 0,
+    stop: null,
+  });
+  const [pickMode, setPickMode] = useState(false);
+  const [pickedCoords, setPickedCoords] = useState(null);
+  const [prefillExpense, setPrefillExpense] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const [fxState, setFxState] = useState(() => readCachedFx() || { rates: null, live: false, source: 'Offline', date: '' });
+  const [weather, setWeather] = useState(null);
+
+  const lang = appState.lang || 'zh-HK';
+
+  useEffect(() => {
+    applyDocumentLang(lang);
+  }, [lang]);
+
+  useEffect(() => {
+    saveAppState(appState);
+  }, [appState]);
+
+  const activeTrip = useMemo(
+    () => appState.trips.find((tr) => tr.id === appState.activeTripId) || appState.trips[0],
+    [appState.trips, appState.activeTripId],
+  );
+
+  // Fetch live FX once at startup
+  useEffect(() => {
+    fetchLiveFxFromHkd(false).then(setFxState);
+  }, []);
+
+  // Fetch live Japan weather for active trip region
+  useEffect(() => {
+    if (!activeTrip) return;
+    const city = matchCityCoords(activeTrip.region);
+    fetchJapanWeather(city.lat, city.lng, city.id).then(setWeather);
+  }, [activeTrip?.region]);
+
+  const effectiveRates = useMemo(
+    () => getEffectiveRates(fxState?.rates, appState.customJpyPerHkd),
+    [fxState, appState.customJpyPerHkd],
+  );
+
+  const expenseSummary = useMemo(
+    () =>
+      computeExpenseSummary(
+        activeTrip?.expenses || [],
+        activeTrip?.members || [],
+        effectiveRates,
+      ),
+    [activeTrip, effectiveRates],
+  );
+
+  const allGourmet = useMemo(
+    () => [...(appState.customGourmet || []), ...CURATED_GOURMET],
+    [appState.customGourmet],
+  );
+
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((curr) => (curr === msg ? '' : curr));
+    }, 3000);
+  };
+
+  const updateActiveTrip = (updater) => {
+    setAppState((prev) => ({
+      ...prev,
+      trips: prev.trips.map((tr) =>
+        tr.id === prev.activeTripId ? updater(tr) : tr,
+      ),
+    }));
+  };
+
+  // Trip CRUD
+  const handleSaveTripForm = (payload) => {
+    if (tripModal.mode === 'edit' && activeTrip) {
+      updateActiveTrip((tr) => {
+        const nextDays = [...(tr.days || [])];
+        while (nextDays.length < payload.daysCount) {
+          nextDays.push({
+            id: `day_${Date.now()}_${nextDays.length}`,
+            title: `Day ${nextDays.length + 1}`,
+            stops: [],
+          });
+        }
+        return {
+          ...tr,
+          title: payload.title,
+          region: payload.region,
+          startDate: payload.startDate,
+          budgetHkd: payload.budgetHkd,
+          members: payload.members,
+          days: nextDays.slice(0, payload.daysCount),
+        };
+      });
+    } else {
+      const days = Array.from({ length: payload.daysCount }, (_, idx) => ({
+        id: `day_${Date.now()}_${idx}`,
+        title: `Day ${idx + 1}`,
+        stops: [],
+      }));
+      const newTrip = {
+        id: `trip_${Date.now()}`,
+        title: payload.title,
+        region: payload.region,
+        startDate: payload.startDate,
+        budgetHkd: payload.budgetHkd,
+        members: payload.members,
+        days,
+        wishlist: [],
+        expenses: [],
+        packing: generateSmartPackingList({ days: payload.daysCount }),
+        snapshots: [],
+      };
+      setAppState((prev) => ({
+        ...prev,
+        trips: [newTrip, ...prev.trips],
+        activeTripId: newTrip.id,
+      }));
+      setActiveDayIndex(-1);
+    }
+    setTripModal({ open: false, mode: 'new' });
+  };
+
+  const handleDuplicateTrip = () => {
+    if (!activeTrip) return;
+    const copy = JSON.parse(JSON.stringify(activeTrip));
+    copy.id = `trip_${Date.now()}`;
+    copy.title = `${activeTrip.title} (Copy)`;
+    setAppState((prev) => ({
+      ...prev,
+      trips: [copy, ...prev.trips],
+      activeTripId: copy.id,
+    }));
+  };
+
+  const handleDeleteTrip = () => {
+    if (appState.trips.length <= 1) {
+      notify(t(lang, 'trip.cannotDeleteLast'));
+      return;
+    }
+    if (!window.confirm(t(lang, 'trip.deleteConfirm', { name: activeTrip?.title }))) return;
+    setAppState((prev) => {
+      const remaining = prev.trips.filter((tr) => tr.id !== prev.activeTripId);
+      return {
+        ...prev,
+        trips: remaining,
+        activeTripId: remaining[0].id,
+      };
+    });
+  };
+
+  const handleImportJsonFile = (file) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imported = parseImportedBackupJson(String(reader.result || ''));
+      if (!imported) {
+        notify(t(lang, 'trip.restoreInvalid'));
+        return;
+      }
+      setAppState(imported);
+      notify(t(lang, 'trip.restoreSuccess'));
+    };
+    reader.readAsText(file);
+  };
+
+  // Itinerary Stop Actions
+  const handleSaveStop = (targetDayIdx, stopObj) => {
+    updateActiveTrip((tr) => {
+      const days = tr.days.map((d, idx) => {
+        const filtered = (d.stops || []).filter((s) => s.id !== stopObj.id);
+        if (idx !== targetDayIdx) {
+          return { ...d, stops: filtered };
+        }
+        const existsIdx = (d.stops || []).findIndex((s) => s.id === stopObj.id);
+        if (existsIdx >= 0) {
+          const updated = [...d.stops];
+          updated[existsIdx] = stopObj;
+          return { ...d, stops: updated };
+        }
+        return { ...d, stops: [...filtered, stopObj] };
+      });
+      return { ...tr, days };
+    });
+    setSelectedStopId(stopObj.id);
+    setFocusTarget({ lat: stopObj.lat, lng: stopObj.lng, zoom: 14 });
+    setStopModal({ open: false, dayIndex: 0, stop: null });
+    setPickedCoords(null);
+  };
+
+  const handleMoveStop = (dayIdx, stopIdx, delta) => {
+    updateActiveTrip((tr) => {
+      const days = tr.days.map((d, idx) => {
+        if (idx !== dayIdx) return d;
+        const next = [...d.stops];
+        const target = stopIdx + delta;
+        if (target < 0 || target >= next.length) return d;
+        const [item] = next.splice(stopIdx, 1);
+        next.splice(target, 0, item);
+        return { ...d, stops: next };
+      });
+      return { ...tr, days };
+    });
+  };
+
+  const handleReorderStopByDrag = (dayIdx, fromIdx, toIdx) => {
+    updateActiveTrip((tr) => {
+      const days = tr.days.map((d, idx) => {
+        if (idx !== dayIdx) return d;
+        const next = [...d.stops];
+        const [item] = next.splice(fromIdx, 1);
+        next.splice(toIdx, 0, item);
+        return { ...d, stops: next };
+      });
+      return { ...tr, days };
+    });
+  };
+
+  const handleDeleteStop = (dayIdx, stopId) => {
+    updateActiveTrip((tr) => ({
+      ...tr,
+      days: tr.days.map((d, idx) =>
+        idx === dayIdx ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) } : d,
+      ),
+    }));
+  };
+
+  const handleAddGourmetToDay = (item, dayIdx) => {
+    const name = pickLocalized(item.name, lang) || item.jpName;
+    const dish = pickLocalized(item.mustOrder, lang);
+    const stopObj = {
+      id: `st_gm_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      name,
+      category: item.category || 'food',
+      time: '12:30',
+      stayMin: 75,
+      lat: Number(item.lat),
+      lng: Number(item.lng),
+      estJpy: Number(item.priceJpy) || 0,
+      bookingCode: '',
+      notes: `${item.area || ''}${dish ? ` · ${dish}` : ''}`,
+      modeFromPrev: 'rail',
+    };
+    updateActiveTrip((tr) => ({
+      ...tr,
+      days: tr.days.map((d, idx) =>
+        idx === dayIdx ? { ...d, stops: [...(d.stops || []), stopObj] } : d,
+      ),
+    }));
+    setSelectedStopId(stopObj.id);
+    setFocusTarget({ lat: stopObj.lat, lng: stopObj.lng, zoom: 15 });
+    notify(t(lang, 'gourmet.addedToast', { name, day: dayIdx + 1 }));
+  };
+
+  // Snapshot Actions
+  const handleCreateSnapshot = (label, auto = false) => {
+    if (!activeTrip) return;
+    const snap = createTripSnapshot(activeTrip, label, auto);
+    updateActiveTrip((tr) => ({
+      ...tr,
+      snapshots: [snap, ...(tr.snapshots || [])],
+    }));
+    if (!auto) {
+      notify(t(lang, 'snapshots.createdToast', { label: snap.label }));
+    }
+  };
+
+  const handleRestoreSnapshot = (snapId) => {
+    const target = (activeTrip?.snapshots || []).find((s) => s.id === snapId);
+    if (!target) return;
+    const backup = createTripSnapshot(activeTrip, `Auto-backup before ${target.label}`, true);
+    updateActiveTrip((tr) => ({
+      ...tr,
+      ...JSON.parse(JSON.stringify(target.payload)),
+      snapshots: [backup, ...(tr.snapshots || [])],
+    }));
+    notify(t(lang, 'snapshots.restoredToast', { label: target.label }));
+  };
+
+  return (
+    <ErrorBoundary>
+      <div className="app-shell">
+        <TopBar
+          lang={lang}
+          onChangeLang={(nextLang) => setAppState((p) => ({ ...p, lang: nextLang }))}
+          trips={appState.trips}
+          activeTrip={activeTrip}
+          onSelectTrip={(id) => {
+            setAppState((p) => ({ ...p, activeTripId: id }));
+            setActiveDayIndex(-1);
+          }}
+          onNewTrip={() => setTripModal({ open: true, mode: 'new' })}
+          onEditTrip={() => setTripModal({ open: true, mode: 'edit' })}
+          onDuplicateTrip={handleDuplicateTrip}
+          onDeleteTrip={handleDeleteTrip}
+          onExportJson={() => exportStateAsJson(appState)}
+          onImportJsonFile={handleImportJsonFile}
+          activeTab={activeTab}
+          onSelectTab={(tab) => {
+            setActiveTab(tab);
+            setMobileView('panel');
+          }}
+          panelExpanded={panelExpanded}
+          onToggleExpand={() => setPanelExpanded((v) => !v)}
+          onOpenSnapshots={() => setSnapshotsOpen(true)}
+          onOpenChangelog={() => setChangelogOpen(true)}
+        />
+
+        <KpiStrip
+          lang={lang}
+          trip={activeTrip}
+          expenseSummary={expenseSummary}
+          effectiveRates={effectiveRates}
+          weather={weather}
+          savedCount={appState.savedGourmetIds.length}
+          visitedCount={appState.visitedGourmetIds.length}
+        />
+
+        <main className="workspace-split">
+          <section
+            className={`planning-pane ${panelExpanded ? 'expanded' : ''} ${mobileView === 'map' ? 'hidden-mobile' : ''}`}
+          >
+            {activeTab === 'itinerary' && (
+              <ItineraryPanel
+                lang={lang}
+                trip={activeTrip}
+                activeDayIndex={activeDayIndex}
+                onSelectDayIndex={setActiveDayIndex}
+                selectedStopId={selectedStopId}
+                ratesFromHkd={effectiveRates}
+                onAddDay={() =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: [
+                      ...tr.days,
+                      {
+                        id: `day_${Date.now()}`,
+                        title: `Day ${tr.days.length + 1}`,
+                        stops: [],
+                      },
+                    ],
+                  }))
+                }
+                onUpdateDayTitle={(dIdx, title) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: tr.days.map((d, idx) => (idx === dIdx ? { ...d, title } : d)),
+                  }))
+                }
+                onRemoveEmptyDay={(dIdx) => {
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: tr.days.filter((_, idx) => idx !== dIdx),
+                  }));
+                  setActiveDayIndex(-1);
+                }}
+                onOpenAddStop={(dIdx) => setStopModal({ open: true, dayIndex: dIdx, stop: null })}
+                onOpenEditStop={(dIdx, stop) => setStopModal({ open: true, dayIndex: dIdx, stop })}
+                onMoveStop={handleMoveStop}
+                onReorderStopByDrag={handleReorderStopByDrag}
+                onCycleLegMode={(dIdx, stopId, nextMode) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: tr.days.map((d, idx) =>
+                      idx === dIdx
+                        ? {
+                            ...d,
+                            stops: d.stops.map((s) =>
+                              s.id === stopId ? { ...s, modeFromPrev: nextMode } : s,
+                            ),
+                          }
+                        : d,
+                    ),
+                  }))
+                }
+                onDeleteStop={handleDeleteStop}
+                onLocateStop={(dIdx, stop) => {
+                  setSelectedStopId(stop.id);
+                  setActiveDayIndex(dIdx);
+                  setFocusTarget({ lat: Number(stop.lat), lng: Number(stop.lng), zoom: 15 });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onOpenStopDetail={(dIdx, sIdx, stop) =>
+                  setDetailPayload({ kind: 'stop', dayIndex: dIdx, stopIndex: sIdx, stop })
+                }
+                onSendToWishlist={(dIdx, stop) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: tr.days.map((d, idx) =>
+                      idx === dIdx ? { ...d, stops: d.stops.filter((s) => s.id !== stop.id) } : d,
+                    ),
+                    wishlist: [stop, ...(tr.wishlist || [])],
+                  }))
+                }
+                onAssignWishlistToDay={(wlId, targetIdx) =>
+                  updateActiveTrip((tr) => {
+                    const found = (tr.wishlist || []).find((w) => w.id === wlId);
+                    if (!found) return tr;
+                    return {
+                      ...tr,
+                      wishlist: tr.wishlist.filter((w) => w.id !== wlId),
+                      days: tr.days.map((d, idx) =>
+                        idx === targetIdx ? { ...d, stops: [...d.stops, found] } : d,
+                      ),
+                    };
+                  })
+                }
+                onRemoveWishlist={(wlId) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    wishlist: (tr.wishlist || []).filter((w) => w.id !== wlId),
+                  }))
+                }
+              />
+            )}
+
+            {activeTab === 'gourmet' && (
+              <GourmetPanel
+                lang={lang}
+                gourmetList={allGourmet}
+                days={activeTrip?.days || []}
+                savedIds={appState.savedGourmetIds}
+                visitedIds={appState.visitedGourmetIds}
+                ratesFromHkd={effectiveRates}
+                onToggleBookmark={(id) =>
+                  setAppState((prev) => ({
+                    ...prev,
+                    savedGourmetIds: prev.savedGourmetIds.includes(id)
+                      ? prev.savedGourmetIds.filter((x) => x !== id)
+                      : [...prev.savedGourmetIds, id],
+                  }))
+                }
+                onToggleVisited={(id) =>
+                  setAppState((prev) => ({
+                    ...prev,
+                    visitedGourmetIds: prev.visitedGourmetIds.includes(id)
+                      ? prev.visitedGourmetIds.filter((x) => x !== id)
+                      : [...prev.visitedGourmetIds, id],
+                  }))
+                }
+                onAddGourmetToDay={handleAddGourmetToDay}
+                onLocateGourmet={(item) => {
+                  setFocusTarget({ lat: item.lat, lng: item.lng, zoom: 16 });
+                  setDetailPayload({ kind: 'gourmet', item });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onAddCustomGourmet={(item) => {
+                  setAppState((prev) => ({
+                    ...prev,
+                    customGourmet: [item, ...(prev.customGourmet || [])],
+                    savedGourmetIds: [...prev.savedGourmetIds, item.id],
+                  }));
+                }}
+              />
+            )}
+
+            {activeTab === 'expenses' && (
+              <ExpensesPanel
+                lang={lang}
+                trip={activeTrip}
+                expenseSummary={expenseSummary}
+                ratesFromHkd={effectiveRates}
+                prefillExpense={prefillExpense}
+                onClearPrefill={() => setPrefillExpense(null)}
+                onAddExpense={(ex) =>
+                  updateActiveTrip((tr) => ({ ...tr, expenses: [...(tr.expenses || []), ex] }))
+                }
+                onDeleteExpense={(exId) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    expenses: (tr.expenses || []).filter((e) => e.id !== exId),
+                  }))
+                }
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'packing' && (
+              <PackingPanel
+                lang={lang}
+                trip={activeTrip}
+                weather={weather}
+                packingTemplates={appState.packingTemplates}
+                onUpdatePacking={(nextPacking) =>
+                  updateActiveTrip((tr) => ({ ...tr, packing: nextPacking }))
+                }
+                onSaveTemplate={(items) =>
+                  setAppState((prev) => ({
+                    ...prev,
+                    packingTemplates: [
+                      { id: `tpl_${Date.now()}`, items: JSON.parse(JSON.stringify(items)) },
+                      ...(prev.packingTemplates || []),
+                    ],
+                  }))
+                }
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'tools' && (
+              <ToolsPanel
+                lang={lang}
+                fxState={fxState}
+                effectiveRates={effectiveRates}
+                customJpyPerHkd={appState.customJpyPerHkd}
+                onSetCustomJpyRate={(val) =>
+                  setAppState((prev) => ({ ...prev, customJpyPerHkd: val }))
+                }
+                onRefreshFx={() => fetchLiveFxFromHkd(true).then(setFxState)}
+              />
+            )}
+
+            {activeTab === 'summary' && (
+              <SummaryPanel
+                lang={lang}
+                trip={activeTrip}
+                expenseSummary={expenseSummary}
+                ratesFromHkd={effectiveRates}
+                gourmetList={allGourmet}
+                savedGourmetIds={appState.savedGourmetIds}
+                visitedGourmetIds={appState.visitedGourmetIds}
+                onExportJson={() => exportStateAsJson(appState)}
+                onImportJsonFile={handleImportJsonFile}
+                onNotify={notify}
+              />
+            )}
+          </section>
+
+          <section
+            className={`map-pane ${panelExpanded ? 'hidden-desktop' : ''} ${mobileView === 'panel' ? 'hidden-mobile' : ''}`}
+          >
+            <JapanMapCanvas
+              lang={lang}
+              trip={activeTrip}
+              activeDayIndex={activeDayIndex}
+              selectedStopId={selectedStopId}
+              focusTarget={focusTarget}
+              gourmetList={allGourmet}
+              ratesFromHkd={effectiveRates}
+              pickMode={pickMode}
+              onPickCoords={(coords) => {
+                setPickedCoords(coords);
+                setPickMode(false);
+                setStopModal((prev) => ({ ...prev, open: true }));
+              }}
+              onCancelPick={() => {
+                setPickMode(false);
+                setStopModal((prev) => ({ ...prev, open: true }));
+              }}
+              onSelectStop={setSelectedStopId}
+              onOpenDetail={(payload) => setDetailPayload(payload)}
+              isVisible={!panelExpanded && (mobileView === 'map' || typeof window === 'undefined' || window.innerWidth > 820)}
+            />
+          </section>
+        </main>
+
+        <MobileBottomNav
+          lang={lang}
+          activeTab={activeTab}
+          mobileView={mobileView}
+          onSelectMobileView={setMobileView}
+          onSelectTab={setActiveTab}
+          onOpenSnapshots={() => setSnapshotsOpen(true)}
+          onOpenChangelog={() => setChangelogOpen(true)}
+        />
+
+        <DetailDrawer
+          lang={lang}
+          detail={detailPayload}
+          days={activeTrip?.days || []}
+          ratesFromHkd={effectiveRates}
+          onClose={() => setDetailPayload(null)}
+          onEditStop={(dIdx, stop) => setStopModal({ open: true, dayIndex: dIdx, stop })}
+          onDeleteStop={handleDeleteStop}
+          onLogExpenseFromPlace={(name, estJpy, dayNum) => {
+            setPrefillExpense({ desc: name, amount: estJpy, currency: 'JPY', day: dayNum });
+            setActiveTab('expenses');
+            setMobileView('panel');
+          }}
+          onAddGourmetToDay={handleAddGourmetToDay}
+          onToggleBookmark={(id) =>
+            setAppState((prev) => ({
+              ...prev,
+              savedGourmetIds: prev.savedGourmetIds.includes(id)
+                ? prev.savedGourmetIds.filter((x) => x !== id)
+                : [...prev.savedGourmetIds, id],
+            }))
+          }
+          onToggleVisited={(id) =>
+            setAppState((prev) => ({
+              ...prev,
+              visitedGourmetIds: prev.visitedGourmetIds.includes(id)
+                ? prev.visitedGourmetIds.filter((x) => x !== id)
+                : [...prev.visitedGourmetIds, id],
+            }))
+          }
+          savedGourmetIds={appState.savedGourmetIds}
+          visitedGourmetIds={appState.visitedGourmetIds}
+        />
+
+        <TripVersionDrawer
+          lang={lang}
+          isOpen={snapshotsOpen}
+          trip={activeTrip}
+          ratesFromHkd={effectiveRates}
+          onClose={() => setSnapshotsOpen(false)}
+          onCreateSnapshot={(label) => handleCreateSnapshot(label, false)}
+          onRestoreSnapshot={handleRestoreSnapshot}
+          onDeleteSnapshot={(snapId) =>
+            updateActiveTrip((tr) => ({
+              ...tr,
+              snapshots: (tr.snapshots || []).filter((s) => s.id !== snapId),
+            }))
+          }
+        />
+
+        <ChangelogModal
+          lang={lang}
+          isOpen={changelogOpen}
+          onClose={() => setChangelogOpen(false)}
+        />
+
+        <TripFormModal
+          lang={lang}
+          isOpen={tripModal.open}
+          initialTrip={tripModal.mode === 'edit' ? activeTrip : null}
+          onClose={() => setTripModal({ open: false, mode: 'new' })}
+          onSave={handleSaveTripForm}
+        />
+
+        <StopEditorModal
+          lang={lang}
+          isOpen={stopModal.open && !pickMode}
+          days={activeTrip?.days || []}
+          initialDayIndex={stopModal.dayIndex}
+          initialStop={stopModal.stop}
+          pickedCoords={pickedCoords}
+          onRequestMapPick={() => {
+            setPickMode(true);
+            if (window.innerWidth <= 820) setMobileView('map');
+          }}
+          onClose={() => {
+            setStopModal({ open: false, dayIndex: 0, stop: null });
+            setPickedCoords(null);
+          }}
+          onSave={handleSaveStop}
+        />
+
+        {toast && <div className="toast-pill">{toast}</div>}
+      </div>
+    </ErrorBoundary>
+  );
+}

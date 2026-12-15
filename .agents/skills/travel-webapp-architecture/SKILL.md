@@ -1,0 +1,30 @@
+---
+name: travel-webapp-architecture
+description: >-
+  Core architecture, Local-First state schema, Leaflet map pane & SVG pin rules,
+  Desktop Split vs Mobile-First layout invariants, and pre-deploy verification checklist
+  for JP Travel Pro (Dicky818/Travel_Webapp-). Use whenever modifying core panels,
+  map overlays, CSS layout breakpoints, or deploying updates.
+---
+
+# JP Travel Pro Architecture & Verification
+
+## 1. Core Stack & Layout Invariants
+- **Stack**: React 19 + Vite (`base: './'`) + pure Leaflet 1.9.4 + Chart.js + Lucide Icons + Vanilla CSS (`src/styles/index.css`). Never introduce TailwindCSS unless requested.
+- **Persistence**: Local-First in `localStorage` (`jp_travel_pro_state_v1`) managed by `src/utils/storage.js`, with JSON backup/restore and PWA service worker (`public/sw.js`).
+- **Default Currency & Languages**: Base currency `HKD`, default spending currency `JPY`; 5 languages `zh-HK`, `en`, `ja`, `zh-CN`, `ko`.
+- **Desktop (`> 820px`)**: Left Planning Pane (`520px`, toggleable to expanded) + Right Persistent Leaflet Map.
+- **Mobile (`<= 820px`)**: Single-hand thumb-zone 5-tab bottom navigation (`MobileBottomNav.jsx`), compact TopBar, horizontal KPI strip, slide-up bottom-sheet drawers (`max-height: 84dvh`).
+
+## 2. Leaflet Map Rules (Inspired by JP InfoMap Pro)
+- **Z-ordered panes**: `shinkansenPane` (410) -> `routePane` (430) -> `poiPane` (450) -> `gourmetPane` (465) -> `itineraryPane` (480) -> `measurePane` (495).
+- **SVG Pins Only**: Always build pins with `buildNumberedStopPinHtml` or `buildVectorPinHtml` in `src/utils/mapPinIcons.js`. Never use traditional emoji map markers.
+- **2-Stage Popup -> Detail Drawer**: Every map popup must render `.jp-popup-detail-footer` + `.jp-popup-detail-btn` and sanitize user strings via `escapeHtml()`. Clicking the detail button opens `DetailDrawer.jsx`.
+- **Clean-Start Overlays**: Auxiliary overlays (`showGourmet`, `showShinkansen`, OSM POIs) start `false` by default; OSM Overpass queries require `zoom >= 13`.
+- **ResizeObserver**: Maintain `map.invalidateSize()` via `ResizeObserver` and visibility hooks to prevent gray tiles after panel toggles.
+
+## 3. Mandatory Pre-Commit & Deploy Checklist
+1. `npm run lint` (`oxlint -A all -D no-undef src/`) -> must exit 0.
+2. `npm run check:i18n` -> must pass all 5 locale key parity checks.
+3. `npm run build` -> must build `./dist` cleanly.
+4. Deploy workflow: `.github/workflows/deploy.yml` builds and publishes `./dist` to GitHub Pages on push to `main`.

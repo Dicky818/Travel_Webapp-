@@ -1,0 +1,296 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Briefcase,
+  Calendar,
+  ChevronDown,
+  Coins,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  Globe,
+  History,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Utensils,
+  Wallet,
+} from 'lucide-react';
+import { APP_VERSION } from '../data/changelogData';
+import { LANG_LABELS, LANG_SHORT, SUPPORTED_LANGS, t } from '../utils/i18n';
+
+const DESKTOP_TABS = [
+  { id: 'itinerary', icon: Calendar, key: 'nav.itinerary' },
+  { id: 'gourmet', icon: Utensils, key: 'nav.gourmet' },
+  { id: 'expenses', icon: Wallet, key: 'nav.expenses' },
+  { id: 'packing', icon: Briefcase, key: 'nav.packing' },
+  { id: 'tools', icon: Coins, key: 'nav.tools' },
+  { id: 'summary', icon: FileSpreadsheet, key: 'nav.summary' },
+];
+
+export default function TopBar({
+  lang,
+  onChangeLang,
+  trips,
+  activeTrip,
+  onSelectTrip,
+  onNewTrip,
+  onEditTrip,
+  onDuplicateTrip,
+  onDeleteTrip,
+  onExportJson,
+  onImportJsonFile,
+  activeTab,
+  onSelectTab,
+  panelExpanded,
+  onToggleExpand,
+  onOpenSnapshots,
+  onOpenChangelog,
+}) {
+  const [tripMenuOpen, setTripMenuOpen] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const tripMenuRef = useRef(null);
+  const langMenuRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (tripMenuRef.current && !tripMenuRef.current.contains(e.target)) {
+        setTripMenuOpen(false);
+      }
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target)) {
+        setLangMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  return (
+    <header className="topbar">
+      <div className="brand-group">
+        <div className="brand">
+          <div className="brand-mark">JP</div>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="brand-title">{t(lang, 'app.title')}</h1>
+            <div className="brand-subtitle">{t(lang, 'app.subtitle')}</div>
+          </div>
+        </div>
+
+        <div className="dropdown-wrap" ref={tripMenuRef}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setTripMenuOpen((v) => !v)}
+            title={t(lang, 'trip.switchTrip')}
+            id="trip-switcher-btn"
+          >
+            <span style={{ maxWidth: 155, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {activeTrip?.title || t(lang, 'trip.switchTrip')}
+            </span>
+            <ChevronDown size={13} />
+          </button>
+
+          {tripMenuOpen && (
+            <div className="dropdown-menu">
+              {trips.map((tr) => (
+                <button
+                  key={tr.id}
+                  type="button"
+                  className={`dropdown-item ${tr.id === activeTrip?.id ? 'active' : ''}`}
+                  onClick={() => {
+                    onSelectTrip(tr.id);
+                    setTripMenuOpen(false);
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr.title}</span>
+                  <span className="tag tag-blue num">{tr.days?.length || 0}D</span>
+                </button>
+              ))}
+              <div className="dropdown-divider" />
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onNewTrip();
+                }}
+              >
+                <span>
+                  <Plus size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.newTrip')}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onEditTrip();
+                }}
+              >
+                <span>
+                  <Pencil size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.editTrip')}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onDuplicateTrip();
+                }}
+              >
+                <span>
+                  <Copy size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.duplicateTrip')}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                style={{ color: '#b91c1c' }}
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onDeleteTrip();
+                }}
+              >
+                <span>
+                  <Trash2 size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.deleteTrip')}
+                </span>
+              </button>
+              <div className="dropdown-divider" />
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  setTripMenuOpen(false);
+                  onExportJson();
+                }}
+              >
+                <span>
+                  <Download size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.backupJson')}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  fileInputRef.current?.click();
+                }}
+              >
+                <span>
+                  <Upload size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+                  {t(lang, 'trip.restoreJson')}
+                </span>
+              </button>
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImportJsonFile(file);
+              e.target.value = '';
+              setTripMenuOpen(false);
+            }}
+          />
+        </div>
+      </div>
+
+      <nav className="nav-tabs desktop-only" aria-label="Main navigation">
+        {DESKTOP_TABS.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              id={`nav-tab-${item.id}`}
+              className={`nav-tab ${active ? 'active' : ''}`}
+              onClick={() => onSelectTab(item.id)}
+            >
+              <Icon size={14} />
+              <span>{t(lang, item.key)}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="btn btn-sm desktop-only"
+          onClick={onToggleExpand}
+          title={panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}
+        >
+          {panelExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+          <span>{panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}</span>
+        </button>
+
+        <button
+          type="button"
+          id="open-snapshots-btn"
+          className="btn btn-sm"
+          onClick={onOpenSnapshots}
+          title={t(lang, 'nav.snapshots')}
+        >
+          <History size={13} />
+          <span className="desktop-only">{t(lang, 'nav.snapshots')}</span>
+          <span className="tag tag-blue num">{activeTrip?.snapshots?.length || 0}</span>
+        </button>
+
+        <button
+          type="button"
+          id="open-changelog-btn"
+          className="btn btn-sm desktop-only"
+          onClick={onOpenChangelog}
+          title={t(lang, 'nav.changelog')}
+        >
+          <Sparkles size={13} />
+          <span className="num">{APP_VERSION}</span>
+        </button>
+
+        <div className="dropdown-wrap" ref={langMenuRef}>
+          <button
+            type="button"
+            id="lang-switcher-btn"
+            className="btn btn-sm"
+            onClick={() => setLangMenuOpen((v) => !v)}
+          >
+            <Globe size={13} />
+            <span>{LANG_SHORT[lang]}</span>
+          </button>
+          {langMenuOpen && (
+            <div className="dropdown-menu right" style={{ minWidth: 165 }}>
+              {SUPPORTED_LANGS.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  id={`lang-option-${code}`}
+                  className={`dropdown-item ${lang === code ? 'active' : ''}`}
+                  onClick={() => {
+                    onChangeLang(code);
+                    setLangMenuOpen(false);
+                  }}
+                >
+                  <span>{LANG_LABELS[code]}</span>
+                  <span className="tag">{LANG_SHORT[code]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
