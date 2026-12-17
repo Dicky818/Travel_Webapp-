@@ -2,12 +2,13 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.1.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.1.1`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.1.0` · 2026-12-15)
+## 最新版本更新 (`v1.1.1` · 2026-12-17)
 
+- **修復行程列表無法向下滑動**：修正 `.pane-scroll` 與 `.day-section` 的 Flexbox 壓縮截斷問題（加入 `flex-shrink: 0` 與 `min-height: 0`），確保單日多景點與全行程皆可流暢捲動。
 - **私人倉庫雲端同步 (Private Repo Sync) & 批次匯入外部 JSON**：支援透過瀏覽器本機儲存的 Fine-Grained PAT 直接讀寫個人 GitHub Private Repo（公開網站不存放私人資料），並內建外部行程 JSON 自動轉換器（補全缺漏座標、NFKC 修復字元、不覆蓋既有旅程合併匯入）。
 - **航班與住宿預訂速覽卡**：於行程頁與旅程總覽集中呈現航班號、起降時間、住宿地址、入住退房日與房價。
 - **記賬進階分帳**：支援 `Is_Settled` 已結清標記切換（不重複計算待轉帳）、`Sub_Category` 細分類標籤及歷史鎖定 HKD 結算金額。

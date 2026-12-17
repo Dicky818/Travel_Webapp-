@@ -1,7 +1,30 @@
-export const APP_VERSION = 'v1.1.0';
-export const APP_RELEASE_DATE = '2026-12-15';
+export const APP_VERSION = 'v1.1.1';
+export const APP_RELEASE_DATE = '2026-12-17';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.1.1',
+    date: '2026-12-17',
+    title: {
+      'zh-HK': '修復行程列表無法向下滑動問題',
+      en: 'Fix Itinerary Panel Vertical Scrolling',
+      ja: '旅程リストが下にスクロールできない不具合を修正',
+      'zh-CN': '修复行程列表无法向下滑动问题',
+      ko: '일정 목록 세로 스크롤 불가 버그 수정',
+    },
+    items: [
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '修復 `.day-section` 在 Flexbox 捲動容器內因 `overflow: hidden` 導致卡片被壓縮截斷、無法向下捲動瀏覽剩餘景點的問題',
+          en: 'Fixed Flexbox shrinking issue where `.day-section` clipped lower itinerary stops and prevented `.pane-scroll` from scrolling down',
+          ja: 'Flexbox コンテナ内で `.day-section` が縮小されて下部スポットが切り捨てられ、スクロールできなくなる問題を修正',
+          'zh-CN': '修复 `.day-section` 在 Flexbox 滚动容器内因 `overflow: hidden` 导致卡片被压缩截断、无法向下滚动浏览剩余景点的问题',
+          ko: 'Flexbox 스크롤 컨테이너에서 `.day-section`이 축소되어 하단 일정이 잘리고 스크롤되지 않던 문제를 수정',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.1.0',
     date: '2026-12-15',
