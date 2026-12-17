@@ -2,22 +2,21 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.1.1`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.2.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.1.1` · 2026-12-17)
+## 最新版本更新 (`v1.2.0` · 2026-12-17)
 
-- **修復行程列表無法向下滑動**：修正 `.pane-scroll` 與 `.day-section` 的 Flexbox 壓縮截斷問題（加入 `flex-shrink: 0` 與 `min-height: 0`），確保單日多景點與全行程皆可流暢捲動。
-- **私人倉庫雲端同步 (Private Repo Sync) & 批次匯入外部 JSON**：支援透過瀏覽器本機儲存的 Fine-Grained PAT 直接讀寫個人 GitHub Private Repo（公開網站不存放私人資料），並內建外部行程 JSON 自動轉換器（補全缺漏座標、NFKC 修復字元、不覆蓋既有旅程合併匯入）。
-- **航班與住宿預訂速覽卡**：於行程頁與旅程總覽集中呈現航班號、起降時間、住宿地址、入住退房日與房價。
-- **記賬進階分帳**：支援 `Is_Settled` 已結清標記切換（不重複計算待轉帳）、`Sub_Category` 細分類標籤及歷史鎖定 HKD 結算金額。
-- **輕量跨區與當地幣別自動切換**：支援設定旅程國家／地區（JP / CN / TW / KR / HK / US / EU / GB），非日本行程記賬自動預設當地貨幣（統一以 `HKD` 結算），同步切換對應國家地點搜尋與天氣。
+- **行程每日獨立圖層 (Per-Day Layers)**：每一個 Day 皆為獨立 Leaflet `LayerGroup`，可於「圖層與設施」與底部圖例自由勾選疊加任意多日路線比較，並與左側天數分頁自動同步。
+- **5 類 OSM 設施獨立圖層、獨立請求與專屬視覺**：便利店（自動依 7-Eleven / FamilyMart / Lawson 品牌分色方塊）、藥妝店（白底紅圈十字圓章）、咖啡廳（焦糖棕水滴杯）、鐵道車站（營運商配色膠囊＋站名）、公廁（青藍菱形 WC）各自獨立運作不互相干擾。
+- **鐵道車站真實月台與即時班次入口**：點擊車站 Pin 先於 Popup 顯示真實 OSM 月台編號與經過路線，按「詳情 ›」展開完整月台清單、官方路線色條與一鍵直達 **Yahoo! 乗換案内 / NAVITIME / Jorudan / Google Maps** 真實即時時刻表。
+- **(`v1.1.1`) 行程列表捲動修復 & (`v1.1.0`) 私人倉庫同步 / 批次匯入 JSON / 航班住宿卡 / `Is_Settled` 結清標記 / 跨區當地幣別**。
 
 ## 核心功能模組
 
 1. **時間軸行程規劃 & 口袋名單池**：支援拖拉及手機單手上下調整順序、跨日編輯、航班／住宿預訂速覽、自動計算點對點距離與交通預估時間（步行 / JR 地鐵 / 新幹線 / 巴士 / 的士 / 自駕）。
-2. **純 Leaflet 互動地圖**：SVG 幾何編號標記（`D1·1`）、分日路線折線、2-Stage Popup → 側邊詳情抽屜、OpenStreetMap / 國土地理院 (GSI 淡色・標準) 底圖切換、測距尺、新幹線走廊參考線與即時 OSM 周邊設施（便利店、藥妝、咖啡、車站、公廁）。
+2. **純 Leaflet 互動地圖**：SVG 幾何編號標記（`D1·1`）、**每日獨立 Layer 疊加控制**、2-Stage Popup → 側邊詳情抽屜、OpenStreetMap / 國土地理院 (GSI 淡色・標準) 底圖切換、測距尺、新幹線走廊參考線、**5 類獨立專屬形狀配色 OSM 周邊設施**（含便利店 7-11/FamilyMart/Lawson 品牌分色、鐵道車站真實 OSM 月台清單與即時班次連結）。
 3. **日本美食推介中心**：收錄 42+ 東京／京都／大阪／札幌／福岡／名古屋／沖繩人氣餐廳，附 Tabelog 參考評分、百名店標籤、必點菜式、一鍵直達 Tabelog / Google Maps / OpenRice / Instagram 及一鍵排入行程。
 4. **HKD 基準多幣別記賬與分帳**：預設港幣 (`HKD`) 結算、消費幣別自動配合旅程國家（日本 `JPY`、中國大陸 `CNY` 等 8 種貨幣）、支援 `Is_Settled` 已結清標記、細分類標籤、Chart.js 消費分析圖表、CSV 匯出與 **最少轉帳次數分帳演算法**。
 5. **智慧旅行打包清單 (PackPoint 邏輯)**：連動 Open-Meteo 7 日天氣預報、行程天數與活動情境（暴走、掃貨、溫泉、滑雪、登山、攝影、親子）自動計算件數與行李重量。

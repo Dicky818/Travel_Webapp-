@@ -1,3 +1,5 @@
+import { escapeHtml } from './geo.js';
+
 const SVG_GLYPHS = {
   sight:
     '<path d="M4 18.5L9.5 8l4 6.2 3-4.2L20 18.5H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16.5" cy="6.5" r="1.6" fill="currentColor"/>',
@@ -14,15 +16,15 @@ const SVG_GLYPHS = {
   gourmet:
     '<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
   konbini:
-    '<rect x="4" y="6" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="4" y1="10.5" x2="20" y2="10.5" stroke="currentColor" stroke-width="2"/><line x1="9" y1="14.5" x2="15" y2="14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    '<path d="M4 9.5h16v9.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V9.5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9.5l1.6-4.5h14.8L21 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="9.5" y="13.5" width="5" height="7" fill="currentColor"/>',
   drugstore:
-    '<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
+    '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5V4Z" fill="currentColor"/>',
   cafe:
-    '<path d="M5 9h10v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 10.5h2a2.2 2.2 0 0 1 0 4.4h-2" fill="none" stroke="currentColor" stroke-width="1.9"/><line x1="4" y1="20" x2="16" y2="20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+    '<path d="M5 10h10v5a4.5 4.5 0 0 1-4.5 4.5h-1A4.5 4.5 0 0 1 5 15v-5Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 11.2h2a2.2 2.2 0 0 1 0 4.4h-2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 7c0-1 .8-1.5.8-2.5M12 7c0-1 .8-1.5.8-2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   station:
-    '<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 14.5L12 7.5l3.5 7M9.7 12.5h4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    '<rect x="5" y="3.5" width="14" height="13.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><line x1="5" y1="11" x2="19" y2="11" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/><path d="M8.5 17l-2.2 3.2M15.5 17l2.2 3.2M7.5 19h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   toilet:
-    '<circle cx="8" cy="5.8" r="1.5" fill="currentColor"/><path d="M6 9.5h4l-.5 5h-3L6 9.5ZM8 14.5V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="5.8" r="1.5" fill="currentColor"/><path d="M13.8 14l1.2-4.5h2l1.2 4.5h-4.4ZM16 14v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    '<circle cx="8" cy="5.8" r="1.6" fill="currentColor"/><path d="M6 9.5h4l-.5 5h-3L6 9.5ZM8 14.5V19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="5.8" r="1.6" fill="currentColor"/><path d="M13.8 14l1.2-4.5h2l1.2 4.5h-4.4ZM16 14v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
   notice:
     '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="10.5" x2="12" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/>',
 };
@@ -30,6 +32,39 @@ const SVG_GLYPHS = {
 export function renderSvgGlyph(type = 'notice', size = 14) {
   const path = SVG_GLYPHS[type] || SVG_GLYPHS.notice;
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="display:block;flex-shrink:0" aria-hidden="true">${path}</svg>`;
+}
+
+export function getKonbiniBrandTheme(poi = {}) {
+  const raw = `${poi.brand || ''} ${poi.name || ''} ${poi.jpName || ''}`.toLowerCase();
+  if (/7-?eleven|seven-?eleven|セブン|7-11/.test(raw)) {
+    return { key: 'seven', label: '7-11', bg: '#ea580c', stripe: '#16a34a', text: '#ffffff' };
+  }
+  if (/family\s?mart|ファミリーマート|ファミマ/.test(raw)) {
+    return { key: 'famima', label: 'FM', bg: '#009944', stripe: '#00a0e9', text: '#ffffff' };
+  }
+  if (/lawson|ローソン/.test(raw)) {
+    return { key: 'lawson', label: 'L', bg: '#0072bc', stripe: '#f43f5e', text: '#ffffff' };
+  }
+  if (/ministop|ミニストップ/.test(raw)) {
+    return { key: 'ministop', label: 'MS', bg: '#1d4ed8', stripe: '#facc15', text: '#ffffff' };
+  }
+  if (/seicomart|セイコーマート/.test(raw)) {
+    return { key: 'seicomart', label: 'SM', bg: '#f97316', stripe: '#ffffff', text: '#ffffff' };
+  }
+  return { key: 'other', label: 'CVS', bg: '#059669', stripe: '#a7f3d0', text: '#ffffff' };
+}
+
+export function getStationOperatorColor(poi = {}) {
+  const raw = `${poi.operator || ''} ${poi.network || ''} ${poi.brand || ''} ${poi.name || ''}`.toLowerCase();
+  if (/jr|東日本|西日本|東海|北海道|九州|四国/.test(raw)) return '#15803d';
+  if (/東京メトロ|tokyo metro/.test(raw)) return '#0284c7';
+  if (/都営|toei|京都市営|大阪市|osaka metro|札幌市|福岡市|名古屋市/.test(raw)) return '#0d9488';
+  if (/阪急|hankyu/.test(raw)) return '#7c2d12';
+  if (/京阪|keihan/.test(raw)) return '#0f766e';
+  if (/近鉄|kintetsu|京急|keikyu/.test(raw)) return '#b91c1c';
+  if (/東急|tokyu|京王|keio/.test(raw)) return '#be123c';
+  if (/小田急|odakyu|南海|nankai|京成|keisei|西武|seibu/.test(raw)) return '#1d4ed8';
+  return '#0b5cab';
 }
 
 export function buildNumberedStopPinHtml({
@@ -71,7 +106,7 @@ export function buildVectorPinHtml({
     ? `<div style="position:relative;display:inline-flex;align-items:center;gap:4px;background:${bg};color:${textColor};padding:3px 8px 3px 5px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.28);font-family:Inter,'Noto Sans TC',sans-serif;font-size:10.5px;font-weight:800;white-space:nowrap;line-height:1;">
       ${pulseRing}
       <span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;background:${iconBg};">${renderSvgGlyph(type, 11)}</span>
-      <span>${label}</span>
+      <span>${escapeHtml(label)}</span>
     </div>`
     : `<div style="position:relative;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.34)}px;background:${bg};color:${textColor};display:flex;align-items:center;justify-content:center;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.32);">
     ${pulseRing}
@@ -79,4 +114,65 @@ export function buildVectorPinHtml({
   </div>`;
 
   return `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">${innerHtml}</div>`;
+}
+
+export function buildOsmPoiPinSpec(poi = {}) {
+  const cat = poi.category || 'konbini';
+
+  // 1. Konbini: Rounded storefront square with brand-colored stripe (7-11 / FamilyMart / Lawson / other)
+  if (cat === 'konbini') {
+    const theme = getKonbiniBrandTheme(poi);
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="position:relative;width:26px;height:26px;border-radius:6px;background:${theme.bg};color:${theme.text};border:2px solid #ffffff;box-shadow:0 3px 9px rgba(15,23,42,0.32);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <span style="position:absolute;top:0;left:0;right:0;height:5px;background:${theme.stripe};"></span>
+        <span style="margin-top:3px;font-family:'JetBrains Mono',Inter,sans-serif;font-size:9px;font-weight:900;letter-spacing:-0.04em;line-height:1;">${escapeHtml(theme.label)}</span>
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+  }
+
+  // 2. Drugstore: White circle with bold crimson ring + solid medical cross
+  if (cat === 'drugstore') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:26px;height:26px;border-radius:999px;background:#ffffff;color:#dc2626;border:2.5px solid #dc2626;box-shadow:0 3px 9px rgba(220,38,38,0.28);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('drugstore', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+  }
+
+  // 3. Cafe: Warm caramel brown teardrop pin with steaming coffee cup
+  if (cat === 'cafe') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:26px;height:26px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:#b45309;color:#fffbeb;border:2px solid #fef3c7;box-shadow:0 3px 9px rgba(120,53,15,0.34);display:flex;align-items:center;justify-content:center;">
+        <span style="transform:rotate(45deg);display:flex;align-items:center;justify-content:center;">${renderSvgGlyph('cafe', 13)}</span>
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 30], iconAnchor: [14, 24] };
+  }
+
+  // 4. Railway Station: Operator-colored transit capsule badge with train glyph + compact station name
+  if (cat === 'station') {
+    const bg = getStationOperatorColor(poi);
+    const shortName = String(poi.name || '')
+      .replace(/駅|車站|Station/gi, '')
+      .trim()
+      .slice(0, 6);
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#ffffff;padding:3px 7px 3px 5px;border-radius:7px;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.34);font-family:Inter,'Noto Sans TC','Noto Sans JP',sans-serif;font-size:10.5px;font-weight:800;white-space:nowrap;line-height:1;">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:rgba(255,255,255,0.22);">${renderSvgGlyph('station', 11)}</span>
+        ${shortName ? `<span>${escapeHtml(shortName)}</span>` : ''}
+      </div>
+    </div>`;
+    const estWidth = Math.max(30, 30 + shortName.length * 10);
+    return { html, iconSize: [estWidth, 26], iconAnchor: [Math.round(estWidth / 2), 13] };
+  }
+
+  // 5. Public Toilet: Sky-blue rotated diamond with crisp white restroom figure
+  const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+    <div style="width:22px;height:22px;border-radius:5px;transform:rotate(45deg);background:#0284c7;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(2,132,199,0.32);display:flex;align-items:center;justify-content:center;">
+      <span style="transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;">${renderSvgGlyph('toilet', 13)}</span>
+    </div>
+  </div>`;
+  return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
 }

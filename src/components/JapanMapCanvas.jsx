@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   Crosshair,
@@ -11,11 +11,20 @@ import {
 import { buildGourmetLinks } from '../data/gourmetData';
 import { SHINKANSEN_CORRIDORS, matchCityCoords } from '../data/japanCities';
 import { getDayColor } from '../data/seedTrips';
-import { fetchOsmNearbyPois } from '../services/osmPoiApi';
+import {
+  buildStationTimetableLinks,
+  fetchOsmNearbyPois,
+  fetchStationPlatformsAndLines,
+} from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
 import { escapeHtml, haversineKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
-import { buildNumberedStopPinHtml, buildVectorPinHtml } from '../utils/mapPinIcons';
+import {
+  buildNumberedStopPinHtml,
+  buildOsmPoiPinSpec,
+  buildVectorPinHtml,
+  getKonbiniBrandTheme,
+} from '../utils/mapPinIcons';
 
 const BASEMAPS = {
   osm: {
@@ -35,13 +44,162 @@ const BASEMAPS = {
   },
 };
 
-const OSM_STYLE = {
-  konbini: { bg: '#0d9468', label: 'CVS' },
-  drugstore: { bg: '#dc2626', label: 'Rx' },
-  cafe: { bg: '#92400e', label: 'Cafe' },
-  station: { bg: '#0b5cab', label: 'Sta' },
-  toilet: { bg: '#475569', label: 'WC' },
-};
+const OSM_CATEGORIES = ['konbini', 'drugstore', 'cafe', 'station', 'toilet'];
+
+const OSM_LAYER_META = [
+  { id: 'konbini', key: 'map.overlayKonbini', shape: 'square', color: '#ea580c', extra: '7-11 / FM / L' },
+  { id: 'drugstore', key: 'map.overlayDrugstore', shape: 'circle-cross', color: '#dc2626' },
+  { id: 'cafe', key: 'map.overlayCafe', shape: 'teardrop', color: '#b45309' },
+  { id: 'station', key: 'map.overlayStation', shape: 'capsule', color: '#0b5cab' },
+  { id: 'toilet', key: 'map.overlayToilet', shape: 'diamond', color: '#0284c7' },
+];
+
+function renderLayerSwatch(meta) {
+  if (meta.shape === 'square') {
+    return (
+      <span
+        style={{
+          width: 14,
+          height: 14,
+          borderRadius: 3,
+          background: '#ea580c',
+          borderTop: '3px solid #16a34a',
+          display: 'inline-block',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
+  if (meta.shape === 'circle-cross') {
+    return (
+      <span
+        style={{
+          width: 14,
+          height: 14,
+          borderRadius: '999px',
+          background: '#ffffff',
+          border: '2px solid #dc2626',
+          color: '#dc2626',
+          fontSize: 10,
+          fontWeight: 900,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          lineHeight: 1,
+          flexShrink: 0,
+        }}
+      >
+        +
+      </span>
+    );
+  }
+  if (meta.shape === 'teardrop') {
+    return (
+      <span
+        style={{
+          width: 13,
+          height: 13,
+          borderRadius: '50% 50% 50% 2px',
+          transform: 'rotate(-45deg)',
+          background: '#b45309',
+          display: 'inline-block',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
+  if (meta.shape === 'capsule') {
+    return (
+      <span
+        style={{
+          width: 16,
+          height: 12,
+          borderRadius: 4,
+          background: '#0b5cab',
+          display: 'inline-block',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
+  return (
+    <span
+      style={{
+        width: 11,
+        height: 11,
+        borderRadius: 2,
+        transform: 'rotate(45deg)',
+        background: '#0284c7',
+        display: 'inline-block',
+        flexShrink: 0,
+      }}
+    />
+  );
+}
+
+function buildStationPopupHtml(poi, detailKey, lang, stationInfo = null, isLoading = false) {
+  const links = buildStationTimetableLinks(poi);
+  const metaParts = [poi.operator, poi.network, poi.stationRef].filter(Boolean);
+  let bodyHtml = '';
+
+  if (isLoading) {
+    bodyHtml = `<div style="font-size:11px;color:#64748b;margin:4px 0;">${escapeHtml(t(lang, 'map.stationLoading'))}</div>`;
+  } else if (stationInfo) {
+    const platChips =
+      stationInfo.platforms.length > 0
+        ? stationInfo.platforms
+            .slice(0, 8)
+            .map(
+              (p) =>
+                `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:10.5px;margin:0 3px 3px 0;">${escapeHtml(p.ref)}</span>`,
+            )
+            .join('') +
+          (stationInfo.platforms.length > 8
+            ? `<span style="font-size:10px;color:#64748b;">+${stationInfo.platforms.length - 8}</span>`
+            : '')
+        : `<span style="font-size:11px;color:#64748b;">${escapeHtml(t(lang, 'map.stationNoPlatforms'))}</span>`;
+
+    const lineChips =
+      stationInfo.lines.length > 0
+        ? stationInfo.lines
+            .slice(0, 4)
+            .map((ln) => {
+              const dotColor = ln.colour && /^#?[0-9a-f]{3,6}$/i.test(ln.colour)
+                ? ln.colour.startsWith('#')
+                  ? ln.colour
+                  : `#${ln.colour}`
+                : '#0b5cab';
+              return `<span style="display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;background:#f1f5f9;color:#0f172a;font-weight:700;font-size:10.5px;margin:0 3px 3px 0;"><span style="width:7px;height:7px;border-radius:999px;background:${escapeHtml(dotColor)};display:inline-block;"></span>${escapeHtml(ln.name)}</span>`;
+            })
+            .join('')
+        : '';
+
+    bodyHtml = `
+      ${lineChips ? `<div style="margin:4px 0;">${lineChips}</div>` : ''}
+      <div style="margin:4px 0;">
+        <div style="font-size:10px;font-weight:700;color:#475569;margin-bottom:2px;">${escapeHtml(t(lang, 'map.stationPlatformsLabel'))}</div>
+        <div>${platChips}</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div>
+      <div class="jp-popup-title">${escapeHtml(poi.name)}</div>
+      <div class="jp-popup-sub">${escapeHtml(metaParts.join(' · ') || 'RAILWAY STATION')}</div>
+      ${bodyHtml}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:5px;">
+        <a href="${escapeHtml(links.yahooTransit)}" target="_blank" rel="noopener" style="font-size:11px;color:#0d9468;font-weight:700;text-decoration:none;">Yahoo! ${escapeHtml(t(lang, 'map.timetableShort'))} ↗</a>
+        <a href="${escapeHtml(links.navitime)}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">NAVITIME ↗</a>
+        <a href="${escapeHtml(links.googleMaps)}" target="_blank" rel="noopener" style="font-size:11px;color:#475569;font-weight:700;text-decoration:none;">Google Maps ↗</a>
+      </div>
+      <div class="jp-popup-detail-footer">
+        <span style="font-size:10px;color:#64748b;">OSM Real Data</span>
+        <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
+      </div>
+    </div>
+  `;
+}
 
 export default function JapanMapCanvas({
   lang,
@@ -61,10 +219,11 @@ export default function JapanMapCanvas({
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const tileLayerRef = useRef(null);
-  const routeLayerRef = useRef(null);
+  const dayLayerGroupsRef = useRef(new Map());
   const shinkansenLayerRef = useRef(null);
   const gourmetLayerRef = useRef(null);
-  const osmLayerRef = useRef(null);
+  const osmLayersRef = useRef({});
+  const osmControllersRef = useRef({});
   const measureLayerRef = useRef(null);
   const userMarkerRef = useRef(null);
   const markersByIdRef = useRef(new Map());
@@ -74,14 +233,17 @@ export default function JapanMapCanvas({
   const pickModeRef = useRef(pickMode);
   const onPickCoordsRef = useRef(onPickCoords);
   const measureModeRef = useRef(false);
+  const langRef = useRef(lang);
 
   onOpenDetailRef.current = onOpenDetail;
   onSelectStopRef.current = onSelectStop;
   pickModeRef.current = pickMode;
   onPickCoordsRef.current = onPickCoords;
+  langRef.current = lang;
 
   const [basemap, setBasemap] = useState('osm');
   const [layersOpen, setLayersOpen] = useState(false);
+  const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
   const [showShinkansen, setShowShinkansen] = useState(false);
   const [osmToggles, setOsmToggles] = useState({
@@ -91,15 +253,35 @@ export default function JapanMapCanvas({
     station: false,
     toilet: false,
   });
-  const [loadingOsm, setLoadingOsm] = useState(false);
+  const [osmLoadingMap, setOsmLoadingMap] = useState({
+    konbini: false,
+    drugstore: false,
+    cafe: false,
+    station: false,
+    toilet: false,
+  });
   const [zoomWarning, setZoomWarning] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
   const [geoMessage, setGeoMessage] = useState('');
 
+  const osmTogglesRef = useRef(osmToggles);
+  osmTogglesRef.current = osmToggles;
   measureModeRef.current = measureMode;
 
-  // Initialize Leaflet Map once
+  const isAnyOsmLoading = Object.values(osmLoadingMap).some(Boolean);
+
+  // Sync per-Day layer checkboxes when trip or left-panel activeDayIndex changes (Rule 1.A)
+  useEffect(() => {
+    const days = trip?.days || [];
+    const next = {};
+    days.forEach((d, idx) => {
+      next[d.id] = activeDayIndex === -1 ? true : activeDayIndex === idx;
+    });
+    setVisibleDayIds(next);
+  }, [trip?.id, trip?.days?.length, activeDayIndex]);
+
+  // Initialize Leaflet Map once with 5 independent OSM LayerGroups
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const centerCity = matchCityCoords(trip?.region, trip?.days);
@@ -112,7 +294,11 @@ export default function JapanMapCanvas({
 
     map.createPane('shinkansenPane').style.zIndex = '410';
     map.createPane('routePane').style.zIndex = '430';
-    map.createPane('poiPane').style.zIndex = '450';
+    map.createPane('poiToiletPane').style.zIndex = '446';
+    map.createPane('poiCafePane').style.zIndex = '448';
+    map.createPane('poiDrugstorePane').style.zIndex = '450';
+    map.createPane('poiKonbiniPane').style.zIndex = '452';
+    map.createPane('poiStationPane').style.zIndex = '456';
     map.createPane('gourmetPane').style.zIndex = '465';
     map.createPane('itineraryPane').style.zIndex = '480';
     map.createPane('measurePane').style.zIndex = '495';
@@ -124,8 +310,10 @@ export default function JapanMapCanvas({
     }).addTo(map);
 
     shinkansenLayerRef.current = L.layerGroup().addTo(map);
-    routeLayerRef.current = L.layerGroup().addTo(map);
-    osmLayerRef.current = L.layerGroup().addTo(map);
+    OSM_CATEGORIES.forEach((cat) => {
+      osmLayersRef.current[cat] = L.layerGroup().addTo(map);
+      osmControllersRef.current[cat] = null;
+    });
     gourmetLayerRef.current = L.layerGroup().addTo(map);
     measureLayerRef.current = L.layerGroup().addTo(map);
 
@@ -142,21 +330,40 @@ export default function JapanMapCanvas({
       }
     });
 
-    // 2-Stage Popup Detail Button Binding
+    // 2-Stage Popup Detail Button Binding (works across re-rendered popups too)
     map.on('popupopen', (e) => {
-      const el = e.popup?.getElement();
-      if (!el) return;
-      const btn = el.querySelector('.jp-popup-detail-btn');
-      if (!btn) return;
-      const itemId = btn.getAttribute('data-detail-id');
-      btn.onclick = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const payload = detailRegistryRef.current.get(itemId);
-        if (payload) {
-          onOpenDetailRef.current?.(payload);
-        }
+      const bindDetailBtn = () => {
+        const el = e.popup?.getElement();
+        if (!el) return;
+        const btn = el.querySelector('.jp-popup-detail-btn');
+        if (!btn) return;
+        const itemId = btn.getAttribute('data-detail-id');
+        btn.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const payload = detailRegistryRef.current.get(itemId);
+          if (payload) {
+            onOpenDetailRef.current?.(payload);
+          }
+        };
       };
+      bindDetailBtn();
+
+      // If this popup belongs to an OSM Railway Station, fetch real platforms & passing lines live
+      const el = e.popup?.getElement();
+      const btn = el?.querySelector('.jp-popup-detail-btn');
+      const itemId = btn?.getAttribute('data-detail-id');
+      const payload = itemId ? detailRegistryRef.current.get(itemId) : null;
+      if (payload?.kind === 'osm' && payload.poi?.category === 'station' && !payload.stationInfo) {
+        fetchStationPlatformsAndLines(payload.poi).then((info) => {
+          const updated = { ...payload, stationInfo: info };
+          detailRegistryRef.current.set(itemId, updated);
+          if (e.popup?.isOpen()) {
+            e.popup.setContent(buildStationPopupHtml(payload.poi, itemId, langRef.current, info, false));
+            bindDetailBtn();
+          }
+        });
+      }
     });
 
     mapRef.current = map;
@@ -168,6 +375,9 @@ export default function JapanMapCanvas({
 
     return () => {
       ro.disconnect();
+      OSM_CATEGORIES.forEach((cat) => {
+        osmControllersRef.current[cat]?.abort();
+      });
       map.remove();
       mapRef.current = null;
     };
@@ -202,19 +412,22 @@ export default function JapanMapCanvas({
     }).addTo(map);
   }, [basemap]);
 
-  // Render Itinerary Routes & Numbered SVG Markers (without selectedStopId so clicking opens popup immediately)
+  // Build 1 independent Leaflet LayerGroup per Day
   useEffect(() => {
     const map = mapRef.current;
-    const layer = routeLayerRef.current;
-    if (!map || !layer) return;
+    if (!map) return;
 
-    layer.clearLayers();
+    // Clean previous day layers
+    dayLayerGroupsRef.current.forEach((grp) => {
+      if (map.hasLayer(grp)) map.removeLayer(grp);
+    });
+    dayLayerGroupsRef.current.clear();
     markersByIdRef.current.clear();
+
     const days = trip?.days || [];
-    const boundsPoints = [];
 
     days.forEach((day, dIdx) => {
-      if (activeDayIndex !== -1 && activeDayIndex !== dIdx) return;
+      const dayGroup = L.layerGroup();
       const color = getDayColor(dIdx);
       const stops = (day.stops || []).filter(
         (s) => Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng)),
@@ -238,16 +451,15 @@ export default function JapanMapCanvas({
             dashArray: mode === 'walk' ? '5, 6' : mode === 'shinkansen' ? '10, 4' : undefined,
           },
         );
-        line.bindTooltip(`${km.toFixed(1)} km · ${t(lang, `itinerary.modes.${mode}`)}`, {
+        line.bindTooltip(`D${dIdx + 1} · ${km.toFixed(1)} km · ${t(lang, `itinerary.modes.${mode}`)}`, {
           sticky: true,
         });
-        line.addTo(layer);
+        line.addTo(dayGroup);
       }
 
       stops.forEach((stop, sIdx) => {
         const lat = Number(stop.lat);
         const lng = Number(stop.lng);
-        boundsPoints.push([lat, lng]);
         const isSelected = stop.id === selectedStopId;
         const icon = L.divIcon({
           className: 'jp-pin-hit',
@@ -294,7 +506,7 @@ export default function JapanMapCanvas({
         marker.on('click', () => {
           onSelectStopRef.current?.(stop.id);
         });
-        marker.addTo(layer);
+        marker.addTo(dayGroup);
         markersByIdRef.current.set(stop.id, {
           marker,
           dayNumber: dIdx + 1,
@@ -303,12 +515,37 @@ export default function JapanMapCanvas({
           bg: color,
         });
       });
+
+      dayLayerGroupsRef.current.set(day.id, dayGroup);
+    });
+  }, [trip, lang, ratesFromHkd]);
+
+  // Attach / detach each Day's independent LayerGroup according to visibleDayIds
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const boundsPoints = [];
+    (trip?.days || []).forEach((day) => {
+      const grp = dayLayerGroupsRef.current.get(day.id);
+      if (!grp) return;
+      const shouldShow = visibleDayIds[day.id] !== false;
+      if (shouldShow) {
+        if (!map.hasLayer(grp)) grp.addTo(map);
+        (day.stops || []).forEach((s) => {
+          if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))) {
+            boundsPoints.push([Number(s.lat), Number(s.lng)]);
+          }
+        });
+      } else if (map.hasLayer(grp)) {
+        map.removeLayer(grp);
+      }
     });
 
     if (boundsPoints.length && !focusTarget) {
       map.fitBounds(boundsPoints, { padding: [46, 46], maxZoom: 14, animate: true });
     }
-  }, [trip, activeDayIndex, lang, ratesFromHkd]);
+  }, [trip, visibleDayIds]);
 
   // Update selected stop ring icon in-place without clearing markers or closing popups
   useEffect(() => {
@@ -404,81 +641,137 @@ export default function JapanMapCanvas({
     });
   }, [showGourmet, gourmetList, lang]);
 
-  // On-Demand OSM Nearby Amenities
-  const refreshOsmLayers = async () => {
+  // Independent per-category OSM POI fetcher & layer renderer (dedicated layer + AbortController per category!)
+  const refreshSingleOsmCategory = useCallback(async (category, enabled) => {
     const map = mapRef.current;
-    const layer = osmLayerRef.current;
+    const layer = osmLayersRef.current[category];
     if (!map || !layer) return;
-    const activeCats = Object.entries(osmToggles)
-      .filter(([, on]) => on)
-      .map(([cat]) => cat);
 
-    layer.clearLayers();
-    if (activeCats.length === 0) {
-      setZoomWarning(false);
+    // Abort only THIS category's previous in-flight request
+    osmControllersRef.current[category]?.abort();
+    osmControllersRef.current[category] = null;
+
+    if (!enabled) {
+      layer.clearLayers();
+      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+      if (!Object.values(osmTogglesRef.current).some(Boolean)) {
+        setZoomWarning(false);
+      }
       return;
     }
 
     if (map.getZoom() < 13) {
+      layer.clearLayers();
       setZoomWarning(true);
+      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
       return;
     }
+
     setZoomWarning(false);
-    setLoadingOsm(true);
+    const controller = new AbortController();
+    osmControllersRef.current[category] = controller;
+    setOsmLoadingMap((prev) => ({ ...prev, [category]: true }));
+
+    const paneMap = {
+      konbini: 'poiKonbiniPane',
+      drugstore: 'poiDrugstorePane',
+      cafe: 'poiCafePane',
+      station: 'poiStationPane',
+      toilet: 'poiToiletPane',
+    };
 
     try {
       const bounds = map.getBounds();
-      const results = await Promise.all(activeCats.map((cat) => fetchOsmNearbyPois(cat, bounds)));
+      const pois = await fetchOsmNearbyPois(category, bounds, controller.signal);
+      if (controller.signal.aborted) return;
+
       layer.clearLayers();
-      results.flat().forEach((poi) => {
-        const st = OSM_STYLE[poi.category] || { bg: '#334155' };
+      pois.forEach((poi) => {
+        const spec = buildOsmPoiPinSpec(poi);
         const icon = L.divIcon({
           className: 'jp-pin-hit',
-          html: buildVectorPinHtml({
-            type: poi.category,
-            bg: st.bg,
-            size: 22,
-          }),
-          iconSize: [26, 26],
-          iconAnchor: [13, 13],
+          html: spec.html,
+          iconSize: spec.iconSize,
+          iconAnchor: spec.iconAnchor,
         });
 
         const detailKey = `osm_${poi.id}`;
         detailRegistryRef.current.set(detailKey, { kind: 'osm', poi });
-        const popupHtml = `
-          <div>
-            <div class="jp-popup-title">${escapeHtml(poi.name)}</div>
-            <div class="jp-popup-sub">${escapeHtml(poi.brand || poi.category.toUpperCase())}${poi.hours ? ` · ${escapeHtml(poi.hours)}` : ''}</div>
-            <div class="jp-popup-detail-footer">
-              <a href="https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
-              <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
+
+        let popupHtml = '';
+        if (category === 'station') {
+          popupHtml = buildStationPopupHtml(poi, detailKey, langRef.current, null, true);
+        } else {
+          const brandBadge =
+            category === 'konbini'
+              ? (() => {
+                  const th = getKonbiniBrandTheme(poi);
+                  return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${th.bg};color:#fff;font-size:10px;font-weight:800;margin-right:5px;">${escapeHtml(th.label)}</span>`;
+                })()
+              : '';
+          popupHtml = `
+            <div>
+              <div class="jp-popup-title">${brandBadge}${escapeHtml(poi.name)}</div>
+              <div class="jp-popup-sub">${escapeHtml(poi.brand || poi.operator || category.toUpperCase())}${poi.hours ? ` · ${escapeHtml(poi.hours)}` : ''}</div>
+              <div class="jp-popup-detail-footer">
+                <a href="https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
+                <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(langRef.current, 'map.detailsBtn'))}</button>
+              </div>
             </div>
-          </div>
-        `;
-        L.marker([poi.lat, poi.lng], { icon, pane: 'poiPane' })
-          .bindPopup(popupHtml)
+          `;
+        }
+
+        L.marker([poi.lat, poi.lng], {
+          icon,
+          pane: paneMap[category] || 'poiKonbiniPane',
+        })
+          .bindPopup(popupHtml, { maxWidth: 280 })
           .addTo(layer);
       });
     } finally {
-      setLoadingOsm(false);
+      if (osmControllersRef.current[category] === controller) {
+        osmControllersRef.current[category] = null;
+        setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+      }
     }
-  };
+  }, []);
+
+  // Independent effect for each of the 5 OSM categories so toggling 1 never triggers the other 4
+  useEffect(() => {
+    refreshSingleOsmCategory('konbini', osmToggles.konbini);
+  }, [osmToggles.konbini, refreshSingleOsmCategory]);
 
   useEffect(() => {
-    refreshOsmLayers();
-  }, [osmToggles]);
+    refreshSingleOsmCategory('drugstore', osmToggles.drugstore);
+  }, [osmToggles.drugstore, refreshSingleOsmCategory]);
 
+  useEffect(() => {
+    refreshSingleOsmCategory('cafe', osmToggles.cafe);
+  }, [osmToggles.cafe, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    refreshSingleOsmCategory('station', osmToggles.station);
+  }, [osmToggles.station, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    refreshSingleOsmCategory('toilet', osmToggles.toilet);
+  }, [osmToggles.toilet, refreshSingleOsmCategory]);
+
+  // Refresh active OSM layers independently on map pan/zoom
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const onMoveEnd = () => {
-      if (Object.values(osmToggles).some(Boolean)) {
-        refreshOsmLayers();
-      }
+      const current = osmTogglesRef.current;
+      OSM_CATEGORIES.forEach((cat) => {
+        if (current[cat]) {
+          refreshSingleOsmCategory(cat, true);
+        }
+      });
     };
     map.on('moveend', onMoveEnd);
     return () => map.off('moveend', onMoveEnd);
-  }, [osmToggles]);
+  }, [refreshSingleOsmCategory]);
 
   // Render Measure Ruler
   useEffect(() => {
@@ -513,12 +806,12 @@ export default function JapanMapCanvas({
     return acc + haversineKm(measurePoints[idx - 1], pt);
   }, 0);
 
-  const fitBoundsScope = (onlyActive) => {
+  const fitBoundsScope = (onlyVisible) => {
     const map = mapRef.current;
     if (!map) return;
     const pts = [];
-    (trip?.days || []).forEach((d, idx) => {
-      if (onlyActive && activeDayIndex !== -1 && activeDayIndex !== idx) return;
+    (trip?.days || []).forEach((d) => {
+      if (onlyVisible && visibleDayIds[d.id] === false) return;
       (d.stops || []).forEach((s) => {
         if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))) {
           pts.push([Number(s.lat), Number(s.lng)]);
@@ -528,7 +821,7 @@ export default function JapanMapCanvas({
     if (pts.length) {
       map.fitBounds(pts, { padding: [46, 46], maxZoom: 15, animate: true });
     } else {
-      const c = matchCityCoords(trip?.region);
+      const c = matchCityCoords(trip?.region, trip?.days);
       map.flyTo([c.lat, c.lng], 12);
     }
   };
@@ -564,6 +857,25 @@ export default function JapanMapCanvas({
     );
   };
 
+  const days = trip?.days || [];
+  const visibleDayCount = days.filter((d) => visibleDayIds[d.id] !== false).length;
+  const isPartialDays = visibleDayCount > 0 && visibleDayCount < days.length;
+
+  const toggleDayVisibility = (dayId) => {
+    setVisibleDayIds((prev) => ({
+      ...prev,
+      [dayId]: prev[dayId] === false ? true : false,
+    }));
+  };
+
+  const setAllDaysVisibility = (on) => {
+    const next = {};
+    days.forEach((d) => {
+      next[d.id] = on;
+    });
+    setVisibleDayIds(next);
+  };
+
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <div ref={containerRef} className="map-container" id="japan-leaflet-map" />
@@ -581,7 +893,7 @@ export default function JapanMapCanvas({
             <span>{t(lang, 'map.layers')}</span>
           </button>
 
-          {activeDayIndex !== -1 && (
+          {isPartialDays && (
             <button type="button" className="map-pill" onClick={() => fitBoundsScope(true)}>
               <Crosshair size={13} />
               <span>{t(lang, 'map.fitDay')}</span>
@@ -614,9 +926,9 @@ export default function JapanMapCanvas({
         </div>
       </div>
 
-      {/* Layers Popover */}
+      {/* Layers Popover: Basemap + Independent Per-Day Layers + 5 Distinct OSM Layers */}
       {layersOpen && (
-        <div className="map-layers-popover">
+        <div className="map-layers-popover" id="map-layers-popover">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: 12 }}>{t(lang, 'map.basemap')}</strong>
             <button type="button" className="btn btn-xs" onClick={() => setLayersOpen(false)}>
@@ -641,6 +953,59 @@ export default function JapanMapCanvas({
           </div>
 
           <div className="dropdown-divider" />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <strong style={{ fontSize: 12 }}>{t(lang, 'map.dayLayersTitle')}</strong>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button type="button" className="btn btn-xs" onClick={() => setAllDaysVisibility(true)}>
+                {t(lang, 'map.showAllDays')}
+              </button>
+              <button type="button" className="btn btn-xs" onClick={() => setAllDaysVisibility(false)}>
+                {t(lang, 'map.hideAllDays')}
+              </button>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 }}>
+            {days.map((d, idx) => {
+              const checked = visibleDayIds[d.id] !== false;
+              return (
+                <label
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11.5,
+                    cursor: 'pointer',
+                    padding: '3px 6px',
+                    borderRadius: 6,
+                    background: checked ? '#f8fafc' : 'transparent',
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleDayVisibility(d.id)}
+                  />
+                  <span
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: '50%',
+                      background: getDayColor(idx),
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span style={{ fontWeight: 700 }}>D{idx + 1}</span>
+                  <span className="num" style={{ fontSize: 10, color: '#64748b', marginLeft: 'auto' }}>
+                    {d.stops?.length || 0}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="dropdown-divider" />
           <strong style={{ fontSize: 12 }}>{t(lang, 'map.layers')}</strong>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
@@ -662,49 +1027,72 @@ export default function JapanMapCanvas({
           </label>
 
           <div className="dropdown-divider" />
-          {[
-            { id: 'konbini', key: 'map.overlayKonbini' },
-            { id: 'drugstore', key: 'map.overlayDrugstore' },
-            { id: 'cafe', key: 'map.overlayCafe' },
-            { id: 'station', key: 'map.overlayStation' },
-            { id: 'toilet', key: 'map.overlayToilet' },
-          ].map((ov) => (
+          {OSM_LAYER_META.map((ov) => (
             <label
               key={ov.id}
               style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}
             >
               <input
                 type="checkbox"
+                id={`osm-toggle-${ov.id}`}
                 checked={osmToggles[ov.id]}
                 onChange={(e) =>
                   setOsmToggles((prev) => ({ ...prev, [ov.id]: e.target.checked }))
                 }
               />
-              <span>{t(lang, ov.key)}</span>
+              {renderLayerSwatch(ov)}
+              <span style={{ flex: 1 }}>{t(lang, ov.key)}</span>
+              {osmLoadingMap[ov.id] ? (
+                <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+              ) : ov.extra ? (
+                <span className="num" style={{ fontSize: 9.5, color: '#64748b' }}>
+                  {ov.extra}
+                </span>
+              ) : null}
             </label>
           ))}
         </div>
       )}
 
-      {/* Day Color Legend */}
+      {/* Interactive Day Layer Legend (Click any Day chip to toggle that Day's Layer directly) */}
       <div className="map-legend">
-        {(trip?.days || []).map((d, idx) => (
-          <span
-            key={d.id}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 700 }}
-          >
-            <span
+        {days.map((d, idx) => {
+          const on = visibleDayIds[d.id] !== false;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => toggleDayVisibility(d.id)}
+              title={`Toggle Day ${idx + 1} layer`}
               style={{
-                width: 9,
-                height: 9,
-                borderRadius: '50%',
-                background: getDayColor(idx),
-                display: 'inline-block',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontWeight: 700,
+                border: '1px solid',
+                borderColor: on ? getDayColor(idx) : '#cbd5e1',
+                background: on ? '#ffffff' : '#f1f5f9',
+                opacity: on ? 1 : 0.45,
+                borderRadius: 999,
+                padding: '2px 7px',
+                fontSize: 10.5,
+                cursor: 'pointer',
+                color: '#0f172a',
               }}
-            />
-            <span>D{idx + 1}</span>
-          </span>
-        ))}
+            >
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: getDayColor(idx),
+                  display: 'inline-block',
+                }}
+              />
+              <span>D{idx + 1}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Banners */}
@@ -735,10 +1123,10 @@ export default function JapanMapCanvas({
         </div>
       )}
 
-      {!pickMode && !measureMode && (zoomWarning || loadingOsm || geoMessage) && (
+      {!pickMode && !measureMode && (zoomWarning || isAnyOsmLoading || geoMessage) && (
         <div className="map-banner">
           <span>
-            {loadingOsm
+            {isAnyOsmLoading
               ? t(lang, 'map.loadingOsm')
               : zoomWarning
                 ? t(lang, 'map.zoomNotice')

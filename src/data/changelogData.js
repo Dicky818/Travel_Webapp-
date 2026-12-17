@@ -1,7 +1,50 @@
-export const APP_VERSION = 'v1.1.1';
+export const APP_VERSION = 'v1.2.0';
 export const APP_RELEASE_DATE = '2026-12-17';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.2.0',
+    date: '2026-12-17',
+    title: {
+      'zh-HK': '互動地圖獨立圖層升級：每日獨立 Day Layer・5 類專屬符號・車站真實月台與班次入口',
+      en: 'Interactive Map Layer Upgrade: Per-Day Layers, 5 Distinct OSM Pins & Real Station Platforms',
+      ja: '地図レイヤー強化：日別独立レイヤー・5種専用アイコン・駅リアル番線＆公式時刻表連携',
+      'zh-CN': '互动地图独立图层升级：每日独立 Day Layer・5 类专属符号・车站真实站台与班次入口',
+      ko: '지도 레이어 업그레이드: 일차별 독립 레이어 · 5종 전용 아이콘 · 실제 역 승강장 & 시간표 링크',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '每一個 Day 獨立為專屬 Leaflet LayerGroup：可於「圖層與設施」或底部圖例任意勾選疊加多日路線（如同時顯示 Day 1 + Day 4），且保留左側點擊天數自動同步',
+          en: 'Each itinerary Day now uses its own independent Leaflet LayerGroup with checkboxes & clickable legend chips to compare any combination of days while auto-syncing with the left day tabs',
+          ja: '各日程ごとに独立した Leaflet LayerGroup を割り当て、任意の日程を組み合わせて重ね表示できるチェックボックス＆凡例を追加',
+          'zh-CN': '每一个 Day 独立为专属 Leaflet LayerGroup：可于「图层与设施」或底部图例任意勾选叠加多日路线，且保留左侧点击天数自动同步',
+          ko: '각 일차마다 독립된 Leaflet LayerGroup을 제공하여 원하는 일차를 자유롭게 겹쳐 비교할 수 있으며 좌측 일차 탭과 자동 연동',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '5 類 OSM 周邊設施（便利店／藥妝／咖啡／車站／公廁）全面拆分為獨立 Layer 與獨立請求訊號（AbortController），並改用 5 種截然不同的形狀配色（便利店自動依 7-Eleven／FamilyMart／Lawson 品牌分色）',
+          en: 'Separated all 5 OSM POI categories (Konbini, Drugstore, Cafe, Station, Toilet) into independent LayerGroups and AbortControllers with 5 distinct shapes/colors (including 7-Eleven, FamilyMart & Lawson brand coloring)',
+          ja: '周辺施設5種（コンビニ／ドラッグストア／カフェ／駅／トイレ）を独立レイヤー＆独立通信に分離し、5種の異なる形状・配色（コンビニは7-11・ファミマ・ローソン自動色分け）を実装',
+          'zh-CN': '5 类 OSM 周边设施全面拆分为独立 Layer 与独立请求信号，并采用 5 种截然不同的形状配色（便利店自动依 7-Eleven / FamilyMart / Lawson 品牌分色）',
+          ko: '5종 OSM 주변시설(편의점/드럭스토어/카페/기차역/화장실)을 독립 레이어와 독립 요청으로 분리하고 5가지 고유 모양·색상(세븐일레븐/패밀리마트/로손 브랜드 색상 자동 적용) 구현',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '點擊 OSM 鐵道車站即透過 Overpass 抓取真實月台編號（1番線、2番線…）與經過路線色條（2-Stage Popup → 詳情抽屜），並提供 Yahoo! 乗換案内、NAVITIME、Jorudan 與 Google Maps 真實即時班次連結',
+          en: 'Clicking an OSM railway station fetches real OpenStreetMap platforms & passing rail lines in a 2-stage Popup -> DetailDrawer, paired with direct Yahoo! Transit, NAVITIME, Jorudan & Google Maps live timetable links',
+          ja: 'OSM駅ピンをクリックすると実データから番線番号と乗入れ路線を取得し、2段階ポップアップ→詳細ドロワーで表示（Yahoo!乗換案内・NAVITIME・ジョルダン・Googleマップ即時時刻表直結）',
+          'zh-CN': '点击 OSM 铁道车站即通过 Overpass 抓取真实站台编号与经过线路色条（2-Stage Popup → 详情抽屉），并提供 Yahoo! 乘换案内、NAVITIME、Jorudan 与 Google Maps 实时班次链接',
+          ko: 'OSM 기차역 클릭 시 실제 승강장 번호와 경유 노선을 Overpass에서 실시간 조회하고(2단계 팝업→상세 드로어), Yahoo! 환승안내·NAVITIME·Jorudan·Google 지도 실시간 시간표 링크 제공',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.1.1',
     date: '2026-12-17',

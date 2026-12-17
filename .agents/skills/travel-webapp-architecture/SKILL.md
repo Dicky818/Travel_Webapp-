@@ -17,8 +17,11 @@ description: >-
 - **Mobile (`<= 820px`)**: Single-hand thumb-zone 5-tab bottom navigation (`MobileBottomNav.jsx`), compact TopBar, horizontal KPI strip, slide-up bottom-sheet drawers (`max-height: 84dvh`).
 
 ## 2. Leaflet Map Rules (Inspired by JP InfoMap Pro)
-- **Z-ordered panes**: `shinkansenPane` (410) -> `routePane` (430) -> `poiPane` (450) -> `gourmetPane` (465) -> `itineraryPane` (480) -> `measurePane` (495).
-- **SVG Pins Only**: Always build pins with `buildNumberedStopPinHtml` or `buildVectorPinHtml` in `src/utils/mapPinIcons.js`. Never use traditional emoji map markers.
+- **Z-ordered panes**: `shinkansenPane` (410) -> `routePane` (430) -> `poiToiletPane` (446) -> `poiCafePane` (448) -> `poiDrugstorePane` (450) -> `poiKonbiniPane` (452) -> `poiStationPane` (456) -> `gourmetPane` (465) -> `itineraryPane` (480) -> `measurePane` (495).
+- **Per-Day Layers**: Each itinerary Day owns an independent `L.layerGroup()` toggled via `visibleDayIds` (auto-syncing when left Day tab changes, while allowing multi-day overlay comparison).
+- **5 Independent OSM Layers & Distinct Visuals**: `konbini`, `drugstore`, `cafe`, `station`, `toilet` each have their own `L.layerGroup()` and dedicated `AbortController` signal, rendered via `buildOsmPoiPinSpec` (including 7-Eleven/FamilyMart/Lawson brand coloring on `konbini`).
+- **Real Station Data Only**: Station popups & `DetailDrawer` fetch real OSM platforms (`railway=platform`) & passing routes via Overpass (`fetchStationPlatformsAndLines`) and link to live Yahoo! Transit / NAVITIME / Jorudan / Google Maps timetables (never fabricate synthetic schedules).
+- **SVG Pins Only**: Always build pins with `buildNumberedStopPinHtml`, `buildOsmPoiPinSpec`, or `buildVectorPinHtml` in `src/utils/mapPinIcons.js`. Never use traditional emoji map markers.
 - **2-Stage Popup -> Detail Drawer**: Every map popup must render `.jp-popup-detail-footer` + `.jp-popup-detail-btn` and sanitize user strings via `escapeHtml()`. Clicking the detail button opens `DetailDrawer.jsx`.
 - **Clean-Start Overlays**: Auxiliary overlays (`showGourmet`, `showShinkansen`, OSM POIs) start `false` by default; OSM Overpass queries require `zoom >= 13`.
 - **ResizeObserver**: Maintain `map.invalidateSize()` via `ResizeObserver` and visibility hooks to prevent gray tiles after panel toggles.

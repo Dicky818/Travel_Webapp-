@@ -1,7 +1,24 @@
-import { ExternalLink, MapPin, Pencil, Plus, Trash2, Utensils, Wallet, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Clock,
+  ExternalLink,
+  MapPin,
+  Pencil,
+  Plus,
+  TrainFront,
+  Trash2,
+  Utensils,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { buildGourmetLinks } from '../data/gourmetData';
+import {
+  buildStationTimetableLinks,
+  fetchStationPlatformsAndLines,
+} from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
 import { pickLocalized, t } from '../utils/i18n';
+import { getKonbiniBrandTheme } from '../utils/mapPinIcons';
 
 export default function DetailDrawer({
   lang,
@@ -18,6 +35,36 @@ export default function DetailDrawer({
   savedGourmetIds,
   visitedGourmetIds,
 }) {
+  const [stationData, setStationData] = useState(null);
+  const [stationLoading, setStationLoading] = useState(false);
+
+  const isStationOsm = detail?.kind === 'osm' && detail?.poi?.category === 'station';
+
+  useEffect(() => {
+    if (!isStationOsm) {
+      setStationData(null);
+      setStationLoading(false);
+      return;
+    }
+    if (detail.stationInfo) {
+      setStationData(detail.stationInfo);
+      setStationLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setStationLoading(true);
+    fetchStationPlatformsAndLines(detail.poi)
+      .then((info) => {
+        if (!cancelled) setStationData(info);
+      })
+      .finally(() => {
+        if (!cancelled) setStationLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStationOsm, detail?.poi?.id, detail?.stationInfo]);
+
   if (!detail) return null;
 
   return (
@@ -37,7 +84,7 @@ export default function DetailDrawer({
                 ? `Day ${detail.dayIndex + 1} #${detail.stopIndex + 1} · ${t(lang, `itinerary.cat.${detail.stop.category || 'sight'}`)}`
                 : detail.kind === 'gourmet'
                   ? `${detail.item.area} · Tabelog ★ ${detail.item.tabelogScore?.toFixed(2)}`
-                  : `OSM · ${detail.poi.category.toUpperCase()}`}
+                  : `OSM · ${detail.poi.operator || detail.poi.brand || detail.poi.category.toUpperCase()}`}
             </span>
           </div>
           <button type="button" className="btn btn-icon" onClick={onClose}>
@@ -226,68 +273,262 @@ export default function DetailDrawer({
             );
           })()}
 
-          {detail.kind === 'osm' && (
-            <>
-              <div className="panel-card">
-                <div className="stat-label">{t(lang, 'detail.coordinates')}</div>
-                <div className="num" style={{ fontSize: 12.5, marginTop: 3 }}>
-                  {detail.poi.lat.toFixed(5)}, {detail.poi.lng.toFixed(5)}
-                </div>
-                {detail.poi.hours && (
-                  <>
-                    <div className="stat-label" style={{ marginTop: 8 }}>
-                      {t(lang, 'detail.openHours')}
-                    </div>
-                    <div style={{ fontSize: 12 }}>{detail.poi.hours}</div>
-                  </>
-                )}
-              </div>
+          {detail.kind === 'osm' && (() => {
+            const poi = detail.poi;
+            const isStation = poi.category === 'station';
+            const isKonbini = poi.category === 'konbini';
+            const stationLinks = isStation ? buildStationTimetableLinks(poi) : null;
+            const konbiniTheme = isKonbini ? getKonbiniBrandTheme(poi) : null;
 
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${detail.poi.lat},${detail.poi.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn"
-              >
-                <MapPin size={14} />
-                <span>{t(lang, 'map.openGoogleMaps')}</span>
-                <ExternalLink size={12} />
-              </a>
-
-              <div className="panel-card">
-                <div className="stat-label" style={{ marginBottom: 6 }}>
-                  {t(lang, 'itinerary.addStop')}
-                </div>
-                <div className="pill-row">
-                  {(days || []).map((d, idx) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      onClick={() => {
-                        onAddGourmetToDay(
-                          {
-                            name: detail.poi.name,
-                            lat: detail.poi.lat,
-                            lng: detail.poi.lng,
-                            category: detail.poi.category === 'station' ? 'transit' : 'shopping',
-                            priceJpy: 0,
-                            area: detail.poi.brand || 'OSM POI',
-                            mustOrder: detail.poi.hours || '',
-                          },
-                          idx,
-                        );
-                        onClose();
+            return (
+              <>
+                {isKonbini && konbiniTheme && (
+                  <div className="panel-card" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 6,
+                        background: konbiniTheme.bg,
+                        color: '#ffffff',
+                        fontWeight: 800,
+                        fontSize: 11.5,
                       }}
                     >
-                      <Plus size={12} />
-                      <span>Day {idx + 1}</span>
-                    </button>
-                  ))}
+                      {konbiniTheme.label}
+                    </span>
+                    <span style={{ fontSize: 12.5, fontWeight: 700 }}>
+                      {poi.brand || poi.name}
+                    </span>
+                  </div>
+                )}
+
+                {isStation && (
+                  <>
+                    {/* Station Metadata */}
+                    <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <TrainFront size={15} color="#0b5cab" />
+                        <strong style={{ fontSize: 13 }}>{t(lang, 'station.infoTitle')}</strong>
+                      </div>
+                      <div className="pill-row">
+                        {poi.operator && <span className="tag tag-blue">{poi.operator}</span>}
+                        {poi.network && <span className="tag">{poi.network}</span>}
+                        {poi.stationRef && <span className="tag tag-amber num">{poi.stationRef}</span>}
+                        {poi.wheelchair === 'yes' && <span className="tag tag-green">Wheelchair OK</span>}
+                      </div>
+                    </div>
+
+                    {/* Real OSM Platforms */}
+                    <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      <strong style={{ fontSize: 13 }}>{t(lang, 'station.platformsTitle')}</strong>
+                      {stationLoading ? (
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {t(lang, 'map.stationLoading')}
+                        </div>
+                      ) : stationData?.platforms?.length > 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          {stationData.platforms.map((pf, idx) => (
+                            <div
+                              key={`${pf.ref}_${idx}`}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                padding: '6px 9px',
+                                borderRadius: 7,
+                                background: '#f8fafc',
+                                border: '1px solid #e2e8f0',
+                                fontSize: 12,
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                                <span className="tag tag-blue num">{pf.ref}</span>
+                                <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                                  {pf.name || t(lang, 'station.platformItem', { ref: pf.ref })}
+                                </span>
+                              </div>
+                              <div className="pill-row">
+                                {pf.operator && <span className="tag">{pf.operator}</span>}
+                                {pf.wheelchair === 'yes' && <span className="tag tag-green">♿</span>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
+                          {t(lang, 'station.noOsmPlatforms')}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Real OSM Passing Rail Lines */}
+                    <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      <strong style={{ fontSize: 13 }}>{t(lang, 'station.linesTitle')}</strong>
+                      {stationLoading ? (
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {t(lang, 'map.stationLoading')}
+                        </div>
+                      ) : stationData?.lines?.length > 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          {stationData.lines.map((ln, idx) => {
+                            const dotColor =
+                              ln.colour && /^#?[0-9a-f]{3,6}$/i.test(ln.colour)
+                                ? ln.colour.startsWith('#')
+                                  ? ln.colour
+                                  : `#${ln.colour}`
+                                : '#0b5cab';
+                            return (
+                              <div
+                                key={`${ln.name}_${idx}`}
+                                style={{
+                                  padding: '6px 9px',
+                                  borderRadius: 7,
+                                  background: '#f8fafc',
+                                  border: '1px solid #e2e8f0',
+                                  borderLeft: `4px solid ${dotColor}`,
+                                  fontSize: 12,
+                                }}
+                              >
+                                <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                                  {ln.name}
+                                  {ln.ref ? ` (${ln.ref})` : ''}
+                                </div>
+                                {(ln.from || ln.to) && (
+                                  <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                                    {ln.from || '?'} ↔ {ln.to || '?'}
+                                  </div>
+                                )}
+                                {ln.operator && (
+                                  <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 1 }}>
+                                    {ln.operator}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {t(lang, 'station.noOsmLines')}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Live Official Timetable Links (Pure Real Data Policy - Option 3B) */}
+                    <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Clock size={14} color="#0d9468" />
+                        <strong style={{ fontSize: 13 }}>{t(lang, 'station.liveTimetableTitle')}</strong>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 11.5, color: '#64748b', lineHeight: 1.45 }}>
+                        {t(lang, 'station.liveTimetableDesc')}
+                      </p>
+                      <div className="grid-2">
+                        <a
+                          href={stationLinks.yahooTransit}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-sm btn-live"
+                        >
+                          <span>Yahoo! 乗換案内</span>
+                          <ExternalLink size={12} />
+                        </a>
+                        <a
+                          href={stationLinks.navitime}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-sm btn-primary"
+                        >
+                          <span>NAVITIME</span>
+                          <ExternalLink size={12} />
+                        </a>
+                        <a
+                          href={stationLinks.jorudan}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-sm"
+                        >
+                          <span>Jorudan</span>
+                          <ExternalLink size={12} />
+                        </a>
+                        <a
+                          href={stationLinks.googleMaps}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-sm"
+                        >
+                          <span>Google Maps</span>
+                          <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="panel-card">
+                  <div className="stat-label">{t(lang, 'detail.coordinates')}</div>
+                  <div className="num" style={{ fontSize: 12.5, marginTop: 3 }}>
+                    {poi.lat.toFixed(5)}, {poi.lng.toFixed(5)}
+                  </div>
+                  {poi.hours && (
+                    <>
+                      <div className="stat-label" style={{ marginTop: 8 }}>
+                        {t(lang, 'detail.openHours')}
+                      </div>
+                      <div style={{ fontSize: 12 }}>{poi.hours}</div>
+                    </>
+                  )}
                 </div>
-              </div>
-            </>
-          )}
+
+                {!isStation && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn"
+                  >
+                    <MapPin size={14} />
+                    <span>{t(lang, 'map.openGoogleMaps')}</span>
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+
+                <div className="panel-card">
+                  <div className="stat-label" style={{ marginBottom: 6 }}>
+                    {t(lang, 'itinerary.addStop')}
+                  </div>
+                  <div className="pill-row">
+                    {(days || []).map((d, idx) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => {
+                          onAddGourmetToDay(
+                            {
+                              name: poi.name,
+                              lat: poi.lat,
+                              lng: poi.lng,
+                              category: poi.category === 'station' ? 'transit' : 'shopping',
+                              priceJpy: 0,
+                              area: poi.operator || poi.brand || 'OSM POI',
+                              mustOrder: poi.hours || '',
+                            },
+                            idx,
+                          );
+                          onClose();
+                        }}
+                      >
+                        <Plus size={12} />
+                        <span>Day {idx + 1}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>
