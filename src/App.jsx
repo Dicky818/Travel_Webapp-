@@ -6,6 +6,7 @@ import ExpensesPanel from './components/ExpensesPanel';
 import GourmetPanel from './components/GourmetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
 import JapanMapCanvas from './components/JapanMapCanvas';
+import JapanRailPanel from './components/JapanRailPanel';
 import KpiStrip from './components/KpiStrip';
 import MobileBottomNav from './components/MobileBottomNav';
 import PackingPanel from './components/PackingPanel';
@@ -41,6 +42,14 @@ export default function App() {
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
   const [selectedStopId, setSelectedStopId] = useState('');
   const [focusTarget, setFocusTarget] = useState(null);
+  const [nationwideRailToggles, setNationwideRailToggles] = useState({
+    shinkansen: false,
+    jr: false,
+    metro: false,
+    private: false,
+    other: false,
+  });
+  const [selectedRailHighlight, setSelectedRailHighlight] = useState(null);
 
   const [detailPayload, setDetailPayload] = useState(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
@@ -517,6 +526,29 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'rail' && (
+              <JapanRailPanel
+                lang={lang}
+                days={activeTrip?.days || []}
+                ratesFromHkd={effectiveRates}
+                nationwideRailToggles={nationwideRailToggles}
+                selectedRailHighlight={selectedRailHighlight}
+                onToggleNationwideRailLayer={(catId) =>
+                  setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))
+                }
+                onSelectRailHighlight={(hl) => {
+                  setSelectedRailHighlight(hl);
+                  if (hl && window.innerWidth <= 820) setMobileView('map');
+                }}
+                onLocateStation={(poi) => {
+                  setFocusTarget({ lat: poi.lat, lng: poi.lng, zoom: 15 });
+                  setDetailPayload({ kind: 'osm', poi });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onAddStationToDay={handleAddGourmetToDay}
+              />
+            )}
+
             {activeTab === 'gourmet' && (
               <GourmetPanel
                 lang={lang}
@@ -660,6 +692,24 @@ export default function App() {
               }}
               onSelectStop={setSelectedStopId}
               onOpenDetail={(payload) => setDetailPayload(payload)}
+              nationwideRailToggles={nationwideRailToggles}
+              onToggleNationwideRailLayer={(catId) =>
+                setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))
+              }
+              onSetAllNationwideRailLayers={(on) =>
+                setNationwideRailToggles({
+                  shinkansen: on,
+                  jr: on,
+                  metro: on,
+                  private: on,
+                  other: on,
+                })
+              }
+              selectedRailHighlight={selectedRailHighlight}
+              onOpenRailTab={() => {
+                setActiveTab('rail');
+                setMobileView('panel');
+              }}
               isVisible={!panelExpanded && (mobileView === 'map' || typeof window === 'undefined' || window.innerWidth > 820)}
             />
           </section>

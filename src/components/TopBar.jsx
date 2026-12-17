@@ -15,6 +15,7 @@ import {
   Pencil,
   Plus,
   Sparkles,
+  TrainFront,
   Trash2,
   Upload,
   Utensils,
@@ -25,6 +26,7 @@ import { LANG_LABELS, LANG_SHORT, SUPPORTED_LANGS, t } from '../utils/i18n';
 
 const DESKTOP_TABS = [
   { id: 'itinerary', icon: Calendar, key: 'nav.itinerary' },
+  { id: 'rail', icon: TrainFront, key: 'nav.rail' },
   { id: 'gourmet', icon: Utensils, key: 'nav.gourmet' },
   { id: 'expenses', icon: Wallet, key: 'nav.expenses' },
   { id: 'packing', icon: Briefcase, key: 'nav.packing' },

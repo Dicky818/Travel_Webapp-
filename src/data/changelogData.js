@@ -1,7 +1,50 @@
-export const APP_VERSION = 'v1.2.0';
+export const APP_VERSION = 'v1.3.0';
 export const APP_RELEASE_DATE = '2026-12-17';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.3.0',
+    date: '2026-12-17',
+    title: {
+      'zh-HK': '日本全國鐵路查詢中心：新幹線・JR・地鐵・私鐵全國路線圖・特急與鐵路周遊券篩選',
+      en: 'Japan Nationwide Railway Explorer: All-Japan Rail Map, Express Lookup & Rail Pass Filter',
+      ja: '日本全国鉄道エクスプローラー：全国鉄道路線図・特急検索・レールパス判定・駅間試算',
+      'zh-CN': '日本全国铁路查询中心：新干线・JR・地铁・私铁全国路线图・特急与周游券筛选',
+      ko: '일본 전국 철도 탐색기: 전국 철도 노선도 · 특급 조회 · 레일 패스 필터 · 구간 계산기',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '互動地圖新增日本全國鐵道路線開放圖資（延遲載入，涵蓋新幹線／JR 在來線／地下鐵／私鐵／三鐵輕軌 5 大分層，預設潔淨關閉並支援「全選／全隱藏」與 Canvas 高效渲染）',
+          en: 'Added lazy-loaded nationwide Japan railway geometry on the Leaflet map across 5 independently toggleable categories (Shinkansen, JR, Metro, Private, 3rd-Sector/Tram) rendered on a high-performance Canvas pane with clean-start defaults',
+          ja: '全国鉄道路線データ（新幹線／JR在来線／地下鉄／私鉄／三セク・路面）の5カテゴリ独立レイヤーを地図へ追加（遅延読込＋Canvas高速描画・初期オフ）',
+          'zh-CN': '互动地图新增日本全国铁路路线开放图资（延迟加载，涵盖新干线／JR 在来线／地铁／私铁／三铁轻轨 5 大分层，默认关闭并支持“全选／全隐藏”与 Canvas 高效渲染）',
+          ko: '지도에 일본 전국 철도 노선 5개 카테고리(신칸센/JR/지하철/사철/제3섹터·트램) 독립 레이어 추가(지연 로드 및 Canvas 고속 렌더링, 기본 꺼짐)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增頂部獨立分頁「日本鐵路」（參考 Japan Travel by NAVITIME 與 Japan Travel Planner）：整合 15 條精選新幹線與人氣特急（HARUKA、N\'EX、Skyliner、Rapi:t、由布院之森、火之鳥、浪漫特快等）、全國分線查詢、9,257 座真實車站搜尋與一鍵定位查月台',
+          en: 'Added dedicated Japan Rail tab inspired by NAVITIME & Japan Travel Planner: 15 curated Shinkansen & Limited Express trains, nationwide line browser by operator/category, 9,257-station search with 1-click map fly-to & real OSM platform lookup',
+          ja: '専用「日本鉄道」タブを新設：主要新幹線・人気特急15路線（はるか・N\'EX・スカイライナー・ゆふいんの森・ひのとり等）、事業者別全国路線ブラウザ、全国9,257駅検索＆ワンクリック地図移動＋番線確認に対応',
+          'zh-CN': '新增顶部独立标签页「日本铁路」：整合 15 条精选新干线与人气特急（HARUKA、N\'EX、Skyliner、Rapi:t、由布院之森、火之鸟、浪漫特快等）、全国分线查询、9,257 座真实车站搜索与一键定位查站台',
+          ko: '전용「일본 철도」탭 신설: 주요 신칸센·인기 특급 15종(하루카·N\'EX·스카이라이너·유후인노모리·히노토리 등), 전국 노선별 조회, 9,257개 역 검색 및 원클릭 지도 이동·승강장 조회 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '內建鐵路周遊券適用篩選（全國 JR Pass、關西廣域、JR 北海道、東京廣域、JR 九州、關西私鐵 Pass 動態標記適用／需補券／不適用）與點對點距離・車程・JPY/HKD 參考車資估算器，並直達 Yahoo! 乗換案内、NAVITIME、SmartEX 等官方實時班次與訂票入口',
+          en: 'Added Rail Pass compatibility filter (JR Nationwide, Kansai Wide, JR Hokkaido, Tokyo Wide, JR Kyushu, Kansai Railway Pass) and a station-to-station distance/duration/JPY+HKD fare estimator linked directly to real Yahoo! Transit, NAVITIME & official booking portals',
+          ja: '各種レールパス対応判定（全国JRパス・関西ワイド・JR北海道・東京ワイド・JR九州・関西私鉄パス）と駅間距離・所要時間・運賃(JPY/HKD)めやす試算機を追加し、Yahoo!乗換案内・NAVITIME・SmartEX等の公式時刻表・予約ページへ直結',
+          'zh-CN': '内置铁路周游券适用筛选（全国 JR Pass、关西广域、JR 北海道、东京广域、JR 九州、关西私铁 Pass 动态标记适用／需补券／不适用）与点对点距离・车程・JPY/HKD 参考车资估算器，直达官方实时班次与订票入口',
+          ko: '레일 패스 호환 필터(전국 JR 패스·간사이 와이드·JR 홋카이도·도쿄 와이드·JR 규슈·간사이 사철 패스)와 역간 거리·소요시간·JPY/HKD 예상 요금 계산기를 탑재하고 Yahoo!·NAVITIME·공식 예매 사이트와 직결',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.2.0',
     date: '2026-12-17',

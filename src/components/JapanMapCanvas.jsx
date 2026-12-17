@@ -6,11 +6,14 @@ import {
   Maximize2,
   Navigation,
   Ruler,
+  TrainFront,
   X,
 } from 'lucide-react';
 import { buildGourmetLinks } from '../data/gourmetData';
-import { SHINKANSEN_CORRIDORS, matchCityCoords } from '../data/japanCities';
+import { matchCityCoords } from '../data/japanCities';
+import { RAIL_CATEGORIES } from '../data/japanRailData';
 import { getDayColor } from '../data/seedTrips';
+import { loadNationwideRailways } from '../services/japanRailService';
 import {
   buildStationTimetableLinks,
   fetchOsmNearbyPois,
@@ -214,13 +217,20 @@ export default function JapanMapCanvas({
   onCancelPick,
   onSelectStop,
   onOpenDetail,
+  nationwideRailToggles,
+  onToggleNationwideRailLayer,
+  onSetAllNationwideRailLayers,
+  selectedRailHighlight,
+  onOpenRailTab,
   isVisible = true,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const tileLayerRef = useRef(null);
   const dayLayerGroupsRef = useRef(new Map());
-  const shinkansenLayerRef = useRef(null);
+  const nationwideRailLayersRef = useRef({});
+  const railCanvasRendererRef = useRef(null);
+  const railHighlightLayerRef = useRef(null);
   const gourmetLayerRef = useRef(null);
   const osmLayersRef = useRef({});
   const osmControllersRef = useRef({});
@@ -245,7 +255,8 @@ export default function JapanMapCanvas({
   const [layersOpen, setLayersOpen] = useState(false);
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
-  const [showShinkansen, setShowShinkansen] = useState(false);
+  const [railDataset, setRailDataset] = useState(null);
+  const [loadingNationwideRail, setLoadingNationwideRail] = useState(false);
   const [osmToggles, setOsmToggles] = useState({
     konbini: false,
     drugstore: false,
@@ -270,6 +281,7 @@ export default function JapanMapCanvas({
   measureModeRef.current = measureMode;
 
   const isAnyOsmLoading = Object.values(osmLoadingMap).some(Boolean);
+  const anyNationwideRailOn = Object.values(nationwideRailToggles || {}).some(Boolean);
 
   // Sync per-Day layer checkboxes when trip or left-panel activeDayIndex changes (Rule 1.A)
   useEffect(() => {
@@ -292,7 +304,7 @@ export default function JapanMapCanvas({
     });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    map.createPane('shinkansenPane').style.zIndex = '410';
+    map.createPane('nationwideRailPane').style.zIndex = '412';
     map.createPane('routePane').style.zIndex = '430';
     map.createPane('poiToiletPane').style.zIndex = '446';
     map.createPane('poiCafePane').style.zIndex = '448';
@@ -300,6 +312,7 @@ export default function JapanMapCanvas({
     map.createPane('poiKonbiniPane').style.zIndex = '452';
     map.createPane('poiStationPane').style.zIndex = '456';
     map.createPane('gourmetPane').style.zIndex = '465';
+    map.createPane('railHighlightPane').style.zIndex = '470';
     map.createPane('itineraryPane').style.zIndex = '480';
     map.createPane('measurePane').style.zIndex = '495';
 
@@ -309,7 +322,11 @@ export default function JapanMapCanvas({
       maxZoom: cfg.maxZoom,
     }).addTo(map);
 
-    shinkansenLayerRef.current = L.layerGroup().addTo(map);
+    railCanvasRendererRef.current = L.canvas({ pane: 'nationwideRailPane', padding: 0.4 });
+    RAIL_CATEGORIES.forEach((rc) => {
+      nationwideRailLayersRef.current[rc.id] = L.layerGroup().addTo(map);
+    });
+    railHighlightLayerRef.current = L.layerGroup().addTo(map);
     OSM_CATEGORIES.forEach((cat) => {
       osmLayersRef.current[cat] = L.layerGroup().addTo(map);
       osmControllersRef.current[cat] = null;
@@ -578,25 +595,128 @@ export default function JapanMapCanvas({
     map.flyTo([focusTarget.lat, focusTarget.lng], focusTarget.zoom || 15, { duration: 0.6 });
   }, [focusTarget]);
 
-  // Render Shinkansen Corridors
+  // Lazy-load nationwide Japan railway geometries on first enable
   useEffect(() => {
-    const layer = shinkansenLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    if (!showShinkansen) return;
-
-    SHINKANSEN_CORRIDORS.forEach((line) => {
-      L.polyline(line.coords, {
-        pane: 'shinkansenPane',
-        color: line.color,
-        weight: 3.5,
-        opacity: 0.72,
-        dashArray: '8, 5',
+    if (!anyNationwideRailOn || railDataset || loadingNationwideRail) return;
+    let active = true;
+    setLoadingNationwideRail(true);
+    loadNationwideRailways()
+      .then((data) => {
+        if (active) setRailDataset(data);
       })
-        .bindTooltip(line.name, { sticky: true })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingNationwideRail(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [anyNationwideRailOn, railDataset, loadingNationwideRail]);
+
+  // Render 5 independent Nationwide Japan Railway categories (Shinkansen / JR / Metro / Private / Other)
+  useEffect(() => {
+    const renderer = railCanvasRendererRef.current;
+    if (!renderer) return;
+
+    RAIL_CATEGORIES.forEach(({ id: catId }) => {
+      const grp = nationwideRailLayersRef.current[catId];
+      if (!grp) return;
+      grp.clearLayers();
+      if (!nationwideRailToggles?.[catId] || !railDataset?.lines) return;
+
+      const weight =
+        catId === 'shinkansen' ? 4 : catId === 'jr' ? 2.6 : catId === 'metro' ? 2.8 : 2.2;
+      const dash = catId === 'shinkansen' ? '10, 5' : undefined;
+
+      railDataset.lines.forEach((ln) => {
+        if (ln.catGroup !== catId || !ln.segments?.length) return;
+        const popupHtml = `
+          <div>
+            <div class="jp-popup-title">${escapeHtml(ln.n)}</div>
+            <div class="jp-popup-sub">${escapeHtml(ln.o)} · ${escapeHtml(t(lang, `rail.cat.${catId}`))}</div>
+            <div style="font-size:11.5px;color:#334155;">${ln.st} ${escapeHtml(t(lang, 'rail.stationsUnit'))} · ${ln.km} km</div>
+          </div>
+        `;
+        ln.segments.forEach((seg) => {
+          if (!seg || seg.length < 2) return;
+          L.polyline(seg, {
+            pane: 'nationwideRailPane',
+            renderer,
+            color: ln.color,
+            weight,
+            opacity: catId === 'shinkansen' ? 0.92 : 0.78,
+            dashArray: dash,
+          })
+            .bindTooltip(`${ln.n} (${ln.o})`, { sticky: true })
+            .bindPopup(popupHtml)
+            .addTo(grp);
+        });
+      });
+    });
+  }, [railDataset, nationwideRailToggles, lang]);
+
+  // Render Highlighted Rail Line / Limited Express / Point-to-Point Route
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = railHighlightLayerRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+    if (!selectedRailHighlight) return;
+
+    const color = selectedRailHighlight.color || '#0b5cab';
+    const segs = selectedRailHighlight.segments || [];
+    const boundsPts = [];
+
+    segs.forEach((seg) => {
+      if (!seg || seg.length < 2) return;
+      seg.forEach((pt) => boundsPts.push(pt));
+      // White outer casing for crisp visibility over any basemap
+      L.polyline(seg, {
+        pane: 'railHighlightPane',
+        color: '#ffffff',
+        weight: 8,
+        opacity: 0.9,
+      }).addTo(layer);
+      L.polyline(seg, {
+        pane: 'railHighlightPane',
+        color,
+        weight: 4.5,
+        opacity: 1,
+      })
+        .bindTooltip(selectedRailHighlight.name || '', { sticky: true })
         .addTo(layer);
     });
-  }, [showShinkansen]);
+
+    (selectedRailHighlight.stops || []).forEach((st) => {
+      if (!Number.isFinite(st.lat) || !Number.isFinite(st.lng)) return;
+      boundsPts.push([st.lat, st.lng]);
+      const pin = L.divIcon({
+        className: 'jp-pin-hit',
+        html: buildVectorPinHtml({
+          type: 'station',
+          bg: color,
+          size: 24,
+          label: st.name,
+        }),
+        iconSize: [Math.max(46, 30 + String(st.name || '').length * 10), 26],
+        iconAnchor: [Math.round(Math.max(46, 30 + String(st.name || '').length * 10) / 2), 13],
+      });
+      L.marker([st.lat, st.lng], { icon: pin, pane: 'railHighlightPane' }).addTo(layer);
+    });
+
+    if (selectedRailHighlight.bb && selectedRailHighlight.bb.length === 4) {
+      const [s, w, n, e] = selectedRailHighlight.bb;
+      map.fitBounds(
+        [
+          [s, w],
+          [n, e],
+        ],
+        { padding: [46, 46], maxZoom: 13, animate: true },
+      );
+    } else if (boundsPts.length >= 2) {
+      map.fitBounds(boundsPts, { padding: [46, 46], maxZoom: 13, animate: true });
+    }
+  }, [selectedRailHighlight]);
 
   // Render Curated Gourmet Overlay
   useEffect(() => {
@@ -904,6 +1024,16 @@ export default function JapanMapCanvas({
             <Maximize2 size={13} />
             <span>{t(lang, 'map.fitAll')}</span>
           </button>
+          {onOpenRailTab && (
+            <button
+              type="button"
+              className="map-pill mobile-only"
+              onClick={onOpenRailTab}
+            >
+              <TrainFront size={13} />
+              <span>{t(lang, 'nav.rail')}</span>
+            </button>
+          )}
         </div>
 
         <div className="map-toolbar-group">
@@ -926,7 +1056,7 @@ export default function JapanMapCanvas({
         </div>
       </div>
 
-      {/* Layers Popover: Basemap + Independent Per-Day Layers + 5 Distinct OSM Layers */}
+      {/* Layers Popover: Basemap + Independent Per-Day Layers + Nationwide Rail + 5 Distinct OSM Layers */}
       {layersOpen && (
         <div className="map-layers-popover" id="map-layers-popover">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1006,6 +1136,56 @@ export default function JapanMapCanvas({
           </div>
 
           <div className="dropdown-divider" />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <strong style={{ fontSize: 12 }}>{t(lang, 'map.nationwideRailTitle')}</strong>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button
+                type="button"
+                id="map-all-rail-on"
+                className="btn btn-xs"
+                onClick={() => onSetAllNationwideRailLayers?.(true)}
+              >
+                {t(lang, 'map.showAllDays')}
+              </button>
+              <button
+                type="button"
+                id="map-all-rail-off"
+                className="btn btn-xs"
+                onClick={() => onSetAllNationwideRailLayers?.(false)}
+              >
+                {t(lang, 'map.hideAllDays')}
+              </button>
+            </div>
+          </div>
+          {RAIL_CATEGORIES.map((rc) => (
+            <label
+              key={rc.id}
+              style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}
+            >
+              <input
+                type="checkbox"
+                id={`map-rail-toggle-${rc.id}`}
+                checked={Boolean(nationwideRailToggles?.[rc.id])}
+                onChange={() => onToggleNationwideRailLayer?.(rc.id)}
+              />
+              <span
+                style={{
+                  width: 16,
+                  height: 4,
+                  borderRadius: 99,
+                  background: rc.color,
+                  display: 'inline-block',
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ flex: 1 }}>{t(lang, `rail.cat.${rc.id}`)}</span>
+              {loadingNationwideRail && nationwideRailToggles?.[rc.id] && (
+                <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+              )}
+            </label>
+          ))}
+
+          <div className="dropdown-divider" />
           <strong style={{ fontSize: 12 }}>{t(lang, 'map.layers')}</strong>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
@@ -1015,15 +1195,6 @@ export default function JapanMapCanvas({
               onChange={(e) => setShowGourmet(e.target.checked)}
             />
             <span>{t(lang, 'map.overlayGourmet')}</span>
-          </label>
-
-          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={showShinkansen}
-              onChange={(e) => setShowShinkansen(e.target.checked)}
-            />
-            <span>{t(lang, 'map.overlayShinkansen')}</span>
           </label>
 
           <div className="dropdown-divider" />

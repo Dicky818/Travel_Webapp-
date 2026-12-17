@@ -8,6 +8,7 @@ import {
   Map,
   MoreHorizontal,
   Sparkles,
+  TrainFront,
   Utensils,
   Wallet,
   X,
@@ -40,6 +41,19 @@ export default function MobileBottomNav({
             </div>
             <div className="drawer-body">
               <div className="grid-2">
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    onSelectTab('rail');
+                    onSelectMobileView('panel');
+                    setMoreOpen(false);
+                  }}
+                >
+                  <TrainFront size={16} />
+                  <span>{t(lang, 'nav.rail')}</span>
+                </button>
                 <button
                   type="button"
                   className="btn"
@@ -91,19 +105,19 @@ export default function MobileBottomNav({
                   <History size={16} />
                   <span>{t(lang, 'nav.snapshots')}</span>
                 </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenChangelog();
+                  }}
+                >
+                  <Sparkles size={16} />
+                  <span>{t(lang, 'nav.changelog')}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '11px 12px', justifyContent: 'flex-start' }}
-                onClick={() => {
-                  setMoreOpen(false);
-                  onOpenChangelog();
-                }}
-              >
-                <Sparkles size={16} />
-                <span>{t(lang, 'nav.changelog')}</span>
-              </button>
             </div>
           </div>
         </div>
@@ -158,7 +172,7 @@ export default function MobileBottomNav({
 
         <button
           type="button"
-          className={`mobile-nav-btn ${moreOpen || (mobileView === 'panel' && ['packing', 'tools', 'summary'].includes(activeTab)) ? 'active' : ''}`}
+          className={`mobile-nav-btn ${moreOpen || (mobileView === 'panel' && ['rail', 'packing', 'tools', 'summary'].includes(activeTab)) ? 'active' : ''}`}
           onClick={() => setMoreOpen(true)}
         >
           <MoreHorizontal size={18} />
