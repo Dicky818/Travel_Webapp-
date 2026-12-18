@@ -25,10 +25,11 @@ description: >-
 - **SVG Pins Only**: Always build pins with `buildNumberedStopPinHtml`, `buildOsmPoiPinSpec`, or `buildVectorPinHtml` in `src/utils/mapPinIcons.js`. Never use traditional emoji map markers.
 - **2-Stage Popup -> Detail Drawer**: Every map popup must render `.jp-popup-detail-footer` + `.jp-popup-detail-btn` and sanitize user strings via `escapeHtml()`. Clicking the detail button opens `DetailDrawer.jsx`.
 - **Clean-Start Overlays**: Auxiliary overlays (`showGourmet`, nationwide rail layers, OSM POIs) start `false` by default; OSM Overpass queries require `zoom >= 13`.
-- **ResizeObserver**: Maintain `map.invalidateSize()` via `ResizeObserver` and visibility hooks to prevent gray tiles after panel toggles.
+- **ResizeObserver & Hidden-Container Safety**: Never call raw `map.fitBounds()` or `map.flyTo()` when `.map-pane` is hidden (`0x0` on mobile cold start, where subtracting padding causes `getBoundsZoom` to return `NaN` -> `Invalid LatLng object: (NaN, NaN)`). Always route through `safeFitBounds` / `safeFlyTo` with `pendingViewportRef`, and flush after `map.invalidateSize()` via `ResizeObserver` and visibility hooks.
 
 ## 3. Mandatory Pre-Commit & Deploy Checklist
 1. `npm run lint` (`oxlint -A all -D no-undef src/`) -> must exit 0.
 2. `npm run check:i18n` -> must pass all 5 locale key parity checks.
 3. `npm run build` -> must build `./dist` cleanly.
-4. Deploy workflow: `.github/workflows/deploy.yml` builds and publishes `./dist` to GitHub Pages on push to `main`.
+4. **Mobile Cold-Start Browser Check**: Always test a fresh page load directly at `390x844` (not just resizing down from desktop) to ensure hidden `.map-pane` initialization never throws Leaflet `NaN` errors.
+5. Deploy workflow: `.github/workflows/deploy.yml` builds and publishes `./dist` to GitHub Pages on push to `main`.

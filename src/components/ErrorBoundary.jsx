@@ -15,14 +15,25 @@ export default class ErrorBoundary extends React.Component {
       return (
         <div style={{ padding: 24, maxWidth: 520, margin: '40px auto' }} className="panel-card">
           <h2 style={{ margin: '0 0 8px' }}>JP Travel Pro</h2>
-          <p style={{ fontSize: 13, color: '#64748b' }}>{this.state.message}</p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => window.location.reload()}
-          >
-            Reload App
-          </button>
+          <p style={{ fontSize: 13, color: '#64748b', marginBottom: 14 }}>
+            {this.state.message}
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => this.setState({ hasError: false, message: '' })}
+            >
+              Try Again
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => window.location.reload()}
+            >
+              Reload App
+            </button>
+          </div>
         </div>
       );
     }

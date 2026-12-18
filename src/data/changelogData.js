@@ -1,7 +1,40 @@
-export const APP_VERSION = 'v1.3.0';
-export const APP_RELEASE_DATE = '2026-12-17';
+export const APP_VERSION = 'v1.3.1';
+export const APP_RELEASE_DATE = '2026-12-18';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.3.1',
+    date: '2026-12-18',
+    title: {
+      'zh-HK': '修復手機版冷啟動出現 Invalid LatLng (NaN, NaN) 崩潰問題',
+      en: 'Fix Mobile Cold-Start Invalid LatLng (NaN, NaN) Crash',
+      ja: 'モバイル初回起動時の Invalid LatLng (NaN, NaN) エラーを修正',
+      'zh-CN': '修复手机版冷启动出现 Invalid LatLng (NaN, NaN) 崩溃问题',
+      ko: '모바일 첫 실행 시 Invalid LatLng (NaN, NaN) 오류 수정',
+    },
+    items: [
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '於互動地圖加入 `safeFitBounds` / `safeFlyTo` 隱藏容器安全防護：手機版冷啟動時地圖容器尚在隱藏（`0×0`）階段改為暫存目標範圍，待切換至地圖分頁或點選鐵路「地圖顯示」自動展開並完成尺寸計算後再平滑定位，根治 `Invalid LatLng object: (NaN, NaN)`',
+          en: 'Added `safeFitBounds` / `safeFlyTo` viewport guards in `JapanMapCanvas`: defers map zoom/pan calls while the mobile map container is hidden (`0x0`) and flushes smoothly once visible (including mobile rail "Show on Map" auto-switch), eliminating the `Invalid LatLng object: (NaN, NaN)` crash',
+          ja: 'モバイル初期表示で非表示（`0×0`）の地図コンテナに対する `fitBounds`/`flyTo` を安全に遅延実行する仕組みを追加し、`Invalid LatLng object: (NaN, NaN)` クラッシュを完全に解消',
+          'zh-CN': '在互动地图加入 `safeFitBounds` / `safeFlyTo` 隐藏容器安全防护：手机版冷启动时暂存目标范围，待切换至地图分页或点击铁路“地图显示”自动展开并完成尺寸计算后再平滑定位，根治 `Invalid LatLng object: (NaN, NaN)`',
+          ko: '모바일 초기 실행 시 숨겨진 지도(`0×0`)에서 `fitBounds`/`flyTo` 호출을 보류했다가 지도 탭 전환 시 안전하게 반영하도록 수정하여 `Invalid LatLng object: (NaN, NaN)` 오류를 완전히 해결',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '強化錯誤邊界復原機制並升級 PWA Service Worker 快取版本（`jp-travel-pro-v1.3.1`），確保手機瀏覽器立即套用最新修復',
+          en: 'Added in-place recovery action to `ErrorBoundary` and bumped PWA Service Worker cache (`jp-travel-pro-v1.3.1`) for immediate mobile updates',
+          ja: 'エラー境界のリカバリボタンと PWA キャッシュ更新（`jp-travel-pro-v1.3.1`）を強化',
+          'zh-CN': '强化错误边界恢复机制并升级 PWA Service Worker 缓存版本（`jp-travel-pro-v1.3.1`），确保手机浏览器立即生效',
+          ko: '오류 화면 복구 버튼 추가 및 PWA 캐시 버전(`jp-travel-pro-v1.3.1`) 업데이트',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.3.0',
     date: '2026-12-17',

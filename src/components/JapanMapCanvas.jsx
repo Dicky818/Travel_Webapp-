@@ -204,6 +204,12 @@ function buildStationPopupHtml(poi, detailKey, lang, stationInfo = null, isLoadi
   `;
 }
 
+function isValidLatLng(lat, lng) {
+  const la = Number(lat);
+  const ln = Number(lng);
+  return Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180;
+}
+
 export default function JapanMapCanvas({
   lang,
   trip,
@@ -238,6 +244,7 @@ export default function JapanMapCanvas({
   const userMarkerRef = useRef(null);
   const markersByIdRef = useRef(new Map());
   const detailRegistryRef = useRef(new Map());
+  const pendingViewportRef = useRef(null);
   const onOpenDetailRef = useRef(onOpenDetail);
   const onSelectStopRef = useRef(onSelectStop);
   const pickModeRef = useRef(pickMode);
@@ -250,6 +257,88 @@ export default function JapanMapCanvas({
   pickModeRef.current = pickMode;
   onPickCoordsRef.current = onPickCoords;
   langRef.current = lang;
+
+  const safeFitBounds = useCallback((rawPoints, options = {}) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const validPts = (rawPoints || [])
+      .map((pt) => (Array.isArray(pt) ? [Number(pt[0]), Number(pt[1])] : null))
+      .filter((pt) => pt && isValidLatLng(pt[0], pt[1]));
+    if (!validPts.length) return;
+
+    map.invalidateSize({ animate: false });
+    const size = map.getSize();
+    const padArr = Array.isArray(options.padding) ? options.padding : [46, 46];
+    const minW = (Number(padArr[0]) || 0) * 2 + 24;
+    const minH = (Number(padArr[1]) || 0) * 2 + 24;
+
+    if (!size || size.x <= minW || size.y <= minH) {
+      pendingViewportRef.current = { type: 'bounds', points: validPts, options };
+      return;
+    }
+
+    pendingViewportRef.current = null;
+    try {
+      if (validPts.length === 1) {
+        map.setView(validPts[0], Math.min(options.maxZoom || 14, 15), {
+          animate: Boolean(options.animate),
+        });
+      } else {
+        map.fitBounds(validPts, options);
+      }
+    } catch {
+      try {
+        map.setView(validPts[0], Math.min(options.maxZoom || 12, 14), { animate: false });
+      } catch {
+        // Ignore fallback error on unmounted map
+      }
+    }
+  }, []);
+
+  const safeFlyTo = useCallback((lat, lng, zoom = 15, options = {}) => {
+    const map = mapRef.current;
+    if (!map || !isValidLatLng(lat, lng)) return;
+    const nLat = Number(lat);
+    const nLng = Number(lng);
+    const nZoom = Number.isFinite(Number(zoom)) ? Number(zoom) : 15;
+
+    map.invalidateSize({ animate: false });
+    const size = map.getSize();
+    if (!size || size.x < 40 || size.y < 40) {
+      pendingViewportRef.current = { type: 'flyTo', lat: nLat, lng: nLng, zoom: nZoom, options };
+      return;
+    }
+
+    pendingViewportRef.current = null;
+    try {
+      map.flyTo([nLat, nLng], nZoom, options);
+    } catch {
+      try {
+        map.setView([nLat, nLng], nZoom, { animate: false });
+      } catch {
+        // Ignore fallback error
+      }
+    }
+  }, []);
+
+  const flushPendingViewport = useCallback(() => {
+    const map = mapRef.current;
+    const pending = pendingViewportRef.current;
+    if (!map || !pending) return;
+    map.invalidateSize({ animate: false });
+    const size = map.getSize();
+    if (!size || size.x < 120 || size.y < 120) return;
+
+    pendingViewportRef.current = null;
+    if (pending.type === 'bounds') {
+      safeFitBounds(pending.points, { ...pending.options, animate: false });
+    } else if (pending.type === 'flyTo') {
+      safeFlyTo(pending.lat, pending.lng, pending.zoom, { ...pending.options, duration: 0.45 });
+    }
+  }, [safeFitBounds, safeFlyTo]);
+
+  const flushPendingViewportRef = useRef(flushPendingViewport);
+  flushPendingViewportRef.current = flushPendingViewport;
 
   const [basemap, setBasemap] = useState('osm');
   const [layersOpen, setLayersOpen] = useState(false);
@@ -297,8 +386,11 @@ export default function JapanMapCanvas({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const centerCity = matchCityCoords(trip?.region, trip?.days);
+    const initCenter = isValidLatLng(centerCity?.lat, centerCity?.lng)
+      ? [Number(centerCity.lat), Number(centerCity.lng)]
+      : [35.6812, 139.7671];
     const map = L.map(containerRef.current, {
-      center: [centerCity.lat, centerCity.lng],
+      center: initCenter,
       zoom: 12,
       zoomControl: false,
     });
@@ -387,6 +479,7 @@ export default function JapanMapCanvas({
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
+      flushPendingViewportRef.current?.();
     });
     ro.observe(containerRef.current);
 
@@ -400,14 +493,22 @@ export default function JapanMapCanvas({
     };
   }, []);
 
-  // Invalidate map size when switching layout or mobile tabs
+  // Invalidate map size and flush deferred bounds/flyTo when switching layout or mobile tabs
   useEffect(() => {
     if (!isVisible || !mapRef.current) return;
+    const rafId = requestAnimationFrame(() => {
+      mapRef.current?.invalidateSize({ animate: false });
+      flushPendingViewport();
+    });
     const id = setTimeout(() => {
       mapRef.current?.invalidateSize({ animate: false });
-    }, 120);
-    return () => clearTimeout(id);
-  }, [isVisible]);
+      flushPendingViewport();
+    }, 140);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(id);
+    };
+  }, [isVisible, flushPendingViewport]);
 
   // Cursor style for Pick/Measure modes
   useEffect(() => {
@@ -559,10 +660,10 @@ export default function JapanMapCanvas({
       }
     });
 
-    if (boundsPoints.length && !focusTarget) {
-      map.fitBounds(boundsPoints, { padding: [46, 46], maxZoom: 14, animate: true });
+    if (boundsPoints.length && !focusTarget && !selectedRailHighlight) {
+      safeFitBounds(boundsPoints, { padding: [46, 46], maxZoom: 14, animate: true });
     }
-  }, [trip, visibleDayIds]);
+  }, [trip, visibleDayIds, safeFitBounds]);
 
   // Update selected stop ring icon in-place without clearing markers or closing popups
   useEffect(() => {
@@ -588,12 +689,11 @@ export default function JapanMapCanvas({
 
   // Fly to explicit focusTarget
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !focusTarget || !Number.isFinite(focusTarget.lat) || !Number.isFinite(focusTarget.lng)) {
+    if (!focusTarget || !isValidLatLng(focusTarget.lat, focusTarget.lng)) {
       return;
     }
-    map.flyTo([focusTarget.lat, focusTarget.lng], focusTarget.zoom || 15, { duration: 0.6 });
-  }, [focusTarget]);
+    safeFlyTo(focusTarget.lat, focusTarget.lng, focusTarget.zoom || 15, { duration: 0.6 });
+  }, [focusTarget, safeFlyTo]);
 
   // Lazy-load nationwide Japan railway geometries on first enable
   useEffect(() => {
@@ -668,16 +768,17 @@ export default function JapanMapCanvas({
     const boundsPts = [];
 
     segs.forEach((seg) => {
-      if (!seg || seg.length < 2) return;
-      seg.forEach((pt) => boundsPts.push(pt));
+      const cleanSeg = (seg || []).filter((pt) => Array.isArray(pt) && isValidLatLng(pt[0], pt[1]));
+      if (cleanSeg.length < 2) return;
+      cleanSeg.forEach((pt) => boundsPts.push(pt));
       // White outer casing for crisp visibility over any basemap
-      L.polyline(seg, {
+      L.polyline(cleanSeg, {
         pane: 'railHighlightPane',
         color: '#ffffff',
         weight: 8,
         opacity: 0.9,
       }).addTo(layer);
-      L.polyline(seg, {
+      L.polyline(cleanSeg, {
         pane: 'railHighlightPane',
         color,
         weight: 4.5,
@@ -688,8 +789,10 @@ export default function JapanMapCanvas({
     });
 
     (selectedRailHighlight.stops || []).forEach((st) => {
-      if (!Number.isFinite(st.lat) || !Number.isFinite(st.lng)) return;
-      boundsPts.push([st.lat, st.lng]);
+      if (!isValidLatLng(st?.lat, st?.lng)) return;
+      const lat = Number(st.lat);
+      const lng = Number(st.lng);
+      boundsPts.push([lat, lng]);
       const pin = L.divIcon({
         className: 'jp-pin-hit',
         html: buildVectorPinHtml({
@@ -701,12 +804,12 @@ export default function JapanMapCanvas({
         iconSize: [Math.max(46, 30 + String(st.name || '').length * 10), 26],
         iconAnchor: [Math.round(Math.max(46, 30 + String(st.name || '').length * 10) / 2), 13],
       });
-      L.marker([st.lat, st.lng], { icon: pin, pane: 'railHighlightPane' }).addTo(layer);
+      L.marker([lat, lng], { icon: pin, pane: 'railHighlightPane' }).addTo(layer);
     });
 
     if (selectedRailHighlight.bb && selectedRailHighlight.bb.length === 4) {
       const [s, w, n, e] = selectedRailHighlight.bb;
-      map.fitBounds(
+      safeFitBounds(
         [
           [s, w],
           [n, e],
@@ -714,9 +817,9 @@ export default function JapanMapCanvas({
         { padding: [46, 46], maxZoom: 13, animate: true },
       );
     } else if (boundsPts.length >= 2) {
-      map.fitBounds(boundsPts, { padding: [46, 46], maxZoom: 13, animate: true });
+      safeFitBounds(boundsPts, { padding: [46, 46], maxZoom: 13, animate: true });
     }
-  }, [selectedRailHighlight]);
+  }, [selectedRailHighlight, safeFitBounds]);
 
   // Render Curated Gourmet Overlay
   useEffect(() => {
@@ -780,6 +883,12 @@ export default function JapanMapCanvas({
       return;
     }
 
+    const mapSize = map.getSize();
+    if (!mapSize || mapSize.x < 40 || mapSize.y < 40) {
+      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+      return;
+    }
+
     if (map.getZoom() < 13) {
       layer.clearLayers();
       setZoomWarning(true);
@@ -807,6 +916,7 @@ export default function JapanMapCanvas({
 
       layer.clearLayers();
       pois.forEach((poi) => {
+        if (!isValidLatLng(poi?.lat, poi?.lng)) return;
         const spec = buildOsmPoiPinSpec(poi);
         const icon = L.divIcon({
           className: 'jp-pin-hit',
@@ -933,16 +1043,16 @@ export default function JapanMapCanvas({
     (trip?.days || []).forEach((d) => {
       if (onlyVisible && visibleDayIds[d.id] === false) return;
       (d.stops || []).forEach((s) => {
-        if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))) {
+        if (isValidLatLng(s?.lat, s?.lng)) {
           pts.push([Number(s.lat), Number(s.lng)]);
         }
       });
     });
     if (pts.length) {
-      map.fitBounds(pts, { padding: [46, 46], maxZoom: 15, animate: true });
+      safeFitBounds(pts, { padding: [46, 46], maxZoom: 15, animate: true });
     } else {
       const c = matchCityCoords(trip?.region, trip?.days);
-      map.flyTo([c.lat, c.lng], 12);
+      safeFlyTo(c.lat, c.lng, 12);
     }
   };
 
@@ -956,6 +1066,7 @@ export default function JapanMapCanvas({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
+        if (!isValidLatLng(latitude, longitude)) return;
         if (userMarkerRef.current) {
           map.removeLayer(userMarkerRef.current);
         }
@@ -967,7 +1078,7 @@ export default function JapanMapCanvas({
           fillColor: '#0b5cab',
           fillOpacity: 1,
         }).addTo(map);
-        map.flyTo([latitude, longitude], 15);
+        safeFlyTo(latitude, longitude, 15);
       },
       () => {
         setGeoMessage(t(lang, 'map.geoDenied'));
