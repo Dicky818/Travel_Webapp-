@@ -13,7 +13,7 @@ import { buildGourmetLinks } from '../data/gourmetData';
 import { matchCityCoords } from '../data/japanCities';
 import { RAIL_CATEGORIES } from '../data/japanRailData';
 import { getDayColor } from '../data/seedTrips';
-import { loadNationwideRailways } from '../services/japanRailService';
+import { loadNationwideRailways, loadNationwideStations } from '../services/japanRailService';
 import {
   buildStationTimetableLinks,
   fetchOsmNearbyPois,
@@ -237,6 +237,8 @@ export default function JapanMapCanvas({
   const nationwideRailLayersRef = useRef({});
   const railCanvasRendererRef = useRef(null);
   const railHighlightLayerRef = useRef(null);
+  const railStationDotLayerRef = useRef(null);
+  const railStationLabelLayerRef = useRef(null);
   const gourmetLayerRef = useRef(null);
   const osmLayersRef = useRef({});
   const osmControllersRef = useRef({});
@@ -345,6 +347,7 @@ export default function JapanMapCanvas({
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
   const [railDataset, setRailDataset] = useState(null);
+  const [railStationsDataset, setRailStationsDataset] = useState(null);
   const [loadingNationwideRail, setLoadingNationwideRail] = useState(false);
   const [osmToggles, setOsmToggles] = useState({
     konbini: false,
@@ -405,6 +408,8 @@ export default function JapanMapCanvas({
     map.createPane('poiStationPane').style.zIndex = '456';
     map.createPane('gourmetPane').style.zIndex = '465';
     map.createPane('railHighlightPane').style.zIndex = '470';
+    map.createPane('railStationDotPane').style.zIndex = '474';
+    map.createPane('railStationLabelPane').style.zIndex = '476';
     map.createPane('itineraryPane').style.zIndex = '480';
     map.createPane('measurePane').style.zIndex = '495';
 
@@ -419,6 +424,8 @@ export default function JapanMapCanvas({
       nationwideRailLayersRef.current[rc.id] = L.layerGroup().addTo(map);
     });
     railHighlightLayerRef.current = L.layerGroup().addTo(map);
+    railStationDotLayerRef.current = L.layerGroup().addTo(map);
+    railStationLabelLayerRef.current = L.layerGroup().addTo(map);
     OSM_CATEGORIES.forEach((cat) => {
       osmLayersRef.current[cat] = L.layerGroup().addTo(map);
       osmControllersRef.current[cat] = null;
@@ -695,14 +702,19 @@ export default function JapanMapCanvas({
     safeFlyTo(focusTarget.lat, focusTarget.lng, focusTarget.zoom || 15, { duration: 0.6 });
   }, [focusTarget, safeFlyTo]);
 
-  // Lazy-load nationwide Japan railway geometries on first enable
+  // Lazy-load nationwide Japan railway geometries & stations on first enable
   useEffect(() => {
-    if (!anyNationwideRailOn || railDataset || loadingNationwideRail) return;
+    if (!anyNationwideRailOn || (railDataset && railStationsDataset) || loadingNationwideRail) return;
     let active = true;
     setLoadingNationwideRail(true);
-    loadNationwideRailways()
-      .then((data) => {
-        if (active) setRailDataset(data);
+    Promise.all([
+      railDataset ? Promise.resolve(railDataset) : loadNationwideRailways(),
+      railStationsDataset ? Promise.resolve(railStationsDataset) : loadNationwideStations(),
+    ])
+      .then(([rw, st]) => {
+        if (!active) return;
+        if (rw) setRailDataset(rw);
+        if (st) setRailStationsDataset(st);
       })
       .catch(() => {})
       .finally(() => {
@@ -711,7 +723,7 @@ export default function JapanMapCanvas({
     return () => {
       active = false;
     };
-  }, [anyNationwideRailOn, railDataset, loadingNationwideRail]);
+  }, [anyNationwideRailOn, railDataset, railStationsDataset, loadingNationwideRail]);
 
   // Render 5 independent Nationwide Japan Railway categories (Shinkansen / JR / Metro / Private / Other)
   useEffect(() => {
@@ -755,7 +767,7 @@ export default function JapanMapCanvas({
     });
   }, [railDataset, nationwideRailToggles, lang]);
 
-  // Render Highlighted Rail Line / Limited Express / Point-to-Point Route
+  // Render Highlighted Rail Line / Limited Express / Point-to-Point Route (tracks on railHighlightPane 470)
   useEffect(() => {
     const map = mapRef.current;
     const layer = railHighlightLayerRef.current;
@@ -789,22 +801,9 @@ export default function JapanMapCanvas({
     });
 
     (selectedRailHighlight.stops || []).forEach((st) => {
-      if (!isValidLatLng(st?.lat, st?.lng)) return;
-      const lat = Number(st.lat);
-      const lng = Number(st.lng);
-      boundsPts.push([lat, lng]);
-      const pin = L.divIcon({
-        className: 'jp-pin-hit',
-        html: buildVectorPinHtml({
-          type: 'station',
-          bg: color,
-          size: 24,
-          label: st.name,
-        }),
-        iconSize: [Math.max(46, 30 + String(st.name || '').length * 10), 26],
-        iconAnchor: [Math.round(Math.max(46, 30 + String(st.name || '').length * 10) / 2), 13],
-      });
-      L.marker([lat, lng], { icon: pin, pane: 'railHighlightPane' }).addTo(layer);
+      if (isValidLatLng(st?.lat, st?.lng)) {
+        boundsPts.push([Number(st.lat), Number(st.lng)]);
+      }
     });
 
     if (selectedRailHighlight.bb && selectedRailHighlight.bb.length === 4) {
@@ -820,6 +819,208 @@ export default function JapanMapCanvas({
       safeFitBounds(boundsPts, { padding: [46, 46], maxZoom: 13, animate: true });
     }
   }, [selectedRailHighlight, safeFitBounds]);
+
+  // High-Z Rail Station Dots (474) & Station Name Labels (476) strictly ABOVE all route lines,
+  // with screen-space collision avoidance & zoom-aware progressive display (Rule 3.A)
+  const renderRailStationLabels = useCallback(() => {
+    const map = mapRef.current;
+    const dotLayer = railStationDotLayerRef.current;
+    const labelLayer = railStationLabelLayerRef.current;
+    if (!map || !dotLayer || !labelLayer) return;
+
+    dotLayer.clearLayers();
+    labelLayer.clearLayers();
+
+    const size = map.getSize();
+    if (!size || size.x < 60 || size.y < 60) return;
+
+    const hlStops = selectedRailHighlight?.stops || [];
+    const hasNetLayers = anyNationwideRailOn && Boolean(railStationsDataset?.stations?.length);
+    if (!hlStops.length && !hasNetLayers) return;
+
+    const zoom = map.getZoom();
+    const viewBounds = map.getBounds().pad(0.12);
+    const placedBoxes = [];
+    const seenStationKeys = new Set();
+
+    const openStationDetail = (st, fallbackOp = '', fallbackNet = '') => {
+      onOpenDetailRef.current?.({
+        kind: 'osm',
+        poi: {
+          id: st.id || `rail_st_${st.name}_${st.lat}`,
+          category: 'station',
+          name: st.name,
+          jpName: st.jpName || st.name,
+          enName: st.enName || '',
+          operator: st.operator || fallbackOp,
+          network: st.network || (Array.isArray(st.lines) ? st.lines.slice(0, 3).join(' · ') : fallbackNet),
+          lat: Number(st.lat),
+          lng: Number(st.lng),
+          stationRef: '',
+        },
+      });
+    };
+
+    const tryReserveBox = (px, py, text, isHighlighted) => {
+      const charW = isHighlighted ? 11.2 : 10;
+      const latinW = isHighlighted ? 6.8 : 6.2;
+      let width = 14;
+      for (const ch of String(text || '')) {
+        width += ch.charCodeAt(0) > 255 ? charW : latinW;
+      }
+      width = Math.max(30, Math.ceil(width));
+      const height = isHighlighted ? 21 : 18;
+      const pad = 3;
+      const box = {
+        x1: px - width / 2 - pad,
+        x2: px + width / 2 + pad,
+        y1: py - height - 7 - pad,
+        y2: py - 5 + pad,
+      };
+      for (const b of placedBoxes) {
+        if (!(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)) {
+          return false;
+        }
+      }
+      placedBoxes.push(box);
+      return true;
+    };
+
+    const addStationLabel = (lat, lng, name, color, isHighlighted, onClickFn) => {
+      const cls = isHighlighted ? 'jp-rail-st-label jp-rail-st-label--hl' : 'jp-rail-st-label jp-rail-st-label--net';
+      const icon = L.divIcon({
+        className: 'jp-rail-st-label-wrap',
+        html: `<div class="${cls}" style="--st-col:${escapeHtml(color)}">${escapeHtml(name)}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+      const marker = L.marker([lat, lng], {
+        icon,
+        pane: 'railStationLabelPane',
+        zIndexOffset: isHighlighted ? 300 : 100,
+      });
+      marker.on('click', (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        onClickFn();
+      });
+      marker.addTo(labelLayer);
+    };
+
+    // Priority 1: Highlighted Express / Shinkansen / Nationwide Line stations
+    if (hlStops.length > 0) {
+      const hlColor = selectedRailHighlight?.color || '#0b5cab';
+      const hlName = selectedRailHighlight?.name || '';
+      const hlOp = selectedRailHighlight?.operator || '';
+      const prioritized = hlStops
+        .filter((st) => isValidLatLng(st?.lat, st?.lng))
+        .map((st, idx, arr) => ({
+          st,
+          priority:
+            idx === 0 || idx === arr.length - 1
+              ? 3
+              : (Array.isArray(st.lines) ? st.lines.length : 1) >= 3
+                ? 2
+                : 1,
+        }))
+        .sort((a, b) => b.priority - a.priority);
+
+      prioritized.forEach(({ st }) => {
+        const lat = Number(st.lat);
+        const lng = Number(st.lng);
+        const key = `${st.name}_${lat.toFixed(3)}_${lng.toFixed(3)}`;
+        seenStationKeys.add(key);
+
+        const dot = L.circleMarker([lat, lng], {
+          pane: 'railStationDotPane',
+          radius: 5,
+          color: hlColor,
+          weight: 2.5,
+          fillColor: '#ffffff',
+          fillOpacity: 1,
+        });
+        dot.bindTooltip(st.name, { direction: 'top', offset: [0, -6] });
+        dot.on('click', () => openStationDetail(st, hlOp, hlName));
+        dot.addTo(dotLayer);
+
+        if (!viewBounds.contains([lat, lng])) return;
+        const pt = map.latLngToContainerPoint([lat, lng]);
+        if (tryReserveBox(pt.x, pt.y, st.name, true)) {
+          addStationLabel(lat, lng, st.name, hlColor, true, () => openStationDetail(st, hlOp, hlName));
+        }
+      });
+    }
+
+    // Priority 2: Enabled Nationwide Railway Map Layer stations (zoom-gated + viewport-culled)
+    if (hasNetLayers) {
+      const catColorMap = Object.fromEntries(RAIL_CATEGORIES.map((c) => [c.id, c.color]));
+      const candidates = [];
+      for (const st of railStationsDataset.stations) {
+        if (!isValidLatLng(st.lat, st.lng)) continue;
+        const isShinkansenSt =
+          st.catGroup === 'shinkansen' || (st.lines || []).some((ln) => /新幹線/.test(ln));
+        const catEnabled =
+          Boolean(nationwideRailToggles?.[st.catGroup]) ||
+          (isShinkansenSt && Boolean(nationwideRailToggles?.shinkansen));
+        if (!catEnabled) continue;
+        if (!viewBounds.contains([st.lat, st.lng])) continue;
+
+        const lineCount = st.lines?.length || 1;
+        if (zoom < 10 && !isShinkansenSt && lineCount < 4) continue;
+        if (zoom >= 10 && zoom < 12 && !isShinkansenSt && lineCount < 2) continue;
+
+        const key = `${st.name}_${st.lat.toFixed(3)}_${st.lng.toFixed(3)}`;
+        if (seenStationKeys.has(key)) continue;
+
+        candidates.push({
+          st,
+          isShinkansenSt,
+          score: (isShinkansenSt ? 100 : 0) + lineCount * 5,
+        });
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      const maxLabels = zoom >= 13 ? 110 : zoom >= 11 ? 70 : 42;
+      let renderedLabels = 0;
+
+      for (const { st, isShinkansenSt } of candidates) {
+        if (renderedLabels >= maxLabels) break;
+        const pt = map.latLngToContainerPoint([st.lat, st.lng]);
+        const stColor = isShinkansenSt && nationwideRailToggles?.shinkansen
+          ? catColorMap.shinkansen
+          : catColorMap[st.catGroup] || '#334155';
+
+        if (tryReserveBox(pt.x, pt.y, st.name, false)) {
+          renderedLabels += 1;
+          const dot = L.circleMarker([st.lat, st.lng], {
+            pane: 'railStationDotPane',
+            radius: isShinkansenSt ? 4.2 : 3.2,
+            color: stColor,
+            weight: 2,
+            fillColor: '#ffffff',
+            fillOpacity: 1,
+          });
+          dot.on('click', () => openStationDetail(st));
+          dot.addTo(dotLayer);
+
+          addStationLabel(st.lat, st.lng, st.name, stColor, false, () => openStationDetail(st));
+        }
+      }
+    }
+  }, [selectedRailHighlight, anyNationwideRailOn, nationwideRailToggles, railStationsDataset]);
+
+  // Re-render high-z station labels on highlight/layer/visibility change and map move/zoom
+  useEffect(() => {
+    renderRailStationLabels();
+    const map = mapRef.current;
+    if (!map) return;
+    const onViewportChange = () => renderRailStationLabels();
+    map.on('moveend', onViewportChange);
+    map.on('zoomend', onViewportChange);
+    return () => {
+      map.off('moveend', onViewportChange);
+      map.off('zoomend', onViewportChange);
+    };
+  }, [renderRailStationLabels, isVisible]);
 
   // Render Curated Gourmet Overlay
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { haversineKm } from '../utils/geo.js';
+
 let cachedRailwaysPromise = null;
 let cachedStationsPromise = null;
 
@@ -114,28 +116,28 @@ const KANJI_FOLD = [
   ['广', '広'],
   ['難', '難'],
   ['难', '難'],
-  ['濱', '浜'],
-  ['浜', '浜'],
-  ['櫻', '桜'],
-  ['樱', '桜'],
   ['鐵', '鉄'],
   ['铁', '鉄'],
   ['線', '線'],
   ['线', '線'],
-  ['國', '国'],
-  ['国', '国'],
+  ['濱', '浜'],
+  ['滨', '浜'],
   ['澤', '沢'],
   ['泽', '沢'],
+  ['櫻', '桜'],
+  ['樱', '桜'],
   ['島', '島'],
   ['岛', '島'],
   ['岡', '岡'],
   ['冈', '岡'],
-  ['龜', '亀'],
-  ['龟', '亀'],
-  ['橫', '横'],
-  ['横', '横'],
-  ['齋', '斎'],
-  ['斋', '斎'],
+  ['鹽', '塩'],
+  ['盐', '塩'],
+  ['國', '国'],
+  ['国', '国'],
+  ['灣', '湾'],
+  ['湾', '湾'],
+  ['學', '学'],
+  ['学', '学'],
   ['臺', '台'],
   ['台', '台'],
   ['萬', '万'],
@@ -172,6 +174,144 @@ export function normalizeJpQuery(str = '') {
 
 const AMUSEMENT_RE = /(?:遊園地|ジェットコースター|キッズ|ミニSL|ミニ鉄道|ゴーカート|サファリ|ウエスタンリバー|動植物園|動物園|サイクルモノレール|スカイサイクル|ディズニーシー・エレクトリック)/;
 
+// Slice a single decoded polyline between the nearest vertices to fromPt & toPt
+function sliceSingleSegment(seg, fromPt, toPt, maxSnapKm = 9) {
+  if (!Array.isArray(seg) || seg.length < 2) return null;
+  let bestA = { idx: -1, dist: Infinity };
+  let bestB = { idx: -1, dist: Infinity };
+  for (let i = 0; i < seg.length; i += 1) {
+    const dA = haversineKm(seg[i], fromPt);
+    if (dA < bestA.dist) bestA = { idx: i, dist: dA };
+    const dB = haversineKm(seg[i], toPt);
+    if (dB < bestB.dist) bestB = { idx: i, dist: dB };
+  }
+  if (bestA.dist > maxSnapKm || bestB.dist > maxSnapKm) return null;
+  const lo = Math.min(bestA.idx, bestB.idx);
+  const hi = Math.max(bestA.idx, bestB.idx);
+  if (hi - lo < 1) return null;
+  const sliced = seg.slice(lo, hi + 1);
+  let len = 0;
+  for (let i = 1; i < sliced.length; i += 1) {
+    len += haversineKm(sliced[i - 1], sliced[i]);
+  }
+  return { pts: sliced, distSum: bestA.dist + bestB.dist, len };
+}
+
+// Extract real OSM polyline segments along `line` between `fromPt` and `toPt`
+// Splits contiguous sub-runs on bbox fallback so no diagonal jump lines are ever drawn
+export function sliceLineBetween(line, fromPt, toPt, maxSnapKm = 9) {
+  if (!line?.segments?.length) return [];
+  const candidates = [];
+  for (const seg of line.segments) {
+    const hit = sliceSingleSegment(seg, fromPt, toPt, maxSnapKm);
+    if (hit) candidates.push(hit);
+  }
+  if (candidates.length > 0) {
+    candidates.sort((a, b) =>
+      Math.abs(a.distSum - b.distSum) > 1.5 ? a.distSum - b.distSum : a.len - b.len,
+    );
+    return [candidates[0].pts];
+  }
+
+  // Fallback for multi-segment lines: extract contiguous sub-runs inside padded bounding box
+  const minLat = Math.min(fromPt[0], toPt[0]) - 0.08;
+  const maxLat = Math.max(fromPt[0], toPt[0]) + 0.08;
+  const minLng = Math.min(fromPt[1], toPt[1]) - 0.08;
+  const maxLng = Math.max(fromPt[1], toPt[1]) + 0.08;
+  const runs = [];
+  for (const seg of line.segments) {
+    let current = [];
+    for (const pt of seg) {
+      const inside = pt[0] >= minLat && pt[0] <= maxLat && pt[1] >= minLng && pt[1] <= maxLng;
+      if (inside) {
+        current.push(pt);
+      } else {
+        if (current.length >= 2) runs.push(current);
+        current = [];
+      }
+    }
+    if (current.length >= 2) runs.push(current);
+  }
+  return runs;
+}
+
+export function computeSegmentsBounds(segments = []) {
+  let s = Infinity;
+  let w = Infinity;
+  let n = -Infinity;
+  let e = -Infinity;
+  let count = 0;
+  for (const seg of segments) {
+    for (const pt of seg || []) {
+      if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
+      if (pt[0] < s) s = pt[0];
+      if (pt[0] > n) n = pt[0];
+      if (pt[1] < w) w = pt[1];
+      if (pt[1] > e) e = pt[1];
+      count += 1;
+    }
+  }
+  return count >= 2 ? [s, w, n, e] : null;
+}
+
+// Complete JR East shared-corridor Shinkansen lines back to Tokyo Station using real OSM tracks
+const SHARED_SHINKANSEN_ANCHORS = {
+  TOKYO: [35.6812, 139.7671],
+  OMIYA: [35.9063, 139.624],
+  TAKASAKI: [36.3224, 139.0127],
+  FUKUSHIMA: [37.754, 140.459],
+  SENDAI: [38.2602, 140.8824],
+  MORIOKA: [39.7016, 141.1364],
+};
+
+function enrichSharedShinkansenLines(lines) {
+  const byName = new Map(lines.map((l) => [l.n, l]));
+  const tohoku = byName.get('東北新幹線');
+  const joetsu = byName.get('上越新幹線');
+  const hokuriku = byName.get('北陸新幹線');
+  const yamagata = byName.get('山形新幹線');
+  const akita = byName.get('秋田新幹線');
+
+  if (!tohoku) return lines;
+  const { TOKYO, OMIYA, TAKASAKI, FUKUSHIMA, SENDAI, MORIOKA } = SHARED_SHINKANSEN_ANCHORS;
+  const tokyoToOmiya = sliceLineBetween(tohoku, TOKYO, OMIYA);
+  const omiyaToTakasaki = joetsu ? sliceLineBetween(joetsu, OMIYA, TAKASAKI) : [];
+  const tokyoToFukushima = sliceLineBetween(tohoku, TOKYO, FUKUSHIMA);
+  const tokyoToSendai = sliceLineBetween(tohoku, TOKYO, SENDAI);
+  const sendaiToMorioka = sliceLineBetween(tohoku, SENDAI, MORIOKA);
+
+  // 1. 北陸新幹線: Tokyo -> Omiya (Tohoku) + Omiya -> Takasaki (Joetsu) + Takasaki -> Tsuruga (Hokuriku)
+  if (hokuriku && tokyoToOmiya.length) {
+    hokuriku.segments = [...tokyoToOmiya, ...omiyaToTakasaki, ...hokuriku.segments];
+    hokuriku.bb = computeSegmentsBounds(hokuriku.segments) || hokuriku.bb;
+    hokuriku.km = 575.5;
+    hokuriku.st = 24;
+  }
+
+  // 2. 上越新幹線: Tokyo -> Omiya (Tohoku) + Omiya -> Niigata (Joetsu)
+  if (joetsu && tokyoToOmiya.length) {
+    joetsu.segments = [...tokyoToOmiya, ...joetsu.segments];
+    joetsu.bb = computeSegmentsBounds(joetsu.segments) || joetsu.bb;
+    joetsu.km = 303.6;
+  }
+
+  // 3. 山形新幹線: Tokyo -> Fukushima (Tohoku) + Fukushima -> Shinjo (Yamagata)
+  if (yamagata && tokyoToFukushima.length) {
+    yamagata.segments = [...tokyoToFukushima, ...yamagata.segments];
+    yamagata.bb = computeSegmentsBounds(yamagata.segments) || yamagata.bb;
+    yamagata.km = 421.4;
+  }
+
+  // 4. 秋田新幹線: Tokyo -> Sendai -> Morioka (Tohoku) + Morioka -> Akita (Akita)
+  if (akita && tokyoToSendai.length) {
+    akita.segments = [...tokyoToSendai, ...sendaiToMorioka, ...akita.segments];
+    akita.bb = computeSegmentsBounds(akita.segments) || akita.bb;
+    akita.km = 662.6;
+  }
+
+  return lines;
+}
+
 export function loadNationwideRailways() {
   if (!cachedRailwaysPromise) {
     cachedRailwaysPromise = import('../data/nationwide/jp-all-railways.json')
@@ -197,6 +337,7 @@ export function loadNationwideRailways() {
               searchKey: normalizeJpQuery(`${ln.n || ''} ${ln.o || ''} ${ln.c || ''}`),
             };
           });
+        enrichSharedShinkansenLines(lines);
         return {
           meta: raw.meta || { lineCount: lines.length },
           operators: raw.operators || [],
@@ -211,6 +352,63 @@ export function loadNationwideRailways() {
   return cachedRailwaysPromise;
 }
 
+// Resolve real OSM railway segments for any curated Limited Express or Shinkansen train
+export function resolveExpressRealSegments(expressTrain, railwaysData) {
+  const legs = expressTrain?.realTrackLegs;
+  const allLines = railwaysData?.lines;
+  if (!Array.isArray(legs) || !legs.length || !Array.isArray(allLines) || !allLines.length) {
+    const fallbackSeg = (expressTrain?.stops || [])
+      .filter((s) => Number.isFinite(s?.lat) && Number.isFinite(s?.lng))
+      .map((s) => [s.lat, s.lng]);
+    return {
+      segments: fallbackSeg.length >= 2 ? [fallbackSeg] : [],
+      bb: computeSegmentsBounds(fallbackSeg.length >= 2 ? [fallbackSeg] : []),
+    };
+  }
+
+  const resolvedSegments = [];
+  for (const leg of legs) {
+    const opRe = leg.operatorPattern ? new RegExp(leg.operatorPattern) : null;
+    const matchedLine = allLines.find(
+      (ln) => ln.n === leg.lineName && (!opRe || opRe.test(ln.o || '')),
+    );
+    if (!matchedLine) continue;
+    if (leg.full) {
+      resolvedSegments.push(...matchedLine.segments);
+    } else if (Array.isArray(leg.from) && Array.isArray(leg.to)) {
+      const sliced = sliceLineBetween(matchedLine, leg.from, leg.to, leg.maxSnapKm || 9);
+      resolvedSegments.push(...sliced);
+    }
+  }
+
+  if (!resolvedSegments.length) {
+    const fallbackSeg = (expressTrain?.stops || [])
+      .filter((s) => Number.isFinite(s?.lat) && Number.isFinite(s?.lng))
+      .map((s) => [s.lat, s.lng]);
+    return {
+      segments: fallbackSeg.length >= 2 ? [fallbackSeg] : [],
+      bb: computeSegmentsBounds(fallbackSeg.length >= 2 ? [fallbackSeg] : []),
+    };
+  }
+
+  return {
+    segments: resolvedSegments,
+    bb: computeSegmentsBounds(resolvedSegments),
+  };
+}
+
+// Shared-corridor Tokyo-origin stations for JR East Shinkansen lines
+const EXTRA_SHARED_SHINKANSEN_STATIONS = {
+  東京: ['上越新幹線', '山形新幹線', '秋田新幹線'],
+  上野: ['上越新幹線', '山形新幹線', '秋田新幹線'],
+  大宮: ['上越新幹線', '山形新幹線', '秋田新幹線'],
+  宇都宮: ['山形新幹線', '秋田新幹線'],
+  郡山: ['山形新幹線', '秋田新幹線'],
+  福島: ['山形新幹線', '秋田新幹線'],
+  仙台: ['秋田新幹線'],
+  盛岡: ['秋田新幹線'],
+};
+
 export function loadNationwideStations() {
   if (!cachedStationsPromise) {
     cachedStationsPromise = import('../data/nationwide/jp-all-stations.json')
@@ -219,7 +417,7 @@ export function loadNationwideStations() {
         const ops = raw.o || [];
         const lineNames = raw.l || [];
         const cats = raw.c || [];
-        const stations = (raw.s || []).map((row, idx) => {
+        const rawStations = (raw.s || []).map((row, idx) => {
           const name = row[0] || '';
           const lat = Number(row[1]);
           const lng = Number(row[2]);
@@ -228,6 +426,15 @@ export function loadNationwideStations() {
           const opList = (row[4] || []).map((i) => ops[i]).filter(Boolean);
           const rawCat = cats[row[5]] || 'jr';
           const enName = row[6] || '';
+
+          // Ensure Tokyo-origin shared Shinkansen lines are indexed on shared hub stations
+          const extraLines = EXTRA_SHARED_SHINKANSEN_STATIONS[name];
+          if (extraLines && lList.some((ln) => /新幹線/.test(ln))) {
+            extraLines.forEach((extraLn) => {
+              if (!lList.includes(extraLn)) lList.push(extraLn);
+            });
+          }
+
           return {
             id: `jp_st_${idx}`,
             name,
@@ -243,6 +450,35 @@ export function loadNationwideStations() {
             searchKey: normalizeJpQuery(`${name} ${enName} ${opList.join(' ')} ${lList.join(' ')}`),
           };
         });
+
+        // Deduplicate OSM suffix duplicates such as "福井駅" sitting < 0.45 km from "福井"
+        const byExactName = new Map();
+        rawStations.forEach((st) => {
+          const list = byExactName.get(st.name) || [];
+          list.push(st);
+          byExactName.set(st.name, list);
+        });
+
+        const stations = [];
+        for (const st of rawStations) {
+          if (st.name.length > 2 && st.name.endsWith('駅')) {
+            const base = st.name.slice(0, -1);
+            const peers = byExactName.get(base) || [];
+            const dup = peers.find((p) => haversineKm([p.lat, p.lng], [st.lat, st.lng]) < 0.45);
+            if (dup) {
+              st.lines.forEach((ln) => {
+                if (!dup.lines.includes(ln)) dup.lines.push(ln);
+              });
+              st.operators.forEach((op) => {
+                if (!dup.operators.includes(op)) dup.operators.push(op);
+              });
+              dup.operator = dup.operators.join(' / ');
+              continue;
+            }
+          }
+          stations.push(st);
+        }
+
         return {
           total: stations.length,
           stations,

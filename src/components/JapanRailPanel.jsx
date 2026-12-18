@@ -23,6 +23,7 @@ import {
   loadNationwideRailways,
   loadNationwideStations,
   normalizeJpQuery,
+  resolveExpressRealSegments,
 } from '../services/japanRailService';
 import { buildStationTimetableLinks } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
@@ -139,17 +140,22 @@ export default function JapanRailPanel({
       .slice(0, 60);
   }, [railwaysData, lineCat, lineQuery]);
 
+  // Helper: find real stations belonging to a nationwide railway line
+  const findStationsForLine = (line, allStations) => {
+    if (!line || !allStations?.length) return [];
+    const cleanTarget = String(line.n || '').trim();
+    const exact = allStations.filter((st) => st.lines.some((ln) => ln === cleanTarget));
+    if (exact.length > 0) return exact;
+    return allStations.filter((st) =>
+      st.lines.some((ln) => ln.includes(cleanTarget) || cleanTarget.includes(ln)),
+    );
+  };
+
   // Stations belonging to expanded line
   const expandedLineStations = useMemo(() => {
     if (!expandedLineId || !railwaysData || !stationsData) return [];
     const target = railwaysData.lines.find((l) => l.id === expandedLineId);
-    if (!target) return [];
-    const cleanTarget = target.n.trim();
-    const exact = stationsData.stations.filter((st) => st.lines.some((ln) => ln === cleanTarget));
-    if (exact.length > 0) return exact.slice(0, 45);
-    return stationsData.stations
-      .filter((st) => st.lines.some((ln) => ln.includes(cleanTarget) || cleanTarget.includes(ln)))
-      .slice(0, 45);
+    return findStationsForLine(target, stationsData.stations).slice(0, 60);
   }, [expandedLineId, railwaysData, stationsData]);
 
   // Filtered nationwide stations (capped at 50 for crisp UI speed)
@@ -426,20 +432,28 @@ export default function JapanRailPanel({
                   <button
                     type="button"
                     className={`btn btn-xs ${isHighlighted ? 'btn-primary' : ''}`}
-                    onClick={() =>
-                      onSelectRailHighlight(
-                        isHighlighted
-                          ? null
-                          : {
-                              kind: 'express',
-                              id: tr.id,
-                              name: pickLocalized(tr.name, lang),
-                              color: tr.color,
-                              stops: tr.stops,
-                              segments: [tr.stops.map((s) => [s.lat, s.lng])],
-                            },
-                      )
-                    }
+                    onClick={async () => {
+                      if (isHighlighted) {
+                        onSelectRailHighlight(null);
+                        return;
+                      }
+                      const rw = railwaysData || (await loadNationwideRailways().catch(() => null));
+                      const resolved = resolveExpressRealSegments(tr, rw);
+                      onSelectRailHighlight({
+                        kind: 'express',
+                        id: tr.id,
+                        name: pickLocalized(tr.name, lang),
+                        operator: tr.operator,
+                        color: tr.color,
+                        stops: tr.stops.map((s) => ({
+                          ...s,
+                          operator: tr.operator,
+                          network: pickLocalized(tr.name, lang),
+                        })),
+                        segments: resolved.segments,
+                        bb: resolved.bb,
+                      });
+                    }}
                   >
                     <MapPin size={11} />
                     <span>{t(lang, 'rail.showOnMap')}</span>
@@ -520,6 +534,19 @@ export default function JapanRailPanel({
                         type="button"
                         className={`btn btn-xs ${isHighlighted ? 'btn-primary' : ''}`}
                         onClick={() => {
+                          const lineStations = findStationsForLine(ln, stationsData?.stations || []).map(
+                            (st) => ({
+                              id: st.id,
+                              name: st.name,
+                              jpName: st.jpName || st.name,
+                              enName: st.enName || '',
+                              operator: st.operator || ln.o,
+                              network: st.lines?.slice(0, 3).join(' · ') || ln.n,
+                              lines: st.lines || [ln.n],
+                              lat: st.lat,
+                              lng: st.lng,
+                            }),
+                          );
                           onSelectRailHighlight(
                             isHighlighted
                               ? null
@@ -529,6 +556,7 @@ export default function JapanRailPanel({
                                   name: ln.n,
                                   operator: ln.o,
                                   color: ln.color,
+                                  stops: lineStations,
                                   segments: ln.segments,
                                   bb: ln.bb,
                                 },

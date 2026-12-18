@@ -1,7 +1,50 @@
-export const APP_VERSION = 'v1.3.1';
+export const APP_VERSION = 'v1.4.0';
 export const APP_RELEASE_DATE = '2026-12-18';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.4.0',
+    date: '2026-12-18',
+    title: {
+      'zh-HK': '真實鐵道軌跡全面對齊：特急・新幹線真軌行駛・北陸等4條新幹線補齊至東京・防遮擋車站名圖層',
+      en: 'Real OSM Express Tracks, Complete Tokyo-Origin Shinkansen & Top-Layer Station Name Labels',
+      ja: '特急・新幹線リアル軌道対応・北陸ほか4新幹線東京発着完全化・路線被り防止駅名レイヤー',
+      'zh-CN': '真实铁道轨迹全面对齐：特急・新干线真轨行驶・北陆等4条新干线补齐至东京・防遮挡车站名图层',
+      ko: '특급·신칸센 실제 선로 반영 · 호쿠리쿠 등 4개 신칸센 도쿄 완주 · 노선 가림 방지 역명 레이어',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '「特急・新幹線」全 15 條精選列車（HARUKA、N\'EX、Skyliner、Rapi:t、北斗、富士回遊、雷鳥號、由布院之森、浪漫特快、火之鳥與 5 大新幹線）全面改依真實 OSM 鐵道幾何區間裁剪拼接行駛，不再畫直線連線',
+          en: 'All 15 curated Shinkansen & Limited Express routes (HARUKA, N\'EX, Skyliner, Rapi:t, Hokuto, Fuji Excursion, Thunderbird, Yufuin no Mori, Romancecar, Hinotori) now render along real sliced OSM railway geometries instead of straight stop-to-stop lines',
+          ja: '主要新幹線・特急15路線すべてを直線結線から実測OSM鉄道路線の区間合成ジオメトリへ刷新',
+          'zh-CN': '「特急・新干线」全 15 条精选列车全面改依真实 OSM 铁道几何区间裁剪拼接行驶，不再画直线连线',
+          ko: '엄선 특급·신칸센 15개 노선 전체를 직선 연결이 아닌 실제 OSM 철도 선로 기하 구간 조합으로 렌더링',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '完整補齊 **北陸新幹線（東京↔大宮↔高崎↔輕井澤↔長野↔富山↔金澤↔福井↔敦賀 24 站）**、上越新幹線、山形新幹線、秋田新幹線共軌段至東京站起點，並清理 `福井駅` 重複站點',
+          en: 'Completed shared Tokyo-origin OSM track corridors for Hokuriku (full 24-station Tokyo–Tsuruga route), Joetsu, Yamagata, and Akita Shinkansen lines across both Express and Nationwide Line views, and deduplicated Fukui station',
+          ja: '北陸新幹線（東京〜敦賀 全24駅）・上越・山形・秋田新幹線の東京発着共用区間を実軌道で完全補完し、重複駅（福井駅）を統合',
+          'zh-CN': '完整补齐北陆新干线（东京↔敦贺 24 站）、上越新干线、山形新干线、秋田新干线共轨段至东京站起点，并清理重复站点',
+          ko: '호쿠리쿠 신칸센(도쿄↔츠루가 24개 역)·조에쓰·야마가타·아키타 신칸센의 도쿄 기점 공용 선로 구간을 완전 보완하고 중복 역을 정리',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增專屬最上層車站圓點（`railStationDotPane`）與車站名標籤圖層（`railStationLabelPane`）：無論單線高亮或開啟全國鐵道網，所有路線車站名永遠顯示於所有路線之上絕不被遮擋，具螢幕空間自動避讓防重疊、縮放漸進展開與一鍵點擊查真實月台與時刻表',
+          en: 'Added dedicated top-z station dot (`474`) & station name label (`476`) panes strictly above all rail/itinerary polylines, featuring screen-space collision avoidance, zoom-progressive nationwide station names, and 1-tap platform/timetable drawer lookup',
+          ja: '全路線より前面に描画される専用駅名レイヤー（`railStationLabelPane`）を新設：単一路線・全国路線網ともに路線に隠れず駅名を表示し、自動重なり回避・ズーム連動表示・タップで番線＆時刻表確認に対応',
+          'zh-CN': '新增专属最上层车站圆点与车站名标签图层：所有路线车站名永远显示于路线之上绝不被遮挡，支持自动避让防重叠、缩放渐进展开与一键点击查站台时刻表',
+          ko: '모든 노선 선로 위에 렌더링되는 전용 역명 레이어(`railStationLabelPane`)를 신설하여 노선 가림을 원천 차단하고, 자동 겹침 회피·줌 연동 표시·클릭 시 승강장/시간표 조회 지원',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.3.1',
     date: '2026-12-18',

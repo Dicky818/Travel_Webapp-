@@ -1334,6 +1334,53 @@ textarea {
   }
 }
 
+/* High-Z Rail Station Name Labels (always rendered above route polylines) */
+.jp-rail-st-label-wrap {
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+
+.jp-rail-st-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-family: inherit;
+  font-weight: 800;
+  line-height: 1.15;
+  border-radius: 5px;
+  cursor: pointer;
+  transform: translate(-50%, -100%);
+  margin-top: -7px;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.jp-rail-st-label:hover {
+  transform: translate(-50%, -108%) scale(1.04);
+  z-index: 9999;
+}
+
+.jp-rail-st-label--hl {
+  font-size: 11px;
+  padding: 2px 6px;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--st-col, #0b5cab);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.95);
+}
+
+.jp-rail-st-label--net {
+  font-size: 10px;
+  padding: 1.5px 5px;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.93);
+  border: 1.2px solid var(--st-col, #334155);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+
 /* Print / PDF Summary Stylesheet */
 @media print {
   .topbar,
