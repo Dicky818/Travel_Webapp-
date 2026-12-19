@@ -2,11 +2,13 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.4.1`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.4.2`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.4.1` · 2026-12-19)
+## 最新版本更新 (`v1.4.2` · 2026-12-19)
+
+- **(`v1.4.2`) 強化 OSM Overpass 連線**：簡單 CORS 請求（免預檢）、6 個鏡像雙輪重試、藥妝店只查 `shop=chemist` + `amenity=pharmacy`、重試按鈕顯示失敗原因。
 
 - **(`v1.4.1`) 修復美食中心手動輸入彈窗遮擋與強化手動新增流程**：新增私房餐廳彈窗改以 `createPortal` 渲染並修復 `.modal-card > form` 捲動與手機 `16px` 輸入防縮放，新增地點關鍵字搜尋、手動經緯度、營業時間、預約標記與搜尋空狀態「一鍵手動新增」。
 - **(`v1.4.1`) 全面修復 5 類 OSM 周邊設施顯示**：改用相容舊版 iOS Safari 的逾時控制、優先高速 CORS 鏡像 `overpass.kumi.systems`、加入防 429 節流佇列與 `nwr + out center` 查詢；「附近鐵道車站 (OSM)」改用本機 **9,248 座真實車站圖資** 秒開零失敗；並將門檻調降至 `Zoom ≥ 12`（車站 `Zoom ≥ 11`），附一鍵「放大載入 (Z14)」、即時數量標籤與重試按鈕。

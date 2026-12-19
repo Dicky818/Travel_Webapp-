@@ -1,7 +1,30 @@
-export const APP_VERSION = 'v1.4.1';
+export const APP_VERSION = 'v1.4.2';
 export const APP_RELEASE_DATE = '2026-12-19';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.4.2',
+    date: '2026-12-19',
+    title: {
+      'zh-HK': '強化 OSM Overpass 連線穩定性',
+      en: 'Harden OSM Overpass Connectivity',
+      ja: 'OSM Overpass 接続の安定性を強化',
+      'zh-CN': '强化 OSM Overpass 连接稳定性',
+      ko: 'OSM Overpass 연결 안정성 강화',
+    },
+    items: [
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '改用無自訂標頭的簡單 CORS 請求（免預檢，兼容 Safari/Firefox）、鏡像增至 6 個並雙輪退避重試；藥妝店只查 shop=chemist + amenity=pharmacy；重試按鈕提示實際失敗原因',
+          en: 'Simple CORS requests (no custom headers, no preflight; Safari/Firefox safe), 6 mirrors with two-pass backoff retry; drugstore now queries only shop=chemist + amenity=pharmacy; retry tooltip shows the actual failure reason',
+          ja: 'カスタムヘッダーなしの単純CORSリクエスト、ミラー6台と2巡リトライ、ドラッグストアは shop=chemist + amenity=pharmacy のみ、再試行ボタンに失敗理由を表示',
+          'zh-CN': '改用无自定义头的简单 CORS 请求（免预检，兼容 Safari/Firefox）、镜像增至 6 个并双轮退避重试；药妆店只查 shop=chemist + amenity=pharmacy；重试按钮提示实际失败原因',
+          ko: '커스텀 헤더 없는 단순 CORS 요청, 미러 6개 2회전 재시도, 드럭스토어는 shop=chemist + amenity=pharmacy만 조회, 재시도 버튼에 실패 원인 표시',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.4.1',
     date: '2026-12-19',

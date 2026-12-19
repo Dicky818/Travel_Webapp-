@@ -4,7 +4,15 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
+
+let lastOverpassError = '';
+export function getLastOverpassError() {
+  return lastOverpassError;
+}
 
 let preferredEndpointIdx = 0;
 let lastOverpassRequestAt = 0;
@@ -78,7 +86,7 @@ export function buildOverpassQuery(category, south, west, north, east) {
   const bbox = `${clamped.south.toFixed(4)},${clamped.west.toFixed(4)},${clamped.north.toFixed(4)},${clamped.east.toFixed(4)}`;
   const filters = {
     konbini: `nwr["shop"="convenience"](${bbox});`,
-    drugstore: `nwr["shop"="chemist"](${bbox});nwr["amenity"="pharmacy"](${bbox});nwr["shop"="medical_supply"](${bbox});`,
+    drugstore: `nwr["shop"="chemist"](${bbox});nwr["amenity"="pharmacy"](${bbox});`,
     cafe: `nwr["amenity"="cafe"](${bbox});`,
     station: `nwr["railway"~"^(station|halt)$"](${bbox});`,
     toilet: `nwr["amenity"="toilets"](${bbox});`,
@@ -87,15 +95,18 @@ export function buildOverpassQuery(category, south, west, north, east) {
   return `[out:json][timeout:12];(${body});out center 80;`;
 }
 
-async function fetchOverpassJson(query, externalSignal = null, timeoutMs = 10500) {
+async function fetchOverpassJson(query, externalSignal = null, timeoutMs = 9000) {
   const total = OVERPASS_ENDPOINTS.length;
-  for (let offset = 0; offset < total; offset += 1) {
+  for (let attempt = 0; attempt < total * 2; attempt += 1) {
     if (externalSignal?.aborted) {
       return { data: null, aborted: true, failed: false };
     }
-    const idx = (preferredEndpointIdx + offset) % total;
+    const idx = (preferredEndpointIdx + attempt) % total;
     const endpoint = OVERPASS_ENDPOINTS[idx];
 
+    if (attempt >= total) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
     await paceOverpassRequest(externalSignal);
     if (externalSignal?.aborted) {
       return { data: null, aborted: true, failed: false };
@@ -103,31 +114,37 @@ async function fetchOverpassJson(query, externalSignal = null, timeoutMs = 10500
 
     const { signal, cleanup } = createTimeoutController(externalSignal, timeoutMs);
     try {
+      // Simple CORS request (no custom headers) -> no preflight, works on Safari/Firefox
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          Accept: 'application/json',
-        },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: `data=${encodeURIComponent(query)}`,
         signal,
       });
-      if (!res.ok) continue;
       const text = await res.text();
+      if (!res.ok) {
+        lastOverpassError = `${new URL(endpoint).host} HTTP ${res.status}`;
+        continue;
+      }
       let data = null;
       try {
         data = JSON.parse(text);
       } catch {
+        lastOverpassError = `${new URL(endpoint).host} non-JSON`;
         continue;
       }
-      if (!Array.isArray(data?.elements)) continue;
+      if (!Array.isArray(data?.elements)) {
+        lastOverpassError = `${new URL(endpoint).host} no elements`;
+        continue;
+      }
       preferredEndpointIdx = idx;
+      lastOverpassError = '';
       return { data, aborted: false, failed: false };
-    } catch {
+    } catch (err) {
       if (externalSignal?.aborted) {
         return { data: null, aborted: true, failed: false };
       }
-      // try next mirror
+      lastOverpassError = `${new URL(endpoint).host} ${err?.message || 'network error'}`;
     } finally {
       cleanup();
     }

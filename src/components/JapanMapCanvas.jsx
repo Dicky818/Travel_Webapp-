@@ -18,6 +18,7 @@ import {
   buildStationTimetableLinks,
   fetchOsmNearbyPoisWithStatus,
   fetchStationPlatformsAndLines,
+  getLastOverpassError,
 } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
 import { escapeHtml, haversineKm } from '../utils/geo';
@@ -1614,7 +1615,7 @@ export default function JapanMapCanvas({
                 <button
                   type="button"
                   className="btn btn-xs btn-danger"
-                  title={t(lang, 'map.osmError')}
+                  title={`${t(lang, 'map.osmError')} ${getLastOverpassError()}`}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
