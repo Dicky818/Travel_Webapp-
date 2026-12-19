@@ -1,11 +1,12 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { Copy, Download, Printer, Upload } from 'lucide-react';
+import { Calendar, Copy, Download, Map, Printer, Upload } from 'lucide-react';
 import { formatMoney } from '../utils/currency';
 import { EXPENSE_CATEGORIES, computeSettlements } from '../utils/expenses';
 import { computeTripDistanceKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
 import FlightsHotelsCard from './FlightsHotelsCard';
+import IcsExportModal from './IcsExportModal';
 
 export default function SummaryPanel({
   lang,
@@ -17,9 +18,11 @@ export default function SummaryPanel({
   visitedGourmetIds,
   onExportJson,
   onImportJsonFile,
+  onOpenGeoImport,
   onNotify,
 }) {
   const fileRef = useRef(null);
+  const [icsModalOpen, setIcsModalOpen] = useState(false);
   const days = trip?.days || [];
   const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
   const totalKm = computeTripDistanceKm(days);
@@ -98,6 +101,24 @@ export default function SummaryPanel({
           <button type="button" className="btn btn-sm" onClick={() => fileRef.current?.click()}>
             <Upload size={13} />
             <span>{t(lang, 'summary.importJson')}</span>
+          </button>
+          <button
+            type="button"
+            id="export-ics-btn"
+            className="btn btn-sm"
+            onClick={() => setIcsModalOpen(true)}
+          >
+            <Calendar size={13} />
+            <span>{t(lang, 'icsExport.btnLabel')}</span>
+          </button>
+          <button
+            type="button"
+            id="open-geo-import-summary-btn"
+            className="btn btn-sm"
+            onClick={() => onOpenGeoImport?.()}
+          >
+            <Map size={13} />
+            <span>{t(lang, 'geoImport.btnLabel')}</span>
           </button>
           <button type="button" className="btn btn-sm" onClick={handleCopyTextSummary}>
             <Copy size={13} />
@@ -239,6 +260,14 @@ export default function SummaryPanel({
           </div>
         </div>
       )}
+
+      <IcsExportModal
+        lang={lang}
+        isOpen={icsModalOpen}
+        trip={trip}
+        onClose={() => setIcsModalOpen(false)}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

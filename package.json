@@ -1,7 +1,7 @@
 {
   "name": "jp-travel-pro",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,9 @@
     "check:i18n": "node scripts/check_i18n.mjs"
   },
   "dependencies": {
+    "@tmcw/togeojson": "^7.1.4",
     "chart.js": "^4.6.2",
+    "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",

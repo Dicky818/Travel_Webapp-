@@ -2,11 +2,16 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.5.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.6.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.5.0` · 2026-12-19)
+## 最新版本更新 (`v1.6.0` · 2026-12-19)
+
+- **(`v1.6.0`) KML / KMZ / GPX 匯入（動態載入 `@tmcw/togeojson` + `fflate`）**：純前端解析 Google 我的地圖與 GPX 軌跡檔（不上傳伺服器），提供勾選預覽、選擇匯入「口袋名單」或指定 Day，並於地圖 `routePane` 繪製路線軌跡與距離標籤（同步納入行程快照）。
+- **(`v1.6.0`) 純瀏覽器 RFC 5545 行事曆 `.ics` 匯出**：零依賴動態載入 `src/utils/icsExporter.js`，透過勾選彈窗讓用戶自選「每日景點／航班／住宿」，自動套用目的地時區（如 `Asia/Tokyo`）、座標與訂位代碼。
+- **(`v1.6.0`) Komoot Photon 即時地點自動補全**：升級景點與私房餐廳搜尋（300ms debounce、座標加權、請求取消與快取），失敗自動回退 Nominatim。
+- **(`v1.6.0`) Safari 超時相容性修復與 Frankfurter 匯率備援**：抽取共用 `createTimeoutController`（`src/utils/http.js`），替換 `fxApi.js` 的 `AbortSignal.timeout()` 並加入 Frankfurter (ECB) 作為第三匯率備援。
 
 - **(`v1.5.0`) 全日本離線 OSM POI 圖資（138,180 筆秒開零重試）**：從全日本 OSM PBF 抽取便利店（48,756）、藥妝店（27,710）、咖啡廳（29,551）、公廁（32,163）共 **138,180 筆**真實設施（加上全國 9,248 座車站共 147,428 筆），以 Vite 按需分塊與緯度二分搜尋實現日本全境毫秒級載入、徹底告別 Overpass 限流與「重試」；日本以外自動回退 Overpass API，並保留 `scripts/extract_japan_pois.py` 供日後隨時下載更新。
 - **(`v1.5.0`) 個人收藏餐廳 JSON 匯入與範例格式**：新增私房餐廳彈窗支援「表單輸入 / JSON 匯入」切換，可貼上單間物件或陣列批量匯入、自動解析 Google Maps 座標連結，並附「一鍵填入範例」「複製範例 JSON」與即時語法檢查。

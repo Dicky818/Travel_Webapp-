@@ -10,6 +10,7 @@ function cloneTripPayload(trip) {
       members: trip.members || [],
       days: trip.days || [],
       wishlist: trip.wishlist || [],
+      importedTracks: trip.importedTracks || [],
       expenses: trip.expenses || [],
       packing: trip.packing || [],
     }),

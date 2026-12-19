@@ -68,13 +68,51 @@ export default function StopEditorModal({
     }
   }, [pickedCoords, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSearching(false);
+      return undefined;
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const list = await searchJapanPlace(q, tripCountry || 'jp', {
+          lat: Number(lat),
+          lng: Number(lng),
+          lang,
+          signal: ctrl.signal,
+        });
+        if (!ctrl.signal.aborted) {
+          setSearchResults(list);
+        }
+      } finally {
+        if (!ctrl.signal.aborted) {
+          setSearching(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [isOpen, searchQuery, tripCountry, lang]);
+
   if (!isOpen) return null;
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
     setSearching(true);
     try {
-      const list = await searchJapanPlace(searchQuery, tripCountry || 'jp');
+      const list = await searchJapanPlace(searchQuery, tripCountry || 'jp', {
+        lat: Number(lat),
+        lng: Number(lng),
+        lang,
+      });
       setSearchResults(list);
     } finally {
       setSearching(false);
@@ -130,6 +168,9 @@ export default function StopEditorModal({
                   <Search size={13} />
                   <span>{searching ? t(lang, 'common.loading') : t(lang, 'itinerary.editor.searchBtn')}</span>
                 </button>
+              </div>
+              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                {t(lang, 'itinerary.editor.autocompleteHint')}
               </div>
               {searchResults.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>

@@ -39,3 +39,5 @@ Each curated or custom entry must provide:
   - `isWithinJapanBounds(south, west, north, east)` checks `20°–46.5°N, 122°–154.5°E`.
   - Inside Japan: always served instantaneously from local PBF datasets (0ms, zero Overpass rate limits).
   - Outside Japan: falls back to Overpass API using simple CORS POST requests (`Content-Type: application/x-www-form-urlencoded`, no custom `Accept` header to avoid Safari/Firefox preflight issues), 6-mirror two-pass retry with pacing, and `getLastOverpassError()` surfaced in the retry tooltip.
+- **Place Search Autocomplete (`searchJapanPlace` in `src/services/osmPoiApi.js`)**:
+  - Uses Komoot Photon (`photon.komoot.io`) as primary with coordinate bias, `lang` restricted to `'en' | 'default'` (Photon rejects `ja`/`zh-HK`), in-memory cache, and 300ms debounced `AbortController` cancellation in `StopEditorModal.jsx` and `GourmetPanel.jsx`. Automatically falls back to Nominatim on failure or empty results.

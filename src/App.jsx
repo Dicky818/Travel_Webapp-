@@ -3,6 +3,7 @@ import ChangelogModal from './components/ChangelogModal';
 import DetailDrawer from './components/DetailDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
 import ExpensesPanel from './components/ExpensesPanel';
+import GeoImportModal from './components/GeoImportModal';
 import GourmetPanel from './components/GourmetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
 import JapanMapCanvas from './components/JapanMapCanvas';
@@ -55,6 +56,7 @@ export default function App() {
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [geoImportOpen, setGeoImportOpen] = useState(false);
   const [tripModal, setTripModal] = useState({ open: false, mode: 'new' });
   const [stopModal, setStopModal] = useState({
     open: false,
@@ -204,6 +206,57 @@ export default function App() {
       };
     });
     setActiveDayIndex(-1);
+  };
+
+  const handleImportGeoData = ({ stops = [], tracks = [], targetDayIndex = -1 }) => {
+    updateActiveTrip((tr) => {
+      const nextWishlist =
+        targetDayIndex === -1 && stops.length > 0
+          ? [...stops, ...(tr.wishlist || [])]
+          : tr.wishlist || [];
+      const nextDays =
+        targetDayIndex >= 0 && stops.length > 0
+          ? (tr.days || []).map((d, idx) =>
+              idx === targetDayIndex ? { ...d, stops: [...(d.stops || []), ...stops] } : d,
+            )
+          : tr.days || [];
+      const nextTracks =
+        tracks.length > 0 ? [...(tr.importedTracks || []), ...tracks] : tr.importedTracks || [];
+      return {
+        ...tr,
+        wishlist: nextWishlist,
+        days: nextDays,
+        importedTracks: nextTracks,
+      };
+    });
+
+    if (targetDayIndex >= 0 && stops.length > 0) {
+      setActiveDayIndex(targetDayIndex);
+    }
+
+    const firstStop = stops[0];
+    const firstTrackPt = tracks[0]?.points?.[0];
+    if (firstStop && Number.isFinite(Number(firstStop.lat)) && Number.isFinite(Number(firstStop.lng))) {
+      setFocusTarget({ lat: Number(firstStop.lat), lng: Number(firstStop.lng), zoom: 14 });
+    } else if (Array.isArray(firstTrackPt) && firstTrackPt.length >= 2) {
+      setFocusTarget({ lat: Number(firstTrackPt[0]), lng: Number(firstTrackPt[1]), zoom: 13 });
+    }
+
+    notify(t(lang, 'geoImport.success', { stops: stops.length, tracks: tracks.length }));
+  };
+
+  const handleRemoveImportedTrack = (trackId) => {
+    updateActiveTrip((tr) => ({
+      ...tr,
+      importedTracks: (tr.importedTracks || []).filter((trk) => trk.id !== trackId),
+    }));
+  };
+
+  const handleClearImportedTracks = () => {
+    updateActiveTrip((tr) => ({
+      ...tr,
+      importedTracks: [],
+    }));
   };
 
   const handleDuplicateTrip = () => {
@@ -523,6 +576,16 @@ export default function App() {
                     wishlist: (tr.wishlist || []).filter((w) => w.id !== wlId),
                   }))
                 }
+                onOpenGeoImport={() => setGeoImportOpen(true)}
+                onRemoveImportedTrack={handleRemoveImportedTrack}
+                onClearImportedTracks={handleClearImportedTracks}
+                onLocateTrack={(trk) => {
+                  const firstPt = trk?.points?.[0];
+                  if (Array.isArray(firstPt) && firstPt.length >= 2) {
+                    setFocusTarget({ lat: Number(firstPt[0]), lng: Number(firstPt[1]), zoom: 13 });
+                    if (window.innerWidth <= 820) setMobileView('map');
+                  }
+                }}
               />
             )}
 
@@ -667,6 +730,7 @@ export default function App() {
                 visitedGourmetIds={appState.visitedGourmetIds}
                 onExportJson={() => exportStateAsJson(appState)}
                 onImportJsonFile={handleImportJsonFile}
+                onOpenGeoImport={() => setGeoImportOpen(true)}
                 onNotify={notify}
               />
             )}
@@ -827,6 +891,14 @@ export default function App() {
           }}
           onImportMultipleFiles={handleImportMultipleFiles}
           onNotify={notify}
+        />
+
+        <GeoImportModal
+          lang={lang}
+          isOpen={geoImportOpen}
+          days={activeTrip?.days || []}
+          onClose={() => setGeoImportOpen(false)}
+          onConfirmImport={handleImportGeoData}
         />
 
         {toast && <div className="toast-pill">{toast}</div>}

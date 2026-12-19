@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v1.5.0';
+export const APP_VERSION = 'v1.6.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.6.0',
+    date: '2026-12-19',
+    title: {
+      'zh-HK': 'KML/KMZ/GPX 匯入、行事曆 (.ics) 匯出、Photon 即時搜尋與匯率備援強化',
+      en: 'KML/KMZ/GPX Import, Calendar (.ics) Export, Photon Autocomplete & FX Hardening',
+      ja: 'KML/KMZ/GPX 取込・カレンダー (.ics) 出力・Photon 自動補完・為替API強化',
+      'zh-CN': 'KML/KMZ/GPX 导入、日历 (.ics) 导出、Photon 实时搜索与汇率备援强化',
+      ko: 'KML/KMZ/GPX 가져오기, 캘린더(.ics) 내보내기, Photon 자동완성 및 환율 API 강화',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增 Google 我的地圖 / GPX 匯入（動態載入 `@tmcw/togeojson` 與 `fflate`，零主包體積負擔）：支援 `.kml`、`.kmz`、`.gpx` 純前端解析、地點勾選預覽匯入口袋名單或指定 Day，並將路線軌跡繪製於地圖 `routePane`',
+          en: 'Added client-side Google My Maps / GPX import (lazy-loaded `@tmcw/togeojson` + `fflate`, zero main-bundle cost): parses `.kml`, `.kmz`, and `.gpx` with preview checkboxes into Wishlist or any Day, and renders tracks on `routePane`',
+          ja: 'Google マイマップ／GPX インポートを追加（`@tmcw/togeojson`・`fflate` を遅延読み込み）：`.kml`・`.kmz`・`.gpx` をブラウザ内で解析し、プレビュー選択でウィッシュリストや各日へ取込＆地図 `routePane` に軌跡を表示',
+          'zh-CN': '新增 Google 我的地图 / GPX 导入（动态加载 `@tmcw/togeojson` 与 `fflate`，零主包体积负担）：支持 `.kml`、`.kmz`、`.gpx` 纯前端解析、地点勾选预览导入心愿单或指定 Day，并将路线轨迹绘制于地图 `routePane`',
+          ko: 'Google 내 지도/GPX 가져오기 추가(`@tmcw/togeojson`·`fflate` 지연 로딩): `.kml`, `.kmz`, `.gpx`를 브라우저에서 직접 분석해 미리보기 선택 후 위시리스트/일정으로 등록하고 지도에 트랙을 표시',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增純瀏覽器 RFC 5545 行事曆 `.ics` 匯出（動態載入 `src/utils/icsExporter.js`）：彈窗支援勾選「每日景點行程／航班資訊／住宿登記」，自動套用目的地時區（如 `Asia/Tokyo`）並包含座標與訂位碼',
+          en: 'Added zero-dependency RFC 5545 `.ics` calendar export (lazy-loaded `src/utils/icsExporter.js`) with a checkbox modal for Daily Stops, Flights, and Accommodations, destination timezone (`Asia/Tokyo`, etc.), GEO coords, and booking codes',
+          ja: 'ゼロ依存の RFC 5545 カレンダー `.ics` 出力を追加（`src/utils/icsExporter.js` を遅延読み込み）。スポット／フライト／宿泊を個別に選択でき、目的地タイムゾーン（`Asia/Tokyo` 等）・座標・予約番号に対応',
+          'zh-CN': '新增纯浏览器 RFC 5545 日历 `.ics` 导出（动态加载 `src/utils/icsExporter.js`）：弹窗支持勾选“每日景点行程／航班信息／住宿预订”，自动套用目的地时区（如 `Asia/Tokyo`）并包含坐标与预订码',
+          ko: '의존성 없는 RFC 5545 캘린더 `.ics` 내보내기 추가(`src/utils/icsExporter.js` 지연 로딩): 일정/항공편/숙소를 체크박스로 선택할 수 있으며 현지 시간대(`Asia/Tokyo` 등), 좌표 및 예약번호를 포함',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '升級景點與私房餐廳地點搜尋：改以 Komoot Photon 公共 API 提供 300ms debounce 即時自動補全與座標加權（支援取消過期請求與快取），失敗自動回退 Nominatim',
+          en: 'Upgraded place search in Stop Editor & Gourmet modals with Komoot Photon 300ms debounced live autocomplete, coordinate biasing, request cancellation, caching, and automatic Nominatim fallback',
+          ja: 'スポット・グルメ追加モーダルの場所検索を Komoot Photon に刷新。300ms デバウンス自動補完、座標バイアス、リクエストキャンセル・キャッシュ、Nominatim 自動フォールバックに対応',
+          'zh-CN': '升级景点与私房餐厅地点搜索：改用 Komoot Photon 公共 API 提供 300ms debounce 实时自动补全与坐标加权（支持取消过期请求与缓存），失败自动回退 Nominatim',
+          ko: '일정/맛집 추가 모달의 장소 검색을 Komoot Photon으로 업그레이드: 300ms 디바운스 자동완성, 좌표 가중치, 요청 취소·캐시 및 Nominatim 자동 폴백 지원',
+        },
+      },
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '抽取共用 Safari 相容 `createTimeoutController`（`src/utils/http.js`），修復 `fxApi.js` 的 `AbortSignal.timeout()` 舊版 iOS Safari 相容問題，並新增 Frankfurter (ECB) 作為匯率第三備援',
+          en: 'Extracted shared Safari-safe `createTimeoutController` (`src/utils/http.js`) to replace `AbortSignal.timeout()` in `fxApi.js`, and added Frankfurter (ECB) as the third live FX fallback',
+          ja: 'Safari 互換の `createTimeoutController`（`src/utils/http.js`）を共通化し `fxApi.js` の `AbortSignal.timeout()` を置換、さらに為替 API の第3フォールバックとして Frankfurter (ECB) を追加',
+          'zh-CN': '抽取共用 Safari 兼容 `createTimeoutController`（`src/utils/http.js`），修复 `fxApi.js` 的 `AbortSignal.timeout()` 旧版 iOS Safari 兼容问题，并新增 Frankfurter (ECB) 作为汇率第三备援',
+          ko: 'Safari 호환 공용 `createTimeoutController`(`src/utils/http.js`)를 분리해 `fxApi.js`의 `AbortSignal.timeout()`을 대체하고, 환율 3차 폴백으로 Frankfurter(ECB)를 추가',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.5.0',
     date: '2026-12-19',

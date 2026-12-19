@@ -1,4 +1,5 @@
 import { loadNationwideStations } from './japanRailService.js';
+import { createTimeoutController } from '../utils/http.js';
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
@@ -20,39 +21,8 @@ let overpassPaceChain = Promise.resolve();
 
 const osmCache = new Map();
 const stationDetailCache = new Map();
-
-function createTimeoutController(externalSignal, timeoutMs = 10000) {
-  const ctrl = new AbortController();
-  let timerId = null;
-
-  const onExternalAbort = () => {
-    ctrl.abort(externalSignal?.reason);
-  };
-
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      ctrl.abort(externalSignal.reason);
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-  }
-
-  timerId = setTimeout(() => {
-    ctrl.abort(new Error('Request timeout'));
-  }, timeoutMs);
-
-  const cleanup = () => {
-    if (timerId !== null) {
-      clearTimeout(timerId);
-      timerId = null;
-    }
-    if (externalSignal) {
-      externalSignal.removeEventListener('abort', onExternalAbort);
-    }
-  };
-
-  return { signal: ctrl.signal, cleanup };
-}
+const placeSearchCache = new Map();
+const MAX_PLACE_SEARCH_CACHE = 80;
 
 function paceOverpassRequest(externalSignal, minSpacingMs = 260) {
   const run = async () => {
@@ -508,28 +478,130 @@ export async function fetchStationPlatformsAndLines(poi) {
   return { platforms: [], lines: fallbackLines, fetched: true };
 }
 
-export async function searchJapanPlace(query, countryCode = 'jp') {
-  if (!query || !query.trim()) return [];
-  const { signal, cleanup } = createTimeoutController(null, 7000);
-  try {
-    const cc = countryCode ? `&countrycodes=${encodeURIComponent(countryCode.toLowerCase())}` : '';
-    const url = `https://nominatim.openstreetmap.org/search?format=json${cc}&limit=6&addressdetails=1&q=${encodeURIComponent(query.trim())}`;
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal,
-    });
-    if (!res.ok) return [];
-    const list = await res.json();
-    return (list || []).map((item) => ({
-      id: String(item.place_id),
-      name: item.display_name.split(',')[0],
-      fullAddress: item.display_name,
-      lat: Number(item.lat),
-      lng: Number(item.lon),
-    }));
-  } catch {
-    return [];
-  } finally {
-    cleanup();
+function setPlaceSearchCache(key, value) {
+  if (placeSearchCache.size >= MAX_PLACE_SEARCH_CACHE) {
+    const oldestKey = placeSearchCache.keys().next().value;
+    if (oldestKey !== undefined) placeSearchCache.delete(oldestKey);
+  }
+  placeSearchCache.set(key, value);
+}
+
+function mapPhotonLang(lang) {
+  // Photon only supports: default, en, de, fr (passing ja/zh-HK returns HTTP 400).
+  return String(lang || '').toLowerCase().startsWith('en') ? 'en' : 'default';
+}
+
+export async function searchJapanPlace(query, countryCode = 'jp', options = {}) {
+  const trimmed = String(query || '').trim();
+  if (!trimmed) return [];
+
+  const { lat, lng, lang, signal: externalSignal } = options || {};
+  if (externalSignal?.aborted) return [];
+
+  const cc = countryCode ? String(countryCode).toLowerCase() : '';
+  const hasBias = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+  const biasLat = hasBias ? Number(lat) : cc === 'jp' ? 35.6812 : null;
+  const biasLng = hasBias ? Number(lng) : cc === 'jp' ? 139.7671 : null;
+  const photonLang = mapPhotonLang(lang);
+
+  const cacheKey = `${cc}|${photonLang}|${biasLat !== null ? biasLat.toFixed(1) : ''}|${biasLng !== null ? biasLng.toFixed(1) : ''}|${trimmed.toLowerCase()}`;
+  if (placeSearchCache.has(cacheKey)) {
+    return placeSearchCache.get(cacheKey);
+  }
+
+  // 1. Primary: Komoot Photon (optimized for type-as-you-type autocomplete)
+  {
+    const { signal, cleanup } = createTimeoutController(externalSignal, 5500);
+    try {
+      const biasParam =
+        biasLat !== null && biasLng !== null
+          ? `&lat=${encodeURIComponent(biasLat.toFixed(4))}&lon=${encodeURIComponent(biasLng.toFixed(4))}`
+          : '';
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=6&lang=${photonLang}${biasParam}`;
+      const res = await fetch(url, { signal });
+      if (res.ok) {
+        const data = await res.json();
+        const features = Array.isArray(data?.features) ? data.features : [];
+        const ccFiltered = cc
+          ? features.filter((f) => String(f?.properties?.countrycode || '').toLowerCase() === cc)
+          : features;
+        const chosen = ccFiltered.length > 0 ? ccFiltered : features;
+        const mapped = chosen
+          .map((f, idx) => {
+            const coords = f?.geometry?.coordinates;
+            if (!Array.isArray(coords) || coords.length < 2) return null;
+            const itemLng = Number(coords[0]);
+            const itemLat = Number(coords[1]);
+            if (!Number.isFinite(itemLat) || !Number.isFinite(itemLng)) return null;
+            const props = f?.properties || {};
+            const name = props.name || props.street || props.city || trimmed;
+            const fullAddress = [
+              props.name,
+              props.street,
+              props.district,
+              props.city,
+              props.state,
+              props.country,
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return {
+              id: `ph_${props.osm_type || 'x'}_${props.osm_id || idx}`,
+              name,
+              fullAddress: fullAddress || name,
+              lat: itemLat,
+              lng: itemLng,
+              source: 'photon',
+            };
+          })
+          .filter(Boolean);
+
+        if (mapped.length > 0) {
+          setPlaceSearchCache(cacheKey, mapped);
+          return mapped;
+        }
+      }
+    } catch {
+      if (externalSignal?.aborted) return [];
+      // Fall through to Nominatim fallback
+    } finally {
+      cleanup();
+    }
+  }
+
+  if (externalSignal?.aborted) return [];
+
+  // 2. Fallback: OpenStreetMap Nominatim
+  {
+    const { signal, cleanup } = createTimeoutController(externalSignal, 6500);
+    try {
+      const ccParam = cc ? `&countrycodes=${encodeURIComponent(cc)}` : '';
+      const url = `https://nominatim.openstreetmap.org/search?format=json${ccParam}&limit=6&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal,
+      });
+      if (!res.ok) return [];
+      const list = await res.json();
+      const mapped = (list || [])
+        .map((item) => ({
+          id: String(item.place_id),
+          name: item.display_name.split(',')[0],
+          fullAddress: item.display_name,
+          lat: Number(item.lat),
+          lng: Number(item.lon),
+          source: 'nominatim',
+        }))
+        .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng));
+
+      if (mapped.length > 0) {
+        setPlaceSearchCache(cacheKey, mapped);
+      }
+      return mapped;
+    } catch {
+      return [];
+    } finally {
+      cleanup();
+    }
   }
 }

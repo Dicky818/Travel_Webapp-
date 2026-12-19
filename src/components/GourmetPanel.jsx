@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bookmark,
@@ -246,12 +246,50 @@ export default function GourmetPanel({
     }
   };
 
+  useEffect(() => {
+    if (!customModalOpen || customInputMode !== 'form') return undefined;
+    const q = placeSearch.trim();
+    if (q.length < 2) {
+      setSearchingPlace(false);
+      return undefined;
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchingPlace(true);
+      try {
+        const results = await searchJapanPlace(q, 'jp', {
+          lat: Number(cLat),
+          lng: Number(cLng),
+          lang,
+          signal: ctrl.signal,
+        });
+        if (!ctrl.signal.aborted) {
+          setPlaceResults(results);
+        }
+      } finally {
+        if (!ctrl.signal.aborted) {
+          setSearchingPlace(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [customModalOpen, customInputMode, placeSearch, lang]);
+
   const handleSearchPlace = async () => {
     const q = placeSearch.trim() || cName.trim();
     if (!q) return;
     setSearchingPlace(true);
     try {
-      const results = await searchJapanPlace(q, 'jp');
+      const results = await searchJapanPlace(q, 'jp', {
+        lat: Number(cLat),
+        lng: Number(cLng),
+        lang,
+      });
       setPlaceResults(results);
     } finally {
       setSearchingPlace(false);

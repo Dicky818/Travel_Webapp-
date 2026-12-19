@@ -10,6 +10,7 @@ import {
   Plus,
   Route,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { getDayColor } from '../data/seedTrips';
 import FlightsHotelsCard from './FlightsHotelsCard';
@@ -43,6 +44,10 @@ export default function ItineraryPanel({
   onSendToWishlist,
   onAssignWishlistToDay,
   onRemoveWishlist,
+  onOpenGeoImport,
+  onRemoveImportedTrack,
+  onClearImportedTracks,
+  onLocateTrack,
 }) {
   const [subView, setSubView] = useState('timeline');
   const [dragInfo, setDragInfo] = useState(null);
@@ -82,15 +87,27 @@ export default function ItineraryPanel({
             </button>
           </div>
 
-          <button
-            type="button"
-            id="add-stop-btn"
-            className="btn btn-sm btn-primary"
-            onClick={() => onOpenAddStop(activeDayIndex === -1 ? 0 : activeDayIndex)}
-          >
-            <Plus size={13} />
-            <span>{t(lang, 'itinerary.addStop')}</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              type="button"
+              id="open-geo-import-itinerary-btn"
+              className="btn btn-sm"
+              onClick={() => onOpenGeoImport?.()}
+              title={t(lang, 'geoImport.title')}
+            >
+              <Upload size={13} />
+              <span>{t(lang, 'geoImport.shortBtn')}</span>
+            </button>
+            <button
+              type="button"
+              id="add-stop-btn"
+              className="btn btn-sm btn-primary"
+              onClick={() => onOpenAddStop(activeDayIndex === -1 ? 0 : activeDayIndex)}
+            >
+              <Plus size={13} />
+              <span>{t(lang, 'itinerary.addStop')}</span>
+            </button>
+          </div>
         </div>
 
         {subView === 'timeline' && (
@@ -379,6 +396,73 @@ export default function ItineraryPanel({
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {(trip?.importedTracks || []).length > 0 && (
+        <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <strong style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Route size={13} />
+              <span>{t(lang, 'geoImport.tracksListTitle')} ({trip.importedTracks.length})</span>
+            </strong>
+            <button
+              type="button"
+              className="btn btn-xs btn-danger"
+              onClick={() => onClearImportedTracks?.()}
+            >
+              {t(lang, 'geoImport.clearTracks')}
+            </button>
+          </div>
+          {trip.importedTracks.map((trk) => (
+            <div
+              key={trk.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 8px',
+                borderRadius: 7,
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: 12,
+              }}
+            >
+              <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    background: trk.color || '#0ea5e9',
+                    flexShrink: 0,
+                  }}
+                />
+                <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {trk.name}
+                </span>
+                <span className="tag tag-blue num">{trk.distanceKm} km</span>
+              </div>
+              <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  onClick={() => onLocateTrack?.(trk)}
+                  title={t(lang, 'itinerary.locateMap')}
+                >
+                  <MapPin size={11} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-danger"
+                  onClick={() => onRemoveImportedTrack?.(trk.id)}
+                >
+                  <Trash2 size={11} />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

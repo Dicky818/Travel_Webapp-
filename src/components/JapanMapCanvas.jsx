@@ -244,6 +244,7 @@ export default function JapanMapCanvas({
   const osmLayersRef = useRef({});
   const osmControllersRef = useRef({});
   const measureLayerRef = useRef(null);
+  const importedTracksLayerRef = useRef(null);
   const userMarkerRef = useRef(null);
   const markersByIdRef = useRef(new Map());
   const detailRegistryRef = useRef(new Map());
@@ -447,6 +448,7 @@ export default function JapanMapCanvas({
       osmControllersRef.current[cat] = null;
     });
     gourmetLayerRef.current = L.layerGroup().addTo(map);
+    importedTracksLayerRef.current = L.layerGroup().addTo(map);
     measureLayerRef.current = L.layerGroup().addTo(map);
 
     map.on('click', (e) => {
@@ -1288,6 +1290,28 @@ export default function JapanMapCanvas({
       }).addTo(layer);
     });
   }, [measurePoints]);
+
+  // Render Imported KML/KMZ/GPX Tracks
+  useEffect(() => {
+    const layer = importedTracksLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    const tracks = trip?.importedTracks || [];
+    tracks.forEach((trk) => {
+      if (!Array.isArray(trk?.points) || trk.points.length < 2) return;
+      const line = L.polyline(trk.points, {
+        pane: 'routePane',
+        color: trk.color || '#0ea5e9',
+        weight: 4,
+        opacity: 0.9,
+        dashArray: '8, 5',
+      });
+      line.bindTooltip(`${escapeHtml(trk.name || 'Track')} · ${trk.distanceKm || 0} km`, {
+        sticky: true,
+      });
+      line.addTo(layer);
+    });
+  }, [trip?.importedTracks, lang]);
 
   const totalMeasureKm = measurePoints.reduce((acc, pt, idx) => {
     if (idx === 0) return 0;
