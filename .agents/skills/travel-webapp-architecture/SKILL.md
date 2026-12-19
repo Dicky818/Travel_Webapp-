@@ -1,30 +1,28 @@
 ---
 name: travel-webapp-architecture
-description: >-
-  Core architecture, Local-First state schema, Leaflet map pane & SVG pin rules,
-  Desktop Split vs Mobile-First layout invariants, and pre-deploy verification checklist
-  for JP Travel Pro (Dicky818/Travel_Webapp-). Use whenever modifying core panels,
-  map overlays, CSS layout breakpoints, or deploying updates.
+description: Core architecture, Local-First state schema, Leaflet map pane & SVG pin rules, Desktop Split vs Mobile-First layout invariants, and pre-deploy verification checklist for JP Travel Pro (Dicky818/Travel_Webapp-). Use whenever modifying core panels, map overlays, CSS layout breakpoints, or deploying updates.
 ---
-
 # JP Travel Pro Architecture & Verification
 
 ## 1. Core Stack & Layout Invariants
-- **Stack**: React 19 + Vite (`base: './'`) + pure Leaflet 1.9.4 + Chart.js + Lucide Icons + Vanilla CSS (`src/styles/index.css`). Never introduce TailwindCSS unless requested.
+- **Stack**: React 19 + Vite 8 (`base: './'`) + pure Leaflet 1.9.4 + Chart.js + Lucide Icons + Vanilla CSS (`src/styles/index.css`). Never introduce TailwindCSS unless requested.
 - **Persistence**: Local-First in `localStorage` (`jp_travel_pro_state_v1`) managed by `src/utils/storage.js`, with JSON backup/restore and PWA service worker (`public/sw.js`).
 - **Default Currency & Languages**: Base currency `HKD`, default spending currency `JPY`; 5 languages `zh-HK`, `en`, `ja`, `zh-CN`, `ko`.
 - **Desktop (`> 820px`)**: Left Planning Pane (`520px`, toggleable to expanded) + Right Persistent Leaflet Map.
 - **Mobile (`<= 820px`)**: Single-hand thumb-zone 5-tab bottom navigation (`MobileBottomNav.jsx`), compact TopBar, horizontal KPI strip, slide-up bottom-sheet drawers (`max-height: 84dvh`).
+- **Scroll & Modal Rules**:
+  - Flex scroll containers inside split panes must set `min-height: 0` so inner lists scroll reliably.
+  - Complex modals (e.g., Gourmet add/import modal) must render via `createPortal(..., document.body)` so TopBar (`z-index: 2200`) / BottomNav never clip them; `.modal-card > form` must remain a flex column with scrollable `.modal-body`; mobile inputs use `>= 16px` font-size to prevent iOS Safari auto-zoom.
+- **Safari Compatibility**: Never rely on `AbortSignal.timeout()` directly; use `createTimeoutController` (`AbortController` + `setTimeout`).
+- **Large Data Chunking**: Always place nationwide JSON datasets under `src/data/nationwide/` and load via lazy dynamic `import()` so Vite code-splits them into `./dist/assets/*.js` chunks (never serve large raw JSON from `public/data/`).
 
 ## 2. Leaflet Map Rules (Inspired by JP InfoMap Pro)
 - **Z-ordered panes**: `nationwideRailPane` (412, Canvas renderer) -> `routePane` (430) -> `poiToiletPane` (446) -> `poiCafePane` (448) -> `poiDrugstorePane` (450) -> `poiKonbiniPane` (452) -> `poiStationPane` (456) -> `gourmetPane` (465) -> `railHighlightPane` (470) -> `railStationDotPane` (474) -> `railStationLabelPane` (476) -> `itineraryPane` (480) -> `measurePane` (495).
-- **Nationwide Japan Rail Layers & High-Z Station Labels**: Lazy-loaded via Vite dynamic chunks from `src/data/nationwide/jp-all-railways.json` and `src/data/nationwide/jp-all-stations.json` in `src/services/japanRailService.js`. Shared Tokyo-origin corridors are auto-completed for Hokuriku, Joetsu, Yamagata, and Akita Shinkansen, and all 15 curated Express/Shinkansen trains compose real sliced OSM track segments (`resolveExpressRealSegments`). Station dots (`474`) and collision-avoided clickable station name pills (`476`) ALWAYS render strictly above all route polylines.
 - **Per-Day Layers**: Each itinerary Day owns an independent `L.layerGroup()` toggled via `visibleDayIds` (auto-syncing when left Day tab changes, while allowing multi-day overlay comparison).
-- **5 Independent OSM Layers & Distinct Visuals**: `konbini`, `drugstore`, `cafe`, `station`, `toilet` each have their own `L.layerGroup()` and dedicated `AbortController` signal, rendered via `buildOsmPoiPinSpec` (including 7-Eleven/FamilyMart/Lawson brand coloring on `konbini`).
-- **Real Station Data Only**: Station popups & `DetailDrawer` fetch real OSM platforms (`railway=platform`) & passing routes via Overpass (`fetchStationPlatformsAndLines`) and link to live Yahoo! Transit / NAVITIME / Jorudan / Google Maps timetables (never fabricate synthetic schedules).
+- **5 Independent OSM Layers & Distinct Visuals**: `konbini`, `drugstore`, `cafe`, `station`, `toilet` each have their own `L.layerGroup()` and dedicated `AbortController` signal, rendered via `buildOsmPoiPinSpec` (including 7-Eleven/FamilyMart/Lawson brand coloring on `konbini`). All 5 layers are **local-first across Japan** via bundled Geofabrik/OSM PBF datasets (138,180 POIs + 9,248 stations = 147,428 real POIs) and fall back to Overpass API only outside Japan.
+- **Zoom Thresholds & Clean-Start Overlays**: Auxiliary overlays (`showGourmet`, nationwide rail layers, OSM POIs) start `false` by default. OSM POI layers activate at `zoom >= 12` (station `zoom >= 11`), with a one-click `#osm-zoom-in-btn` (`Z14`) helper, live green count pills, and retry button with failure tooltip.
 - **SVG Pins Only**: Always build pins with `buildNumberedStopPinHtml`, `buildOsmPoiPinSpec`, or `buildVectorPinHtml` in `src/utils/mapPinIcons.js`. Never use traditional emoji map markers.
 - **2-Stage Popup -> Detail Drawer**: Every map popup must render `.jp-popup-detail-footer` + `.jp-popup-detail-btn` and sanitize user strings via `escapeHtml()`. Clicking the detail button opens `DetailDrawer.jsx`.
-- **Clean-Start Overlays**: Auxiliary overlays (`showGourmet`, nationwide rail layers, OSM POIs) start `false` by default; OSM Overpass queries require `zoom >= 13`.
 - **ResizeObserver & Hidden-Container Safety**: Never call raw `map.fitBounds()` or `map.flyTo()` when `.map-pane` is hidden (`0x0` on mobile cold start, where subtracting padding causes `getBoundsZoom` to return `NaN` -> `Invalid LatLng object: (NaN, NaN)`). Always route through `safeFitBounds` / `safeFlyTo` with `pendingViewportRef`, and flush after `map.invalidateSize()` via `ResizeObserver` and visibility hooks.
 
 ## 3. Mandatory Pre-Commit & Deploy Checklist
@@ -32,4 +30,5 @@ description: >-
 2. `npm run check:i18n` -> must pass all 5 locale key parity checks.
 3. `npm run build` -> must build `./dist` cleanly.
 4. **Mobile Cold-Start Browser Check**: Always test a fresh page load directly at `390x844` (not just resizing down from desktop) to ensure hidden `.map-pane` initialization never throws Leaflet `NaN` errors.
-5. Deploy workflow: `.github/workflows/deploy.yml` builds and publishes `./dist` to GitHub Pages on push to `main`.
+5. **Skill Audit**: Follow `release-changelog-manager` to audit all `.agents/skills/` before every release.
+6. Deploy workflow: `.github/workflows/deploy.yml` builds and publishes `./dist` to GitHub Pages on push to `main`.
