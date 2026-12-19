@@ -2,11 +2,14 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.4.2`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.5.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.4.2` · 2026-12-19)
+## 最新版本更新 (`v1.5.0` · 2026-12-19)
+
+- **(`v1.5.0`) 全日本離線 OSM POI 圖資（138,180 筆秒開零重試）**：從全日本 OSM PBF 抽取便利店（48,756）、藥妝店（27,710）、咖啡廳（29,551）、公廁（32,163）共 **138,180 筆**真實設施（加上全國 9,248 座車站共 147,428 筆），以 Vite 按需分塊與緯度二分搜尋實現日本全境毫秒級載入、徹底告別 Overpass 限流與「重試」；日本以外自動回退 Overpass API，並保留 `scripts/extract_japan_pois.py` 供日後隨時下載更新。
+- **(`v1.5.0`) 個人收藏餐廳 JSON 匯入與範例格式**：新增私房餐廳彈窗支援「表單輸入 / JSON 匯入」切換，可貼上單間物件或陣列批量匯入、自動解析 Google Maps 座標連結，並附「一鍵填入範例」「複製範例 JSON」與即時語法檢查。
 
 - **(`v1.4.2`) 強化 OSM Overpass 連線**：簡單 CORS 請求（免預檢）、6 個鏡像雙輪重試、藥妝店只查 `shop=chemist` + `amenity=pharmacy`、重試按鈕顯示失敗原因。
 

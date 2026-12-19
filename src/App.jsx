@@ -579,11 +579,13 @@ export default function App() {
                   setDetailPayload({ kind: 'gourmet', item });
                   if (window.innerWidth <= 820) setMobileView('map');
                 }}
-                onAddCustomGourmet={(item) => {
+                onAddCustomGourmet={(itemOrItems) => {
+                  const batch = Array.isArray(itemOrItems) ? itemOrItems : [itemOrItems];
+                  if (!batch.length) return;
                   setAppState((prev) => ({
                     ...prev,
-                    customGourmet: [item, ...(prev.customGourmet || [])],
-                    savedGourmetIds: [...prev.savedGourmetIds, item.id],
+                    customGourmet: [...batch, ...(prev.customGourmet || [])],
+                    savedGourmetIds: [...new Set([...prev.savedGourmetIds, ...batch.map((x) => x.id)])],
                   }));
                 }}
                 onNotify={notify}

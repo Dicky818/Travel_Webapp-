@@ -205,21 +205,121 @@ async function fetchLocalOsmStations(bounds) {
   }
 }
 
-export async function fetchOsmNearbyPoisWithStatus(category, bounds, externalSignal = null) {
-  if (!bounds) return { pois: [], failed: false, source: 'empty' };
+const localPoiPromises = {};
 
-  // Local-first real OSM Japan stations (9,248 stations, 0ms latency, 100% reliable)
-  if (category === 'station') {
-    const localStations = await fetchLocalOsmStations(bounds);
-    if (localStations.length > 0) {
-      return { pois: localStations, failed: false, source: 'local' };
+export function isWithinJapanBounds(south, west, north, east) {
+  return north >= 20.0 && south <= 46.5 && east >= 122.0 && west <= 154.5;
+}
+
+function loadLocalJapanPoiDataset(category) {
+  if (!localPoiPromises[category]) {
+    const loaders = {
+      konbini: () => import('../data/nationwide/jp-poi-konbini.json'),
+      drugstore: () => import('../data/nationwide/jp-poi-drugstore.json'),
+      cafe: () => import('../data/nationwide/jp-poi-cafe.json'),
+      toilet: () => import('../data/nationwide/jp-poi-toilet.json'),
+    };
+    const loader = loaders[category];
+    if (!loader) return Promise.resolve(null);
+    localPoiPromises[category] = loader()
+      .then((mod) => mod?.default || mod || null)
+      .catch(() => null);
+  }
+  return localPoiPromises[category];
+}
+
+function lowerBoundLat(items, targetLat) {
+  let lo = 0;
+  let hi = items.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (items[mid][0] < targetLat) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
     }
   }
+  return lo;
+}
+
+async function fetchLocalJapanPois(category, bounds) {
+  const dataset = await loadLocalJapanPoiDataset(category);
+  const items = dataset?.items;
+  if (!Array.isArray(items) || !items.length) return null;
 
   const south = bounds.getSouth();
   const west = bounds.getWest();
   const north = bounds.getNorth();
   const east = bounds.getEast();
+  const cLat = (south + north) / 2;
+  const cLng = (west + east) / 2;
+
+  const startIdx = lowerBoundLat(items, south);
+  const hits = [];
+  for (let i = startIdx; i < items.length; i += 1) {
+    const row = items[i];
+    const lat = row[0];
+    if (lat > north) break;
+    const lng = row[1];
+    if (lng >= west && lng <= east) {
+      const dLat = lat - cLat;
+      const dLng = lng - cLng;
+      hits.push({ idx: i, row, distSq: dLat * dLat + dLng * dLng });
+    }
+  }
+
+  hits.sort((a, b) => a.distSq - b.distSq);
+  return hits.slice(0, 85).map(({ idx, row }) => {
+    const lat = row[0];
+    const lng = row[1];
+    const name = row[2] || '';
+    const brand = row[3] || '';
+    const hours = row[4] || '';
+    const wheelchair = row[5] || '';
+    return {
+      id: `jp_${category}_${idx}`,
+      osmId: idx,
+      category,
+      name: name || brand || category.toUpperCase(),
+      jpName: name || '',
+      enName: '',
+      brand,
+      operator: '',
+      network: '',
+      stationRef: '',
+      stationType: '',
+      wheelchair,
+      hours,
+      lat,
+      lng,
+    };
+  });
+}
+
+export async function fetchOsmNearbyPoisWithStatus(category, bounds, externalSignal = null) {
+  if (!bounds) return { pois: [], failed: false, source: 'empty' };
+
+  const south = bounds.getSouth();
+  const west = bounds.getWest();
+  const north = bounds.getNorth();
+  const east = bounds.getEast();
+  const inJapan = isWithinJapanBounds(south, west, north, east);
+
+  // Local-first real OSM Japan stations (9,248 stations, 0ms latency, 100% reliable)
+  if (category === 'station' && inJapan) {
+    const localStations = await fetchLocalOsmStations(bounds);
+    return { pois: localStations, failed: false, source: 'local' };
+  }
+
+  // Local-first real OSM Japan POIs extracted from Geofabrik japan-latest.osm.pbf
+  if (inJapan && (category === 'konbini' || category === 'drugstore' || category === 'cafe' || category === 'toilet')) {
+    const localPois = await fetchLocalJapanPois(category, bounds);
+    if (localPois !== null) {
+      return { pois: localPois, failed: false, source: 'local' };
+    }
+  }
+
+  // Outside Japan (or fallback if local dataset unavailable): query live Overpass API
   const clamped = clampBboxAroundCenter(south, west, north, east);
   const cacheKey = `${category}_${clamped.south.toFixed(3)}_${clamped.west.toFixed(3)}_${clamped.north.toFixed(3)}_${clamped.east.toFixed(3)}`;
   if (osmCache.has(cacheKey)) {

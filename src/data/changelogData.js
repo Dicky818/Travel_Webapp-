@@ -1,7 +1,40 @@
-export const APP_VERSION = 'v1.4.2';
+export const APP_VERSION = 'v1.5.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.5.0',
+    date: '2026-12-19',
+    title: {
+      'zh-HK': '全日本離線 OSM POI 圖資（13.8 萬筆秒開）與個人收藏餐廳 JSON 匯入',
+      en: 'All-Japan Local OSM POI Datasets (138k+ Instant) & Gourmet JSON Import',
+      ja: '全日本オフライン OSM POI データ（13.8万件即表示）＆グルメ JSON インポート',
+      'zh-CN': '全日本离线 OSM POI 图资（13.8 万条秒开）与个人收藏餐厅 JSON 导入',
+      ko: '일본 전국 로컬 OSM POI 데이터(13.8만 건 즉시 표시) 및 맛집 JSON 가져오기',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '「日本美食推介中心」新增私房餐廳彈窗加入「表單輸入 / JSON 匯入」分頁切換：支援單間物件或陣列批量匯入、自動解析 Google Maps 座標連結，並內建「一鍵填入範例」「複製範例 JSON」與即時偵測筆數／語法檢查',
+          en: 'Added a Form / JSON Import switcher to the Gourmet custom restaurant modal supporting single objects or batch arrays, Google Maps URL coordinate parsing, one-click Load Sample & Copy Sample JSON buttons, live item count detection, and inline syntax validation',
+          ja: 'グルメ手動追加モーダルに「フォーム入力／JSON インポート」切替を搭載。単体・配列の一括登録、Google Maps URL からの座標自動抽出、サンプル入力・コピー、件数プレビューと構文チェックに対応',
+          'zh-CN': '「日本美食推介中心」新增私房餐厅弹窗加入“表单输入 / JSON 导入”标签切换：支持单家对象或数组批量导入、自动解析 Google Maps 坐标链接，并内置“一键填入示例”“复制示例 JSON”与实时检测条数／语法校验',
+          ko: '맛집 직접 추가 모달에 폼 입력/JSON 가져오기 탭을 추가해 단일 객체·배열 일괄 등록, Google Maps URL 좌표 자동 추출, 샘플 채우기/복사, 실시간 개수 감지 및 구문 검증을 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '從全日本 OSM PBF 圖資直接抽取 4 類周邊設施成精簡本地圖資（便利店 48,756 筆、藥妝店 27,710 筆、咖啡廳 29,551 筆、公廁 32,163 筆，合計 138,180 筆），按需延遲載入並以緯度二分搜尋毫秒級顯示，日本全境零失敗零等待；日本以外自動回退 Overpass API，並保留 `scripts/extract_japan_pois.py` 隨時更新',
+          en: 'Bundled all-Japan OSM PBF extracts for all 4 nearby POI layers (48,756 convenience stores, 27,710 drugstores, 29,551 cafes, 32,163 public toilets — 138,180 POIs total) as lazy-loaded Vite chunks with O(log N) latitude binary search for instant zero-retry rendering across Japan; automatically falls back to Overpass API outside Japan, with `scripts/extract_japan_pois.py` included for future refreshes',
+          ja: '全日本 OSM PBF から周辺4カテゴリ（コンビニ 48,756件・ドラッグストア 27,710件・カフェ 29,551件・公衆トイレ 32,163件、計 138,180件）を軽量JSON化し遅延読み込み＋二分探索で日本全国を即座に無失敗表示。日本国外は Overpass API に自動フォールバックし、更新用スクリプト `scripts/extract_japan_pois.py` も同梱',
+          'zh-CN': '从全日本 OSM PBF 图资直接抽取 4 类周边设施为精简本地数据（便利店 48,756 条、药妆店 27,710 条、咖啡厅 29,551 条、公厕 32,163 条，合计 138,180 条），按需延迟加载并以纬度二分查找毫秒级渲染，日本全境零失败零等待；日本以外自动回退 Overpass API，并保留 `scripts/extract_japan_pois.py` 随时更新',
+          ko: '일본 전국 OSM PBF에서 4종 주변시설(편의점 48,756, 드럭스토어 27,710, 카페 29,551, 공중화장실 32,163 — 총 138,180건)을 경량 JSON으로 추출해 지연 로딩 및 이진 탐색으로 일본 전역에서 지연·오류 없이 즉시 표시하며, 일본 외 지역은 Overpass API로 자동 폴백(`scripts/extract_japan_pois.py` 포함)',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.4.2',
     date: '2026-12-19',
