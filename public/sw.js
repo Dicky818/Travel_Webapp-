@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jp-travel-pro-v1.4.0';
+const CACHE_NAME = 'jp-travel-pro-v1.4.1';
 const CORE_ASSETS = ['./', './index.html', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

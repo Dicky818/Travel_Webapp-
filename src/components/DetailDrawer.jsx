@@ -369,50 +369,62 @@ export default function DetailDrawer({
                         <div style={{ fontSize: 12, color: '#64748b' }}>
                           {t(lang, 'map.stationLoading')}
                         </div>
-                      ) : stationData?.lines?.length > 0 ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                          {stationData.lines.map((ln, idx) => {
-                            const dotColor =
-                              ln.colour && /^#?[0-9a-f]{3,6}$/i.test(ln.colour)
-                                ? ln.colour.startsWith('#')
-                                  ? ln.colour
-                                  : `#${ln.colour}`
-                                : '#0b5cab';
-                            return (
-                              <div
-                                key={`${ln.name}_${idx}`}
-                                style={{
-                                  padding: '6px 9px',
-                                  borderRadius: 7,
-                                  background: '#f8fafc',
-                                  border: '1px solid #e2e8f0',
-                                  borderLeft: `4px solid ${dotColor}`,
-                                  fontSize: 12,
-                                }}
-                              >
-                                <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                                  {ln.name}
-                                  {ln.ref ? ` (${ln.ref})` : ''}
+                      ) : (() => {
+                        const displayLines =
+                          stationData?.lines?.length > 0
+                            ? stationData.lines
+                            : Array.isArray(poi.lines)
+                              ? poi.lines.map((name) => ({
+                                  name,
+                                  operator: poi.operator || '',
+                                  colour: '',
+                                }))
+                              : [];
+                        return displayLines.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                            {displayLines.map((ln, idx) => {
+                              const dotColor =
+                                ln.colour && /^#?[0-9a-f]{3,6}$/i.test(ln.colour)
+                                  ? ln.colour.startsWith('#')
+                                    ? ln.colour
+                                    : `#${ln.colour}`
+                                  : '#0b5cab';
+                              return (
+                                <div
+                                  key={`${ln.name}_${idx}`}
+                                  style={{
+                                    padding: '6px 9px',
+                                    borderRadius: 7,
+                                    background: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    borderLeft: `4px solid ${dotColor}`,
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                                    {ln.name}
+                                    {ln.ref ? ` (${ln.ref})` : ''}
+                                  </div>
+                                  {(ln.from || ln.to) && (
+                                    <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                                      {ln.from || '?'} ↔ {ln.to || '?'}
+                                    </div>
+                                  )}
+                                  {ln.operator && (
+                                    <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 1 }}>
+                                      {ln.operator}
+                                    </div>
+                                  )}
                                 </div>
-                                {(ln.from || ln.to) && (
-                                  <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
-                                    {ln.from || '?'} ↔ {ln.to || '?'}
-                                  </div>
-                                )}
-                                {ln.operator && (
-                                  <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 1 }}>
-                                    {ln.operator}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div style={{ fontSize: 12, color: '#64748b' }}>
-                          {t(lang, 'station.noOsmLines')}
-                        </div>
-                      )}
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 12, color: '#64748b' }}>
+                            {t(lang, 'station.noOsmLines')}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Live Official Timetable Links (Pure Real Data Policy - Option 3B) */}

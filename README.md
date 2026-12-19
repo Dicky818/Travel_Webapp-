@@ -2,16 +2,17 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.4.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.4.1`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.4.0` · 2026-12-18)
+## 最新版本更新 (`v1.4.1` · 2026-12-19)
 
-- **(`v1.4.0`) 特急・新幹線全面走真實 OSM 軌道 + 4 條共軌新幹線補全至東京站**：全 15 條精選特急與新幹線（HARUKA、N'EX、Skyliner、Rapi:t、北斗、富士回遊、雷鳥號、由布院之森、浪漫特快、火之鳥與 5 大新幹線）改依真實 OSM 鐵道幾何區間裁剪拼接行駛；並完整補齊 **北陸新幹線（東京↔敦賀 24 站完整全線）**、上越、山形、秋田新幹線至東京站起點。
-- **(`v1.4.0`) 最上層防遮擋車站名圖層（自動避讓 + 縮放漸進展開）**：新增專屬 `railStationDotPane (474)` 與 `railStationLabelPane (476)` 永遠置於所有路線折線之上，無論點選單一路線（「特急・新幹線」或「全國分線查」）或開啟全國鐵道層，車站名皆清晰顯示且絕不被路線遮擋，支援螢幕空間智慧避讓防重疊與點擊直達真實月台及時刻表。
-- **(`v1.3.1`) 修復手機版冷啟動 `Invalid LatLng object: (NaN, NaN)` 崩潰**：為 Leaflet 地圖新增 `safeFitBounds` / `safeFlyTo` 隱藏容器安全延遲對焦機制與手機鐵路「地圖顯示」自動切頁對焦。
-- **(`v1.3.0`) 日本全國鐵路查詢中心（「日本鐵路」獨立分頁）**：提供 15 條精選新幹線與人氣特急、全國 667 條分線查詢、9,257 座真實車站搜尋、互動地圖全國 5 大鐵路分層 (Canvas)、鐵路周遊券適用篩選與點對點估算器。
+- **(`v1.4.1`) 修復美食中心手動輸入彈窗遮擋與強化手動新增流程**：新增私房餐廳彈窗改以 `createPortal` 渲染並修復 `.modal-card > form` 捲動與手機 `16px` 輸入防縮放，新增地點關鍵字搜尋、手動經緯度、營業時間、預約標記與搜尋空狀態「一鍵手動新增」。
+- **(`v1.4.1`) 全面修復 5 類 OSM 周邊設施顯示**：改用相容舊版 iOS Safari 的逾時控制、優先高速 CORS 鏡像 `overpass.kumi.systems`、加入防 429 節流佇列與 `nwr + out center` 查詢；「附近鐵道車站 (OSM)」改用本機 **9,248 座真實車站圖資** 秒開零失敗；並將門檻調降至 `Zoom ≥ 12`（車站 `Zoom ≥ 11`），附一鍵「放大載入 (Z14)」、即時數量標籤與重試按鈕。
+- **(`v1.4.0`) 特急・新幹線全面走真實 OSM 軌道 + 北陸等 4 條共軌新幹線補全至東京站 + 最上層防遮擋車站名圖層 (`railStationLabelPane: 476`)**。
+- **(`v1.3.1`) 修復手機版冷啟動 `Invalid LatLng object: (NaN, NaN)` 崩潰**：新增 `safeFitBounds` / `safeFlyTo` 隱藏容器安全延遲對焦機制與手機鐵路「地圖顯示」自動切頁對焦。
+- **(`v1.3.0`) 日本全國鐵路查詢中心（「日本鐵路」獨立分頁）**：提供 15 條精選新幹線與人氣特急、全國 667 條分線查詢、9,248 座真實車站搜尋、互動地圖全國 5 大鐵路分層 (Canvas)、鐵路周遊券適用篩選與點對點估算器。
 - **(`v1.2.0`) 行程每日獨立 Day Layer・5 類專屬符號 OSM 周邊設施（含 7-11/FamilyMart/Lawson 品牌分色）・車站真實月台與即時班次入口**。
 - **(`v1.1.1`) 行程列表捲動修復 & (`v1.1.0`) 私人倉庫同步 / 批次匯入 JSON / 航班住宿卡 / `Is_Settled` 結清標記 / 跨區當地幣別**。
 

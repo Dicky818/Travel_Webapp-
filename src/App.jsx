@@ -586,6 +586,7 @@ export default function App() {
                     savedGourmetIds: [...prev.savedGourmetIds, item.id],
                   }));
                 }}
+                onNotify={notify}
               />
             )}
 

@@ -16,7 +16,7 @@ import { getDayColor } from '../data/seedTrips';
 import { loadNationwideRailways, loadNationwideStations } from '../services/japanRailService';
 import {
   buildStationTimetableLinks,
-  fetchOsmNearbyPois,
+  fetchOsmNearbyPoisWithStatus,
   fetchStationPlatformsAndLines,
 } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
@@ -363,12 +363,27 @@ export default function JapanMapCanvas({
     station: false,
     toilet: false,
   });
+  const [osmCountMap, setOsmCountMap] = useState({
+    konbini: null,
+    drugstore: null,
+    cafe: null,
+    station: null,
+    toilet: null,
+  });
+  const [osmErrorMap, setOsmErrorMap] = useState({
+    konbini: false,
+    drugstore: false,
+    cafe: false,
+    station: false,
+    toilet: false,
+  });
   const [zoomWarning, setZoomWarning] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
   const [geoMessage, setGeoMessage] = useState('');
 
   const osmTogglesRef = useRef(osmToggles);
+  const refreshSingleOsmCategoryRef = useRef(null);
   osmTogglesRef.current = osmToggles;
   measureModeRef.current = measureMode;
 
@@ -510,6 +525,12 @@ export default function JapanMapCanvas({
     const id = setTimeout(() => {
       mapRef.current?.invalidateSize({ animate: false });
       flushPendingViewport();
+      const current = osmTogglesRef.current;
+      OSM_CATEGORIES.forEach((cat) => {
+        if (current[cat]) {
+          refreshSingleOsmCategoryRef.current?.(cat, true);
+        }
+      });
     }, 140);
     return () => {
       cancelAnimationFrame(rafId);
@@ -1078,6 +1099,8 @@ export default function JapanMapCanvas({
     if (!enabled) {
       layer.clearLayers();
       setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+      setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
       if (!Object.values(osmTogglesRef.current).some(Boolean)) {
         setZoomWarning(false);
       }
@@ -1090,17 +1113,26 @@ export default function JapanMapCanvas({
       return;
     }
 
-    if (map.getZoom() < 13) {
+    const minZoom = category === 'station' ? 11 : 12;
+    if (map.getZoom() < minZoom) {
       layer.clearLayers();
       setZoomWarning(true);
       setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+      setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
       return;
     }
 
-    setZoomWarning(false);
+    const anyNeedsZoom = OSM_CATEGORIES.some((cat) => {
+      if (!osmTogglesRef.current[cat]) return false;
+      return map.getZoom() < (cat === 'station' ? 11 : 12);
+    });
+    setZoomWarning(anyNeedsZoom);
+
     const controller = new AbortController();
     osmControllersRef.current[category] = controller;
     setOsmLoadingMap((prev) => ({ ...prev, [category]: true }));
+    setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
 
     const paneMap = {
       konbini: 'poiKonbiniPane',
@@ -1112,12 +1144,20 @@ export default function JapanMapCanvas({
 
     try {
       const bounds = map.getBounds();
-      const pois = await fetchOsmNearbyPois(category, bounds, controller.signal);
+      const { pois, failed } = await fetchOsmNearbyPoisWithStatus(category, bounds, controller.signal);
       if (controller.signal.aborted) return;
 
+      if (failed) {
+        setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
+        setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+        return;
+      }
+
       layer.clearLayers();
+      let renderedCount = 0;
       pois.forEach((poi) => {
         if (!isValidLatLng(poi?.lat, poi?.lng)) return;
+        renderedCount += 1;
         const spec = buildOsmPoiPinSpec(poi);
         const icon = L.divIcon({
           className: 'jp-pin-hit',
@@ -1159,6 +1199,13 @@ export default function JapanMapCanvas({
           .bindPopup(popupHtml, { maxWidth: 280 })
           .addTo(layer);
       });
+      setOsmCountMap((prev) => ({ ...prev, [category]: renderedCount }));
+      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
+    } catch {
+      if (!controller.signal.aborted) {
+        setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
+        setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+      }
     } finally {
       if (osmControllersRef.current[category] === controller) {
         osmControllersRef.current[category] = null;
@@ -1166,6 +1213,15 @@ export default function JapanMapCanvas({
       }
     }
   }, []);
+
+  refreshSingleOsmCategoryRef.current = refreshSingleOsmCategory;
+
+  const handleZoomForOsm = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const center = map.getCenter();
+    safeFlyTo(center.lat, center.lng, 14, { duration: 0.45 });
+  }, [safeFlyTo]);
 
   // Independent effect for each of the 5 OSM categories so toggling 1 never triggers the other 4
   useEffect(() => {
@@ -1510,6 +1566,33 @@ export default function JapanMapCanvas({
           </label>
 
           <div className="dropdown-divider" />
+          {zoomWarning && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                padding: '6px 8px',
+                borderRadius: 7,
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                fontSize: 11,
+                color: '#92400e',
+              }}
+            >
+              <span style={{ lineHeight: 1.35 }}>{t(lang, 'map.zoomNotice')}</span>
+              <button
+                type="button"
+                id="osm-zoom-in-btn"
+                className="btn btn-xs btn-primary"
+                style={{ flexShrink: 0 }}
+                onClick={handleZoomForOsm}
+              >
+                {t(lang, 'map.zoomInNow')}
+              </button>
+            </div>
+          )}
           {OSM_LAYER_META.map((ov) => (
             <label
               key={ov.id}
@@ -1527,6 +1610,23 @@ export default function JapanMapCanvas({
               <span style={{ flex: 1 }}>{t(lang, ov.key)}</span>
               {osmLoadingMap[ov.id] ? (
                 <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+              ) : osmErrorMap[ov.id] && osmToggles[ov.id] ? (
+                <button
+                  type="button"
+                  className="btn btn-xs btn-danger"
+                  title={t(lang, 'map.osmError')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    refreshSingleOsmCategory(ov.id, true);
+                  }}
+                >
+                  {t(lang, 'map.osmRetry')}
+                </button>
+              ) : osmToggles[ov.id] && osmCountMap[ov.id] !== null ? (
+                <span className="tag tag-green num" style={{ fontSize: 10, padding: '1px 6px' }}>
+                  {osmCountMap[ov.id]}
+                </span>
               ) : ov.extra ? (
                 <span className="num" style={{ fontSize: 9.5, color: '#64748b' }}>
                   {ov.extra}
@@ -1615,6 +1715,11 @@ export default function JapanMapCanvas({
                 ? t(lang, 'map.zoomNotice')
                 : geoMessage}
           </span>
+          {!isAnyOsmLoading && zoomWarning && (
+            <button type="button" className="btn btn-xs btn-primary" onClick={handleZoomForOsm}>
+              {t(lang, 'map.zoomInNow')}
+            </button>
+          )}
         </div>
       )}
     </div>

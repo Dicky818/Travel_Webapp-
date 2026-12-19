@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bookmark,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { GOURMET_CUISINES, buildGourmetLinks } from '../data/gourmetData';
 import { JAPAN_CITIES } from '../data/japanCities';
+import { searchJapanPlace } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
 import { parseGoogleMapsCoords } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
@@ -27,6 +29,7 @@ export default function GourmetPanel({
   onAddGourmetToDay,
   onLocateGourmet,
   onAddCustomGourmet,
+  onNotify,
 }) {
   const [city, setCity] = useState('all');
   const [cuisine, setCuisine] = useState('all');
@@ -45,10 +48,16 @@ export default function GourmetPanel({
   const [cPrice, setCPrice] = useState(2000);
   const [cScore, setCScore] = useState(3.7);
   const [cDish, setCDish] = useState('');
+  const [cHours, setCHours] = useState('');
+  const [cReservation, setCReservation] = useState(false);
   const [cGmapsUrl, setCGmapsUrl] = useState('');
   const [cTabelogUrl, setCTabelogUrl] = useState('');
   const [cLat, setCLat] = useState(35.6812);
   const [cLng, setCLng] = useState(139.7671);
+  const [hasCustomCoords, setHasCustomCoords] = useState(false);
+  const [placeSearch, setPlaceSearch] = useState('');
+  const [placeResults, setPlaceResults] = useState([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,38 +75,92 @@ export default function GourmetPanel({
     });
   }, [gourmetList, city, cuisine, minScore, onlySaved, onlyVisited, query, savedIds, visitedIds, lang]);
 
+  const openCustomModal = (prefillName = '') => {
+    const cityObj = JAPAN_CITIES.find((c) => c.id === (city !== 'all' ? city : cCity)) || JAPAN_CITIES[0];
+    if (prefillName) setCName(prefillName);
+    if (city !== 'all') setCCity(city);
+    setCLat(cityObj.lat);
+    setCLng(cityObj.lng);
+    setHasCustomCoords(false);
+    setPlaceSearch(prefillName);
+    setPlaceResults([]);
+    setCustomModalOpen(true);
+  };
+
+  const handleCityChange = (nextCityId) => {
+    setCCity(nextCityId);
+    if (!hasCustomCoords) {
+      const cityObj = JAPAN_CITIES.find((c) => c.id === nextCityId);
+      if (cityObj) {
+        setCLat(cityObj.lat);
+        setCLng(cityObj.lng);
+      }
+    }
+  };
+
   const handleGmapsPaste = (val) => {
     setCGmapsUrl(val);
     const parsed = parseGoogleMapsCoords(val);
     if (parsed) {
       setCLat(parsed.lat);
       setCLng(parsed.lng);
+      setHasCustomCoords(true);
     }
+  };
+
+  const handleSearchPlace = async () => {
+    const q = placeSearch.trim() || cName.trim();
+    if (!q) return;
+    setSearchingPlace(true);
+    try {
+      const results = await searchJapanPlace(q, 'jp');
+      setPlaceResults(results);
+    } finally {
+      setSearchingPlace(false);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setCity('all');
+    setCuisine('all');
+    setMinScore(0);
+    setOnlySaved(false);
+    setOnlyVisited(false);
+    setQuery('');
   };
 
   const handleSaveCustom = (e) => {
     e.preventDefault();
-    if (!cName.trim()) return;
+    const trimmedName = cName.trim();
+    if (!trimmedName) return;
+    const fallbackCity = JAPAN_CITIES.find((c) => c.id === cCity) || JAPAN_CITIES[0];
+    const parsedLat = Number(cLat);
+    const parsedLng = Number(cLng);
+    const safeLat =
+      Number.isFinite(parsedLat) && Math.abs(parsedLat) <= 90 ? parsedLat : fallbackCity.lat;
+    const safeLng =
+      Number.isFinite(parsedLng) && Math.abs(parsedLng) <= 180 ? parsedLng : fallbackCity.lng;
+
     onAddCustomGourmet({
       id: `gm_custom_${Date.now()}`,
       city: cCity,
       cuisine: cCuisine,
-      jpName: cName.trim(),
+      jpName: trimmedName,
       name: {
-        'zh-HK': cName.trim(),
-        en: cName.trim(),
-        ja: cName.trim(),
-        'zh-CN': cName.trim(),
-        ko: cName.trim(),
+        'zh-HK': trimmedName,
+        en: trimmedName,
+        ja: trimmedName,
+        'zh-CN': trimmedName,
+        ko: trimmedName,
       },
       area: cArea.trim() || cCity,
-      lat: Number(cLat) || 35.6812,
-      lng: Number(cLng) || 139.7671,
+      lat: safeLat,
+      lng: safeLng,
       tabelogScore: Number(cScore) || 3.6,
       hyakumeiten: false,
       priceJpy: Number(cPrice) || 2000,
-      hours: '-',
-      reservation: false,
+      hours: cHours.trim() || '-',
+      reservation: Boolean(cReservation),
       mustOrder: {
         'zh-HK': cDish.trim() || '-',
         en: cDish.trim() || '-',
@@ -108,12 +171,25 @@ export default function GourmetPanel({
       tags: ['Custom'],
       tabelogUrl: cTabelogUrl.trim(),
     });
+    // Clear filters that could hide the newly added restaurant
+    setCity('all');
+    setCuisine('all');
+    setMinScore(0);
+    setOnlyVisited(false);
+    setQuery('');
+
     setCustomModalOpen(false);
     setCName('');
     setCArea('');
     setCDish('');
+    setCHours('');
+    setCReservation(false);
     setCGmapsUrl('');
     setCTabelogUrl('');
+    setHasCustomCoords(false);
+    setPlaceSearch('');
+    setPlaceResults([]);
+    onNotify?.(t(lang, 'gourmet.customAddedToast', { name: trimmedName }));
   };
 
   return (
@@ -124,7 +200,12 @@ export default function GourmetPanel({
             <h2 className="panel-title">{t(lang, 'gourmet.title')}</h2>
             <p className="panel-subtitle">{t(lang, 'gourmet.subtitle')}</p>
           </div>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => setCustomModalOpen(true)}>
+          <button
+            type="button"
+            id="gourmet-add-custom-btn"
+            className="btn btn-sm btn-primary"
+            onClick={() => openCustomModal(query.trim())}
+          >
             <Plus size={13} />
             <span>{t(lang, 'gourmet.addCustom')}</span>
           </button>
@@ -134,7 +215,7 @@ export default function GourmetPanel({
           <div style={{ position: 'relative' }}>
             <Search
               size={14}
-              style={{ position: 'absolute', left: 9, top: 9, color: '#64748b' }}
+              style={{ position: 'absolute', left: 9, top: 9, color: '#64748b', pointerEvents: 'none' }}
             />
             <input
               id="gourmet-search-input"
@@ -315,87 +396,280 @@ export default function GourmetPanel({
         );
       })}
 
-      {customModalOpen && (
-        <div className="modal-backdrop" onClick={() => setCustomModalOpen(false)}>
-          <div className="modal-card narrow" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <strong>{t(lang, 'gourmet.customTitle')}</strong>
-              <button type="button" className="btn btn-icon" onClick={() => setCustomModalOpen(false)}>
-                <X size={16} />
+      {filtered.length === 0 && (
+        <div
+          className="panel-card"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: 10,
+            padding: '22px 16px',
+          }}
+        >
+          <Utensils size={24} color="#64748b" />
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+            {t(lang, 'gourmet.emptyTitle')}
+          </div>
+          <div className="pill-row" style={{ justifyContent: 'center' }}>
+            {query.trim() && (
+              <button
+                type="button"
+                id="gourmet-quick-add-btn"
+                className="btn btn-sm btn-primary"
+                onClick={() => openCustomModal(query.trim())}
+              >
+                <Plus size={13} />
+                <span>{t(lang, 'gourmet.quickAddTyped', { name: query.trim() })}</span>
               </button>
-            </div>
-            <form onSubmit={handleSaveCustom}>
-              <div className="modal-body">
-                <div>
-                  <label className="form-label">{t(lang, 'gourmet.customName')}</label>
-                  <input className="input" required value={cName} onChange={(e) => setCName(e.target.value)} />
-                </div>
-                <div className="grid-2">
-                  <div>
-                    <label className="form-label">{t(lang, 'gourmet.customCity')}</label>
-                    <select className="select" value={cCity} onChange={(e) => setCCity(e.target.value)}>
-                      {JAPAN_CITIES.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {pickLocalized(c.names, lang)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="form-label">{t(lang, 'gourmet.customCuisine')}</label>
-                    <select className="select" value={cCuisine} onChange={(e) => setCCuisine(e.target.value)}>
-                      {GOURMET_CUISINES.map((cu) => (
-                        <option key={cu} value={cu}>
-                          {t(lang, `gourmet.cuisines.${cu}`)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="grid-3">
-                  <div>
-                    <label className="form-label">{t(lang, 'gourmet.customArea')}</label>
-                    <input className="input" value={cArea} onChange={(e) => setCArea(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="form-label">{t(lang, 'gourmet.customPriceJpy')}</label>
-                    <input type="number" className="input num" value={cPrice} onChange={(e) => setCPrice(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="form-label">{t(lang, 'gourmet.customScore')}</label>
-                    <input type="number" step="0.01" min="1" max="5" className="input num" value={cScore} onChange={(e) => setCScore(e.target.value)} />
-                  </div>
-                </div>
-                <div>
-                  <label className="form-label">{t(lang, 'gourmet.customDish')}</label>
-                  <input className="input" value={cDish} onChange={(e) => setCDish(e.target.value)} />
-                </div>
-                <div>
-                  <label className="form-label">{t(lang, 'gourmet.customGmapsUrl')}</label>
-                  <input
-                    className="input"
-                    value={cGmapsUrl}
-                    onChange={(e) => handleGmapsPaste(e.target.value)}
-                    placeholder="https://www.google.com/maps/place/.../@35.6812,139.7671,17z"
-                  />
-                </div>
-                <div>
-                  <label className="form-label">{t(lang, 'gourmet.customTabelogUrl')}</label>
-                  <input className="input" value={cTabelogUrl} onChange={(e) => setCTabelogUrl(e.target.value)} />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn" onClick={() => setCustomModalOpen(false)}>
-                  {t(lang, 'common.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  {t(lang, 'common.save')}
-                </button>
-              </div>
-            </form>
+            )}
+            <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
+              {t(lang, 'common.reset')}
+            </button>
           </div>
         </div>
       )}
+
+      {customModalOpen &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setCustomModalOpen(false)}>
+            <div className="modal-card narrow" id="gourmet-custom-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <strong>{t(lang, 'gourmet.customTitle')}</strong>
+                <button type="button" className="btn btn-icon" onClick={() => setCustomModalOpen(false)}>
+                  <X size={16} />
+                </button>
+              </div>
+              <form onSubmit={handleSaveCustom}>
+                <div className="modal-body">
+                  {/* Place keyword lookup via Nominatim */}
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 9 }}>
+                    <label className="form-label">{t(lang, 'gourmet.customSearchPlace')}</label>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        id="gourmet-place-search-input"
+                        className="input"
+                        value={placeSearch}
+                        onChange={(e) => setPlaceSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSearchPlace();
+                          }
+                        }}
+                        placeholder="一蘭 新宿 / 敘敘苑 / Tsukiji"
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={handleSearchPlace}
+                        disabled={searchingPlace}
+                      >
+                        <Search size={13} />
+                        <span>{searchingPlace ? t(lang, 'common.loading') : t(lang, 'itinerary.editor.searchBtn')}</span>
+                      </button>
+                    </div>
+                    {placeResults.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 7 }}>
+                        {placeResults.map((res) => (
+                          <button
+                            key={res.id}
+                            type="button"
+                            className="dropdown-item"
+                            style={{ background: '#ffffff', border: '1px solid #e2e8f0' }}
+                            onClick={() => {
+                              if (!cName.trim()) setCName(res.name);
+                              if (!cArea.trim()) setCArea(res.name);
+                              setCLat(Number(res.lat.toFixed(6)));
+                              setCLng(Number(res.lng.toFixed(6)));
+                              setHasCustomCoords(true);
+                              setPlaceResults([]);
+                            }}
+                          >
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {res.fullAddress}
+                            </span>
+                            <span className="tag tag-blue num" style={{ flexShrink: 0 }}>
+                              {res.lat.toFixed(3)}, {res.lng.toFixed(3)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="form-label">{t(lang, 'gourmet.customName')}</label>
+                    <input
+                      id="gourmet-custom-name"
+                      className="input"
+                      required
+                      value={cName}
+                      onChange={(e) => setCName(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid-2">
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customCity')}</label>
+                      <select
+                        id="gourmet-custom-city"
+                        className="select"
+                        value={cCity}
+                        onChange={(e) => handleCityChange(e.target.value)}
+                      >
+                        {JAPAN_CITIES.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {pickLocalized(c.names, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customCuisine')}</label>
+                      <select
+                        id="gourmet-custom-cuisine"
+                        className="select"
+                        value={cCuisine}
+                        onChange={(e) => setCCuisine(e.target.value)}
+                      >
+                        {GOURMET_CUISINES.map((cu) => (
+                          <option key={cu} value={cu}>
+                            {t(lang, `gourmet.cuisines.${cu}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid-3">
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customArea')}</label>
+                      <input
+                        id="gourmet-custom-area"
+                        className="input"
+                        value={cArea}
+                        onChange={(e) => setCArea(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customPriceJpy')}</label>
+                      <input
+                        id="gourmet-custom-price"
+                        type="number"
+                        className="input num"
+                        value={cPrice}
+                        onChange={(e) => setCPrice(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customScore')}</label>
+                      <input
+                        id="gourmet-custom-score"
+                        type="number"
+                        step="0.01"
+                        min="1"
+                        max="5"
+                        className="input num"
+                        value={cScore}
+                        onChange={(e) => setCScore(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'gourmet.customDish')}</label>
+                    <input
+                      id="gourmet-custom-dish"
+                      className="input"
+                      value={cDish}
+                      onChange={(e) => setCDish(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid-2">
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customHours')}</label>
+                      <input
+                        id="gourmet-custom-hours"
+                        className="input"
+                        value={cHours}
+                        onChange={(e) => setCHours(e.target.value)}
+                        placeholder="11:30–22:00"
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 7 }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                        <input
+                          id="gourmet-custom-reservation"
+                          type="checkbox"
+                          checked={cReservation}
+                          onChange={(e) => setCReservation(e.target.checked)}
+                        />
+                        <span>{t(lang, 'gourmet.customReservation')}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'gourmet.customGmapsUrl')}</label>
+                    <input
+                      id="gourmet-custom-gmaps"
+                      className="input"
+                      value={cGmapsUrl}
+                      onChange={(e) => handleGmapsPaste(e.target.value)}
+                      placeholder="https://www.google.com/maps/place/.../@35.6812,139.7671,17z"
+                    />
+                  </div>
+                  <div className="grid-2">
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customLat')}</label>
+                      <input
+                        id="gourmet-custom-lat"
+                        type="number"
+                        step="0.000001"
+                        className="input num"
+                        value={cLat}
+                        onChange={(e) => {
+                          setCLat(e.target.value);
+                          setHasCustomCoords(true);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t(lang, 'gourmet.customLng')}</label>
+                      <input
+                        id="gourmet-custom-lng"
+                        type="number"
+                        step="0.000001"
+                        className="input num"
+                        value={cLng}
+                        onChange={(e) => {
+                          setCLng(e.target.value);
+                          setHasCustomCoords(true);
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'gourmet.customTabelogUrl')}</label>
+                    <input
+                      id="gourmet-custom-tabelog"
+                      className="input"
+                      value={cTabelogUrl}
+                      onChange={(e) => setCTabelogUrl(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button type="button" className="btn" onClick={() => setCustomModalOpen(false)}>
+                    {t(lang, 'common.cancel')}
+                  </button>
+                  <button type="submit" id="gourmet-custom-save-btn" className="btn btn-primary">
+                    {t(lang, 'common.save')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

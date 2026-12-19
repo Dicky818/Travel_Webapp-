@@ -1,7 +1,50 @@
-export const APP_VERSION = 'v1.4.0';
-export const APP_RELEASE_DATE = '2026-12-18';
+export const APP_VERSION = 'v1.4.1';
+export const APP_RELEASE_DATE = '2026-12-19';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.4.1',
+    date: '2026-12-19',
+    title: {
+      'zh-HK': '修復美食中心手動輸入彈窗遮擋與 5 類 OSM 周邊設施顯示問題',
+      en: 'Fix Gourmet Manual Input Modal & All 5 OSM Nearby POI Layers',
+      ja: 'グルメ手動追加モーダル修正＆周辺OSM 5レイヤー表示強化',
+      'zh-CN': '修复美食中心手动输入弹窗遮挡与 5 类 OSM 周边设施显示问题',
+      ko: '맛집 직접 입력 모달 수정 및 5종 OSM 주변시설 표시 개선',
+    },
+    items: [
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '「日本美食推介中心」新增私房餐廳彈窗改以 `createPortal` 掛載至 `document.body` 並修復 `.modal-card > form` 捲動與手機版輸入框 `16px` 防縮放，不再被頂列／底列遮擋；同時新增地點搜尋、手動經緯度、營業時間、預約標記與搜尋空狀態「一鍵手動新增」按鈕',
+          en: 'Mounted the Gourmet custom restaurant modal via `createPortal` to `document.body`, fixed `.modal-card > form` flex scrolling & mobile 16px input font-size so TopBar/BottomNav never clip it; added place keyword lookup, manual Lat/Lng fields, opening hours, reservation flag, and empty-state quick-add CTA',
+          ja: 'グルメ手動追加モーダルを `createPortal` 化しフォームのスクロールとスマホ入力時の自動ズームを修正。店舗検索・緯度経度手入力・営業時間・予約要否・検索結果0件時のワンクリック追加ボタンを搭載',
+          'zh-CN': '「日本美食推介中心」新增私房餐厅弹窗改以 `createPortal` 挂载至 `document.body` 并修复 `.modal-card > form` 滚动与手机端输入框 `16px` 防缩放；同时新增地点搜索、手动经纬度、营业时间、预约标记与搜索空状态“一键手动新增”按钮',
+          ko: '맛집 직접 추가 모달을 `createPortal`로 `document.body`에 렌더링하고 폼 스크롤 및 모바일 16px 입력을 수정했으며, 장소 검색·위경도 직접 입력·영업시간·예약 여부·검색 결과 없음 시 즉시 추가 버튼을 제공',
+        },
+      },
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '全面重構 5 類 OSM 周邊設施查詢管線：改用相容舊版 iOS Safari 的逾時控制、優先切換高速 CORS 鏡像 `overpass.kumi.systems`、加入節流佇列防 429、支援 `nwr + out center` 建築型 POI；「附近鐵道車站 (OSM)」改採本機 9,248 座真實車站圖資秒開零失敗',
+          en: 'Overhauled the 5 OSM POI layers with Safari-safe `AbortController` timeouts, healthy CORS mirror rotation (`overpass.kumi.systems` first), request pacing to avoid HTTP 429, bbox clamping, and `nwr + out center` queries; Nearby Stations now uses the bundled 9,248 real OSM Japan stations local-first for instant 100% reliability',
+          ja: '周辺OSM 5レイヤーを刷新：Safari互換タイムアウト・高速CORSミラー優先（`overpass.kumi.systems`）・429回避キュー・`nwr + out center` に対応し、周辺駅は内蔵9,248駅の実データから即時表示',
+          'zh-CN': '全面重构 5 类 OSM 周边设施查询管线：改用兼容旧版 iOS Safari 的超时控制、优先切换高速 CORS 镜像 `overpass.kumi.systems`、加入节流队列防 429、支持 `nwr + out center` 建筑型 POI；「附近铁道车站」改采本地 9,248 座真实车站秒开零失败',
+          ko: '5종 OSM 주변시설 파이프라인을 개편하여 Safari 호환 타임아웃, 빠른 CORS 미러(`overpass.kumi.systems`), 429 방지 큐, `nwr + out center` 쿼리를 적용하고, 주변 기차역은 내장 9,248개 실제 역 데이터로 즉시 표시',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '地圖「圖層與設施」門檻調整為 `Zoom ≥ 12`（車站 `Zoom ≥ 11`），於彈窗內直接提供「放大載入 (Z14)」按鈕、即時數量標籤及失敗「重試」按鈕，並於手機切回地圖分頁時自動重新載入已勾選的 OSM 圖層',
+          en: 'Lowered OSM load threshold to `Zoom ≥ 12` (`Zoom ≥ 11` for local stations), added an inline "Zoom In (Z14)" button, live per-layer count pills, clickable retry buttons, and auto-refresh when switching back to the mobile Map tab',
+          ja: 'OSM表示閾値を `Zoom ≥ 12`（駅は `Zoom ≥ 11`）へ緩和し、ワンクリック「拡大して表示 (Z14)」・件数バッジ・再試行ボタン・モバイル地図タブ復帰時の自動読込を追加',
+          'zh-CN': '地图「图层与设施」门槛调整为 `Zoom ≥ 12`（车站 `Zoom ≥ 11`），于弹窗内直接提供“放大加载 (Z14)”按钮、实时数量标签及失败“重试”按钮，并于手机切回地图分页时自动重新加载已勾选的 OSM 图层',
+          ko: 'OSM 표시 기준을 `Zoom ≥ 12`(기차역 `Zoom ≥ 11`)로 완화하고 팝오버 내 원클릭 확대(Z14)·실시간 개수 배지·재시도 버튼 및 모바일 지도 탭 복귀 시 자동 갱신 추가',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.4.0',
     date: '2026-12-18',
