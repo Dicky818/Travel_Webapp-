@@ -19,6 +19,12 @@ export default defineConfig({
           '**/jp-poi-*.js',
           '**/jp-all-railways-*.js',
           '**/jp-all-stations-*.js',
+          '**/react-pdf*.js',
+          '**/pdfExporter-*.js',
+          '**/exif-reader-*.js',
+          '**/yjs-*.js',
+          '**/yjsSync-*.js',
+          '**/receiptOcr-*.js',
         ],
         runtimeCaching: [
           {
@@ -29,6 +35,18 @@ export default defineConfig({
               expiration: {
                 maxEntries: 12,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/assets\/(react-pdf|pdfExporter|exif-reader|yjs|yjsSync|receiptOcr).*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'jp-lazy-addons-v1',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: { statuses: [0, 200] },
             },

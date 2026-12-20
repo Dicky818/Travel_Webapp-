@@ -17,6 +17,6 @@ Whenever cutting a new release (`vX.Y.Z`), complete **all** of the following in 
    - If the audit finds structural skill changes (adding, deleting, or merging skills), confirm with the user first when they request "有問題先問我才行動".
 
 ## 2. Trip Revision Snapshots (`src/utils/snapshots.js`)
-- `createTripSnapshot(trip, label, auto)` deep-clones `title`, `region`, `startDate`, `budgetHkd`, `members`, `days`, `wishlist`, `importedTracks`, `expenses`, and `packing` (never nest `snapshots` inside a snapshot payload).
+- `createTripSnapshot(trip, label, auto)` deep-clones `title`, `region`, `startDate`, `budgetHkd`, `members`, `days`, `wishlist`, `importedTracks`, `photoFootprints`, `expenses`, and `packing` (never nest `snapshots` inside a snapshot payload).
 - Restoring a snapshot (`handleRestoreSnapshot` in `src/App.jsx`) **must** first create an automatic backup snapshot (`auto: true`) of the current state before reverting so users can never lose uncommitted edits.
 - `diffSnapshots(oldPayload, currentTrip, ratesFromHkd)` calculates added/removed stop names, day count delta, and HKD spending delta.

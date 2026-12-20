@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArcElement,
   BarElement,
@@ -9,8 +10,9 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
-import { Copy, Download, Plus, Trash2, Users, Wallet } from 'lucide-react';
+import { Copy, Download, Plus, Receipt, ScanLine, Trash2, Users, Wallet, X } from 'lucide-react';
 import { CURRENCY_CODES, formatMoney } from '../utils/currency';
+import { deleteMediaBlob, getMediaBlob, saveMediaBlob } from '../utils/db';
 import {
   EXPENSE_CATEGORIES,
   PAYMENT_METHODS,
@@ -38,6 +40,11 @@ export default function ExpensesPanel({
   const [subTab, setSubTab] = useState('list');
   const [filterCat, setFilterCat] = useState('all');
   const [showAddForm, setShowAddForm] = useState(false);
+  const ocrFileRef = useRef(null);
+  const [ocrProgress, setOcrProgress] = useState(null); // { status, progress } | null
+  const [pendingReceiptThumb, setPendingReceiptThumb] = useState(null);
+  const [saveReceiptThumb, setSaveReceiptThumb] = useState(true);
+  const [receiptPreview, setReceiptPreview] = useState(null); // { desc, dataUrl } | null
 
   const members = trip?.members?.length ? trip.members : ['Me'];
   const days = trip?.days || [];
@@ -51,6 +58,9 @@ export default function ExpensesPanel({
   const [day, setDay] = useState(1);
   const [payer, setPayer] = useState(members[0]);
   const [splitAmong, setSplitAmong] = useState(members);
+  const [splitMode, setSplitMode] = useState('equal'); // 'equal' | 'shares' | 'exact'
+  const [splitShares, setSplitShares] = useState({});
+  const [splitExact, setSplitExact] = useState({});
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [taxFree, setTaxFree] = useState(false);
   const [customRate, setCustomRate] = useState('');
@@ -102,28 +112,116 @@ export default function ExpensesPanel({
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleScanReceipt = async (file) => {
+    if (!file) return;
+    setOcrProgress({ status: 'loading', progress: 0.05 });
+    setShowAddForm(true);
+    setSubTab('list');
+    try {
+      const { scanReceiptImage } = await import('../services/receiptOcr');
+      const result = await scanReceiptImage(file, {
+        tripStartDate: trip?.startDate || '',
+        daysCount: days.length || 1,
+        defaultCurrency: defaultLocalCurrency,
+        onProgress: (p) => setOcrProgress(p),
+      });
+      const parsed = result?.parsed || {};
+      if (parsed.merchant) setDesc(parsed.merchant);
+      if (parsed.amount > 0) setAmount(String(parsed.amount));
+      if (parsed.currency) setCurrency(parsed.currency);
+      if (parsed.category) setCategory(parsed.category);
+      if (parsed.day) setDay(parsed.day);
+      if (parsed.taxFree) setTaxFree(true);
+      if (result.thumbDataUrl) setPendingReceiptThumb(result.thumbDataUrl);
+      onNotify?.(
+        result.fromCache
+          ? t(lang, 'expenses.ocrCachedToast')
+          : t(lang, 'expenses.ocrDoneToast', {
+              amount: parsed.amount ? `${parsed.currency || defaultLocalCurrency} ${parsed.amount}` : '-',
+            }),
+      );
+    } catch {
+      onNotify?.(t(lang, 'expenses.ocrFailedToast'));
+    } finally {
+      setOcrProgress(null);
+    }
+  };
+
+  const handleOpenReceipt = async (ex) => {
+    if (!ex?.receiptMediaId) return;
+    const rec = await getMediaBlob(ex.receiptMediaId);
+    if (rec?.dataUrl) {
+      setReceiptPreview({ desc: ex.desc, dataUrl: rec.dataUrl });
+    } else {
+      onNotify?.(t(lang, 'expenses.ocrThumbMissing'));
+    }
+  };
+
+  const handleDeleteWithMedia = async (ex) => {
+    if (ex?.receiptMediaId) {
+      await deleteMediaBlob(ex.receiptMediaId);
+    }
+    onDeleteExpense(ex.id);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const num = Number(amount);
     if (!desc.trim() || !Number.isFinite(num) || num <= 0) return;
+
+    const exId = `ex_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    let receiptMediaId = null;
+    if (pendingReceiptThumb && saveReceiptThumb) {
+      receiptMediaId = `receipt_${exId}`;
+      await saveMediaBlob({
+        id: receiptMediaId,
+        tripId: trip?.id || '',
+        kind: 'receipt',
+        dataUrl: pendingReceiptThumb,
+        mimeType: 'image/jpeg',
+        name: desc.trim(),
+      });
+    }
+
+    const activeSplitMembers = splitAmong.length ? splitAmong : members;
+    const cleanShares = {};
+    const cleanExact = {};
+    if (splitMode === 'shares') {
+      for (const m of activeSplitMembers) {
+        cleanShares[m] = Math.max(0, Number(splitShares[m] ?? 1) || 0);
+      }
+    } else if (splitMode === 'exact') {
+      for (const m of activeSplitMembers) {
+        cleanExact[m] = Math.max(0, Number(splitExact[m] ?? 0) || 0);
+      }
+    }
+
     onAddExpense({
-      id: `ex_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id: exId,
       desc: desc.trim(),
       amount: num,
       currency,
       category,
       day: Number(day) || 1,
       payer,
-      splitAmong: splitAmong.length ? splitAmong : members,
+      splitAmong: activeSplitMembers,
+      splitMode,
+      ...(splitMode === 'shares' ? { splitShares: cleanShares } : {}),
+      ...(splitMode === 'exact' ? { splitExact: cleanExact } : {}),
       paymentMethod,
       taxFree,
       customRate: Number(customRate) > 0 ? Number(customRate) : null,
+      ...(receiptMediaId ? { receiptMediaId } : {}),
       createdAt: new Date().toISOString(),
     });
     setDesc('');
     setAmount('');
     setCustomRate('');
     setTaxFree(false);
+    setSplitMode('equal');
+    setSplitShares({});
+    setSplitExact({});
+    setPendingReceiptThumb(null);
     setShowAddForm(false);
   };
 
@@ -201,7 +299,29 @@ export default function ExpensesPanel({
               1 HKD ≈ {(ratesFromHkd?.JPY || 19.65).toFixed(2)} JPY
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              id="scan-receipt-btn"
+              className="btn btn-sm"
+              style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+              disabled={Boolean(ocrProgress)}
+              onClick={() => ocrFileRef.current?.click()}
+            >
+              <ScanLine size={13} />
+              <span>{ocrProgress ? t(lang, 'expenses.ocrScanning') : t(lang, 'expenses.ocrBtn')}</span>
+            </button>
+            <input
+              ref={ocrFileRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleScanReceipt(file);
+                e.target.value = '';
+              }}
+            />
             <button type="button" className="btn btn-sm" onClick={handleExportCsv}>
               <Download size={13} />
               <span>{t(lang, 'expenses.exportCsv')}</span>
@@ -290,6 +410,48 @@ export default function ExpensesPanel({
       {/* Add Expense Form */}
       {showAddForm && (
         <form onSubmit={handleSubmit} className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {ocrProgress && (
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#1e3a8a', fontWeight: 700, marginBottom: 4 }}>
+                <span>{t(lang, 'expenses.ocrProgressLabel', { status: ocrProgress.status })}</span>
+                <span className="num">{Math.round((ocrProgress.progress || 0) * 100)}%</span>
+              </div>
+              <div className="progress-track" style={{ height: 6 }}>
+                <div
+                  className="progress-fill good"
+                  style={{ width: `${Math.max(5, Math.round((ocrProgress.progress || 0) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {pendingReceiptThumb && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8 }}>
+              <img
+                src={pendingReceiptThumb}
+                alt="Receipt preview"
+                style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid #cbd5e1', flexShrink: 0 }}
+              />
+              <div style={{ flex: 1, fontSize: 11.5 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={saveReceiptThumb}
+                    onChange={(e) => setSaveReceiptThumb(e.target.checked)}
+                  />
+                  <span>{t(lang, 'expenses.ocrSaveThumb')}</span>
+                </label>
+              </div>
+              <button
+                type="button"
+                className="btn btn-xs"
+                onClick={() => setPendingReceiptThumb(null)}
+              >
+                <X size={12} />
+              </button>
+            </div>
+          )}
+
           <div>
             <label className="form-label">{t(lang, 'expenses.desc')}</label>
             <input
@@ -372,7 +534,20 @@ export default function ExpensesPanel({
           </div>
 
           <div>
-            <label className="form-label">{t(lang, 'expenses.splitAmong')}</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>{t(lang, 'expenses.splitAmong')}</label>
+              <select
+                id="expense-split-mode-select"
+                className="select"
+                style={{ width: 'auto', minHeight: 30, padding: '2px 8px', fontSize: 12 }}
+                value={splitMode}
+                onChange={(e) => setSplitMode(e.target.value)}
+              >
+                <option value="equal">{t(lang, 'expenses.splitModeEqual')}</option>
+                <option value="shares">{t(lang, 'expenses.splitModeShares')}</option>
+                <option value="exact">{t(lang, 'expenses.splitModeExact')}</option>
+              </select>
+            </div>
             <div className="pill-row">
               {members.map((m) => (
                 <button
@@ -385,6 +560,68 @@ export default function ExpensesPanel({
                 </button>
               ))}
             </div>
+
+            {splitMode === 'shares' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 6, marginTop: 8 }}>
+                {splitAmong.map((m) => (
+                  <div key={m} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}>
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      className="input num"
+                      style={{ width: 64, fontSize: 16, padding: '4px 6px' }}
+                      value={splitShares[m] ?? 1}
+                      onChange={(e) => setSplitShares((prev) => ({ ...prev, [m]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {splitMode === 'exact' && (() => {
+              const targetAmt = Number(amount) || 0;
+              const sumExact = splitAmong.reduce((acc, m) => acc + (Number(splitExact[m]) || 0), 0);
+              const diff = Number((targetAmt - sumExact).toFixed(2));
+              return (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 6 }}>
+                    {splitAmong.map((m) => (
+                      <div key={m} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}>
+                        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          className="input num"
+                          style={{ width: 82, fontSize: 16, padding: '4px 6px' }}
+                          value={splitExact[m] ?? ''}
+                          placeholder="0"
+                          onChange={(e) => setSplitExact((prev) => ({ ...prev, [m]: e.target.value }))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    className="num"
+                    style={{
+                      fontSize: 11,
+                      marginTop: 5,
+                      color: Math.abs(diff) < 0.01 ? '#0d9468' : '#b45309',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {t(lang, 'expenses.splitExactStatus', {
+                      sum: sumExact.toFixed(2),
+                      total: targetAmt.toFixed(2),
+                      currency,
+                      diff: diff.toFixed(2),
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="grid-2" style={{ alignItems: 'center' }}>
@@ -474,8 +711,21 @@ export default function ExpensesPanel({
                       <span className="tag tag-green">{ex.payer}</span>
                       <span style={{ color: '#64748b' }}>
                         ÷ {(ex.splitAmong || members).join(', ')}
+                        {ex.splitMode && ex.splitMode !== 'equal' ? ` (${ex.splitMode})` : ''}
                       </span>
                       {ex.taxFree && <span className="tag tag-amber">Tax-Free</span>}
+                      {ex.receiptMediaId && (
+                        <button
+                          type="button"
+                          className="btn btn-xs"
+                          style={{ padding: '1px 6px', fontSize: 10 }}
+                          title={t(lang, 'expenses.ocrViewThumb')}
+                          onClick={() => handleOpenReceipt(ex)}
+                        >
+                          <Receipt size={10} />
+                          <span>{t(lang, 'expenses.ocrReceiptTag')}</span>
+                        </button>
+                      )}
                       {onToggleSettled && (
                         <button
                           type="button"
@@ -502,7 +752,7 @@ export default function ExpensesPanel({
                     <button
                       type="button"
                       className="btn btn-xs btn-danger"
-                      onClick={() => onDeleteExpense(ex.id)}
+                      onClick={() => handleDeleteWithMedia(ex)}
                     >
                       <Trash2 size={11} />
                     </button>
@@ -623,6 +873,31 @@ export default function ExpensesPanel({
           </div>
         </div>
       )}
+      {receiptPreview &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setReceiptPreview(null)}>
+            <div className="modal-card" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <strong style={{ fontSize: 13.5 }}>{receiptPreview.desc}</strong>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  onClick={() => setReceiptPreview(null)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="modal-body" style={{ textAlign: 'center' }}>
+                <img
+                  src={receiptPreview.dataUrl}
+                  alt={receiptPreview.desc}
+                  style={{ maxWidth: '100%', maxHeight: '70dvh', borderRadius: 8, border: '1px solid #e2e8f0' }}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

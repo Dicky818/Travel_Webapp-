@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v1.7.0';
+export const APP_VERSION = 'v1.8.0';
 export const APP_RELEASE_DATE = '2026-12-20';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.8.0',
+    date: '2026-12-20',
+    title: {
+      'zh-HK': '收據 OCR 記帳、比例分帳、相片 GPS 足跡、排版 PDF 手冊與零伺服器協作',
+      en: 'Receipt OCR, Flexible Splits, Photo GPS Footprints, PDF Booklet & Zero-Server Collab',
+      ja: 'レシート OCR・柔軟な割り勘・写真 GPS 足跡・PDF しおり・サーバーレス協調同期',
+      'zh-CN': '小票 OCR 记账、比例分账、照片 GPS 足迹、排版 PDF 手册与零服务器协作',
+      ko: '영수증 OCR, 유연한 정산, 사진 GPS 발자취, PDF 여행 책자 및 무서버 협업',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增純前端收據 OCR 自動記帳（動態載入 `tesseract.js` `jpn+eng`）：支援圖片灰階二值前處理、日文收據總額／店名／日期／免稅自動抽取、Dexie OCR 快取與收據縮圖離線預覽，並新增「均分／比例份數／自訂金額」三種分帳模式',
+          en: 'Added lazy-loaded client-side receipt OCR (`tesseract.js`, `jpn+eng`) with image preprocessing, Japanese/English total/merchant/date/tax-free extraction, Dexie OCR cache & thumbnail lightbox, plus Equal / By-Shares / Exact-Amount expense splitting',
+          ja: '`tesseract.js`（`jpn+eng`）を遅延読み込みするレシート OCR 記帳を追加。前処理・合計金額／店名／日付／免税の自動抽出・Dexie キャッシュ・画像プレビューに対応し、「均等／比率／金額指定」の割り勘モードを実装',
+          'zh-CN': '新增纯前端小票 OCR 自动记账（动态加载 `tesseract.js` `jpn+eng`）：支持图片灰度增强预处理、日文小票总额／店名／日期／免税自动抽取、Dexie OCR 缓存与小票缩略图离线预览，并新增“均分／比例份数／自定金额”三种分账模式',
+          ko: '`tesseract.js`(`jpn+eng`) 지연 로딩 영수증 OCR 자동 기장을 추가: 이미지 전처리, 합계/가맹점/날짜/면세 자동 추출, Dexie 캐시 및 썸네일 미리보기와 함께 균등/비율(몫)/직접 금액 분할 모드를 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增旅遊相片 GPS 足跡（動態載入 `exifreader`）：純本機讀取多張相片 EXIF 座標與拍攝時間（絕不上傳），依日期自動歸類對應旅程 Day，於地圖獨立 `photoFootprintPane`（468）繪製 SVG 相機圖釘，點擊可檢視縮圖與一鍵加入行程',
+          en: 'Added local-only Photo GPS Footprints (lazy `exifreader`): extracts EXIF GPS & timestamps in-browser without uploading, auto-maps to trip Days, renders SVG camera pins on dedicated `photoFootprintPane` (468), and supports thumbnail preview & one-tap add-to-day',
+          ja: '写真 GPS 足跡（`exifreader` 遅延読み込み）を追加。アップロード不要で複数写真の EXIF 座標・撮影日時をローカル解析し、旅程日へ自動分類して専用レイヤー `photoFootprintPane`（468）に SVG カメラピンで表示',
+          'zh-CN': '新增旅游照片 GPS 足跡（动态加载 `exifreader`）：纯本机读取多张照片 EXIF 坐标与拍摄时间（绝不上传），依日期自动归类对应旅程 Day，于地图独立 `photoFootprintPane`（468）绘制 SVG 相机图钉，点击可查看缩略图与一键加入行程',
+          ko: '로컬 사진 GPS 발자취(`exifreader` 지연 로딩) 추가: 업로드 없이 EXIF 좌표와 촬영 시간을 분석해 일정 날짜에 자동 매핑하고, 전용 `photoFootprintPane`(468)에 SVG 카메라 핀으로 표시하며 썸네일 보기와 일정 추가를 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增排版 A4 PDF 旅遊手冊匯出（動態載入 `@react-pdf/renderer`）：涵蓋封面總覽、航班住宿訂位碼、每日時間軸卡片與分帳打包總表；中文字型按需從 CDN 載入（不打包進主包），離線時友善提示改用「列印 / 快速 PDF」',
+          en: 'Added lazy-loaded `@react-pdf/renderer` A4 PDF travel booklet export with cover KPIs, flights & hotels, day-by-day timeline, settlement & packing summary; CJK font loads on demand from CDN with graceful offline fallback to Print',
+          ja: '`@react-pdf/renderer` を遅延読み込みする A4 レイアウト PDF しおり出力を追加。表紙・フライト／宿泊予約・日別タイムライン・精算／パッキング概要を収録（日本語フォントは必要時 CDN 取得、オフライン時は印刷に誘導）',
+          'zh-CN': '新增排版 A4 PDF 旅游手册导出（动态加载 `@react-pdf/renderer`）：涵盖封面总览、航班住宿预订码、每日时间轴卡片与分账打包总表；中文字体按需从 CDN 加载（不打包进主包），离线时友好提示改用“打印 / 快速 PDF”',
+          ko: '`@react-pdf/renderer` 지연 로딩 A4 PDF 여행 책자 내보내기 추가: 표지 요약, 항공/숙소 예약코드, 일별 타임라인, 정산 및 짐싸기 요약을 포함(폰트는 필요 시 CDN 로딩, 오프라인 시 인쇄 안내)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增零伺服器協作 L1＋L2：L1 透過原生 `CompressionStream` 將旅程壓縮至 URL `#share=` 連結與 lazy `qrcode` SVG（零伺服器、一鍵匯入新副本）；L2 升級私人倉庫同步支援 lazy `yjs` CRDT 雙向合併（含 HTTP 409 自動重試，旅伴各自編輯不互覆蓋）',
+          en: 'Added zero-server collaboration L1 + L2: L1 compresses trips into `#share=` URLs + lazy `qrcode` SVG (one-tap copy import, no server); L2 upgrades Private GitHub Sync with lazy `yjs` CRDT bidirectional merge and automatic HTTP 409 conflict retries',
+          ja: 'サーバーレス協調 L1＋L2 を追加：L1 は `CompressionStream` で旅程を URL `#share=` 圧縮＋遅延 `qrcode` SVG 表示（サーバー不要でコピー取込）；L2 は GitHub プライベート同期に遅延 `yjs` CRDT 双方向マージ（HTTP 409 自動リトライ）を追加',
+          'zh-CN': '新增零服务器协作 L1＋L2：L1 通过原生 `CompressionStream` 将旅程压缩至 URL `#share=` 链接与 lazy `qrcode` SVG（零服务器、一键导入新副本）；L2 升级私人仓库同步支持 lazy `yjs` CRDT 双向合并（含 HTTP 409 自动重试，旅伴各自编辑不互覆盖）',
+          ko: '무서버 협업 L1+L2 추가: L1은 `CompressionStream`으로 일정을 `#share=` URL로 압축하고 지연 `qrcode` SVG를 생성(서버 없이 복사본 가져오기); L2는 비공개 GitHub 동기화에 지연 `yjs` CRDT 양방향 병합(HTTP 409 자동 재시도)을 도입',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.7.0',
     date: '2026-12-20',

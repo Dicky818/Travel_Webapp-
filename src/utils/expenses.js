@@ -69,9 +69,35 @@ export function computeSettlements(expenses = [], members = [], ratesFromHkd = {
         ? exp.splitAmong.filter((m) => ledger[m])
         : roster;
     const targetList = splitList.length ? splitList : roster;
-    const share = hkd / targetList.length;
-    for (const m of targetList) {
-      ledger[m].owedHkd += share;
+    const splitMode = exp.splitMode || 'equal';
+
+    if (splitMode === 'shares' && exp.splitShares && typeof exp.splitShares === 'object') {
+      const weights = targetList.map((m) => Math.max(0, Number(exp.splitShares[m]) || 0));
+      const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+      if (totalWeight > 0) {
+        targetList.forEach((m, idx) => {
+          ledger[m].owedHkd += hkd * (weights[idx] / totalWeight);
+        });
+      } else {
+        const share = hkd / targetList.length;
+        for (const m of targetList) ledger[m].owedHkd += share;
+      }
+    } else if (splitMode === 'exact' && exp.splitExact && typeof exp.splitExact === 'object') {
+      const amounts = targetList.map((m) => Math.max(0, Number(exp.splitExact[m]) || 0));
+      const sumExact = amounts.reduce((acc, v) => acc + v, 0);
+      if (sumExact > 0) {
+        targetList.forEach((m, idx) => {
+          ledger[m].owedHkd += hkd * (amounts[idx] / sumExact);
+        });
+      } else {
+        const share = hkd / targetList.length;
+        for (const m of targetList) ledger[m].owedHkd += share;
+      }
+    } else {
+      const share = hkd / targetList.length;
+      for (const m of targetList) {
+        ledger[m].owedHkd += share;
+      }
     }
   }
 

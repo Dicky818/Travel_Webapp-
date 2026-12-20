@@ -261,6 +261,7 @@ export default function JapanMapCanvas({
   const railStationDotLayerRef = useRef(null);
   const railStationLabelLayerRef = useRef(null);
   const gourmetLayerRef = useRef(null);
+  const photoFootprintLayerRef = useRef(null);
   const osmLayersRef = useRef({});
   const osmControllersRef = useRef({});
   const measureLayerRef = useRef(null);
@@ -368,6 +369,7 @@ export default function JapanMapCanvas({
   const [layersOpen, setLayersOpen] = useState(false);
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(true);
   const [clusterPois, setClusterPois] = useState(true);
   const clusterPoisRef = useRef(true);
   clusterPoisRef.current = clusterPois;
@@ -447,6 +449,7 @@ export default function JapanMapCanvas({
     map.createPane('poiKonbiniPane').style.zIndex = '452';
     map.createPane('poiStationPane').style.zIndex = '456';
     map.createPane('gourmetPane').style.zIndex = '465';
+    map.createPane('photoFootprintPane').style.zIndex = '468';
     map.createPane('railHighlightPane').style.zIndex = '470';
     map.createPane('railStationDotPane').style.zIndex = '474';
     map.createPane('railStationLabelPane').style.zIndex = '476';
@@ -471,6 +474,7 @@ export default function JapanMapCanvas({
       osmControllersRef.current[cat] = null;
     });
     gourmetLayerRef.current = L.layerGroup().addTo(map);
+    photoFootprintLayerRef.current = L.layerGroup().addTo(map);
     importedTracksLayerRef.current = L.layerGroup().addTo(map);
     measureLayerRef.current = L.layerGroup().addTo(map);
 
@@ -1130,6 +1134,52 @@ export default function JapanMapCanvas({
     });
   }, [showGourmet, gourmetList, lang]);
 
+  // Render EXIF Photo GPS Footprints on photoFootprintPane (468)
+  useEffect(() => {
+    const layer = photoFootprintLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    const photos = trip?.photoFootprints || [];
+    if (!showPhotos || photos.length === 0) return;
+
+    photos.forEach((photo) => {
+      if (!isValidLatLng(photo?.lat, photo?.lng)) return;
+      const detailKey = `photo_${photo.id}`;
+      detailRegistryRef.current.set(detailKey, { kind: 'photo', photo });
+
+      const icon = L.divIcon({
+        className: 'jp-svg-pin',
+        html: buildVectorPinHtml({
+          type: 'photo',
+          bg: '#db2777',
+          size: 26,
+        }),
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+
+      const subParts = [
+        photo.dayIndex !== null && photo.dayIndex !== undefined ? `Day ${photo.dayIndex + 1}` : '',
+        photo.takenAt ? photo.takenAt.replace('T', ' ').slice(0, 16) : '',
+      ].filter(Boolean);
+
+      const popupHtml = `
+        <div>
+          <div class="jp-popup-title">${escapeHtml(photo.name || 'Photo')}</div>
+          <div class="jp-popup-sub">${escapeHtml(subParts.join(' · ') || 'EXIF GPS')}</div>
+          <div class="jp-popup-detail-footer">
+            <span style="font-size:10px;color:#64748b;">EXIF Local</span>
+            <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
+          </div>
+        </div>
+      `;
+
+      L.marker([Number(photo.lat), Number(photo.lng)], { icon, pane: 'photoFootprintPane' })
+        .bindPopup(popupHtml)
+        .addTo(layer);
+    });
+  }, [showPhotos, trip?.photoFootprints, lang]);
+
   // Independent per-category OSM POI fetcher & layer renderer (dedicated layer + AbortController per category!)
   const refreshSingleOsmCategory = useCallback(async (category, enabled) => {
     const map = mapRef.current;
@@ -1679,6 +1729,21 @@ export default function JapanMapCanvas({
               onChange={(e) => setShowGourmet(e.target.checked)}
             />
             <span>{t(lang, 'map.overlayGourmet')}</span>
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              id="photo-footprints-toggle"
+              checked={showPhotos}
+              onChange={(e) => setShowPhotos(e.target.checked)}
+            />
+            <span style={{ flex: 1 }}>{t(lang, 'photos.mapLayerToggle')}</span>
+            {(trip?.photoFootprints || []).length > 0 && (
+              <span className="tag num" style={{ fontSize: 10, padding: '0 6px' }}>
+                {(trip?.photoFootprints || []).length}
+              </span>
+            )}
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>

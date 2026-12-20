@@ -25,6 +25,8 @@ const SVG_GLYPHS = {
     '<rect x="5" y="3.5" width="14" height="13.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><line x1="5" y1="11" x2="19" y2="11" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/><path d="M8.5 17l-2.2 3.2M15.5 17l2.2 3.2M7.5 19h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   toilet:
     '<circle cx="8" cy="5.8" r="1.6" fill="currentColor"/><path d="M6 9.5h4l-.5 5h-3L6 9.5ZM8 14.5V19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16" cy="5.8" r="1.6" fill="currentColor"/><path d="M13.8 14l1.2-4.5h2l1.2 4.5h-4.4ZM16 14v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  photo:
+    '<path d="M4 8.5a2 2 0 0 1 2-2h2l1.4-2h5.2l1.4 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/>',
   notice:
     '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="10.5" x2="12" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/>',
 };

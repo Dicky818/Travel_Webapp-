@@ -124,3 +124,113 @@ export async function getAllCachedRoutes() {
     return {};
   }
 }
+
+const MAX_MEDIA_BLOBS = 200;
+const MAX_OCR_CACHE_ENTRIES = 100;
+
+export async function saveMediaBlob({ id, tripId = '', kind = 'receipt', dataUrl, mimeType = 'image/jpeg', name = '' }) {
+  const db = getDb();
+  if (!db || !id || !dataUrl) return false;
+  try {
+    await db.mediaBlobs.put({
+      id,
+      tripId,
+      kind,
+      dataUrl,
+      mimeType,
+      name,
+      createdAt: Date.now(),
+    });
+    const total = await db.mediaBlobs.count();
+    if (total > MAX_MEDIA_BLOBS) {
+      const oldest = await db.mediaBlobs
+        .orderBy('createdAt')
+        .limit(total - MAX_MEDIA_BLOBS)
+        .primaryKeys();
+      if (oldest.length > 0) {
+        await db.mediaBlobs.bulkDelete(oldest);
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getMediaBlob(id) {
+  const db = getDb();
+  if (!db || !id) return null;
+  try {
+    const rec = await db.mediaBlobs.get(id);
+    return rec || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteMediaBlob(id) {
+  const db = getDb();
+  if (!db || !id) return false;
+  try {
+    await db.mediaBlobs.delete(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteTripMediaBlobs(tripId, kind = '') {
+  const db = getDb();
+  if (!db || !tripId) return false;
+  try {
+    let rows = await db.mediaBlobs.where('tripId').equals(tripId).toArray();
+    if (kind) {
+      rows = rows.filter((r) => r.kind === kind);
+    }
+    const keys = rows.map((r) => r.id).filter(Boolean);
+    if (keys.length > 0) {
+      await db.mediaBlobs.bulkDelete(keys);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getCachedOcr(key) {
+  const db = getDb();
+  if (!db || !key) return null;
+  try {
+    const rec = await db.ocrCache.get(key);
+    return rec || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function putCachedOcr(key, parsedResult, rawText = '') {
+  const db = getDb();
+  if (!db || !key || !parsedResult) return false;
+  try {
+    await db.ocrCache.put({
+      key,
+      parsed: parsedResult,
+      rawText,
+      updatedAt: Date.now(),
+    });
+    const total = await db.ocrCache.count();
+    if (total > MAX_OCR_CACHE_ENTRIES) {
+      const oldest = await db.ocrCache
+        .orderBy('updatedAt')
+        .limit(total - MAX_OCR_CACHE_ENTRIES)
+        .primaryKeys();
+      if (oldest.length > 0) {
+        await db.ocrCache.bulkDelete(oldest);
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+

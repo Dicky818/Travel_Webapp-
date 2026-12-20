@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Camera,
   Clock,
   ExternalLink,
   MapPin,
@@ -18,6 +19,7 @@ import {
   findNearestJapanFacilities,
 } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
+import { getMediaBlob } from '../utils/db';
 import { pickLocalized, t } from '../utils/i18n';
 import { getKonbiniBrandTheme } from '../utils/mapPinIcons';
 
@@ -84,12 +86,14 @@ export default function DetailDrawer({
   onAddGourmetToDay,
   onToggleBookmark,
   onToggleVisited,
+  onDeletePhotoFootprint,
   savedGourmetIds,
   visitedGourmetIds,
 }) {
   const [stationData, setStationData] = useState(null);
   const [stationLoading, setStationLoading] = useState(false);
   const [nearbyFacilities, setNearbyFacilities] = useState(null);
+  const [photoThumbUrl, setPhotoThumbUrl] = useState(null);
 
   const isStationOsm = detail?.kind === 'osm' && detail?.poi?.category === 'station';
   const targetLat =
@@ -104,6 +108,25 @@ export default function DetailDrawer({
       : detail?.kind === 'gourmet'
         ? detail.item?.lng
         : null;
+
+  useEffect(() => {
+    if (detail?.kind !== 'photo' || !detail.photo?.mediaId) {
+      setPhotoThumbUrl(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setPhotoThumbUrl(null);
+    getMediaBlob(detail.photo.mediaId)
+      .then((rec) => {
+        if (!cancelled) setPhotoThumbUrl(rec?.dataUrl || null);
+      })
+      .catch(() => {
+        if (!cancelled) setPhotoThumbUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail?.kind, detail?.photo?.mediaId]);
 
   useEffect(() => {
     if (!isStationOsm) {
@@ -631,6 +654,108 @@ export default function DetailDrawer({
                       </button>
                     ))}
                   </div>
+                </div>
+              </>
+            );
+          })()}
+
+          {detail.kind === 'photo' && (() => {
+            const p = detail.photo;
+            return (
+              <>
+                <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Camera size={16} color="#db2777" />
+                    <div>
+                      <strong style={{ fontSize: 13.5 }}>{p.name || 'Photo'}</strong>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>
+                        {t(lang, 'photos.detailSubtitle')}
+                        {p.dayIndex !== null && p.dayIndex !== undefined ? ` · Day ${p.dayIndex + 1}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  {photoThumbUrl && (
+                    <img
+                      src={photoThumbUrl}
+                      alt={p.name || 'Photo footprint'}
+                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}
+                    />
+                  )}
+                  <div className="grid-2">
+                    <div>
+                      <div className="stat-label">{t(lang, 'detail.coordinates')}</div>
+                      <div className="num" style={{ fontSize: 12, marginTop: 2 }}>
+                        {Number(p.lat).toFixed(5)}, {Number(p.lng).toFixed(5)}
+                      </div>
+                    </div>
+                    {p.takenAt && (
+                      <div>
+                        <div className="stat-label">{t(lang, 'photos.takenAt')}</div>
+                        <div className="num" style={{ fontSize: 12, marginTop: 2 }}>
+                          {p.takenAt.replace('T', ' ')}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="panel-card">
+                  <div className="stat-label" style={{ marginBottom: 6 }}>
+                    {t(lang, 'itinerary.addStop')}
+                  </div>
+                  <div className="pill-row">
+                    {(days || []).map((d, idx) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => {
+                          onAddGourmetToDay(
+                            {
+                              name: String(p.name || 'Photo Spot').replace(/\.[^.]+$/, ''),
+                              lat: p.lat,
+                              lng: p.lng,
+                              category: 'sight',
+                              priceJpy: 0,
+                              area: p.takenAt ? p.takenAt.slice(0, 10) : 'EXIF Photo',
+                              mustOrder: '',
+                            },
+                            idx,
+                          );
+                          onClose();
+                        }}
+                      >
+                        <Plus size={12} />
+                        <span>Day {idx + 1}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm"
+                  >
+                    <MapPin size={13} />
+                    <span>{t(lang, 'map.openGoogleMaps')}</span>
+                    <ExternalLink size={11} />
+                  </a>
+                  {onDeletePhotoFootprint && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={() => {
+                        onDeletePhotoFootprint(p);
+                        onClose();
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      <span>{t(lang, 'photos.removeBtn')}</span>
+                    </button>
+                  )}
                 </div>
               </>
             );

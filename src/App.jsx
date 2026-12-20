@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
 import ChangelogModal from './components/ChangelogModal';
 import DetailDrawer from './components/DetailDrawer';
@@ -25,7 +26,7 @@ import { fetchLiveFxFromHkd, readCachedFx } from './services/fxApi';
 import { fetchDayRealRoutes } from './services/routingApi';
 import { fetchJapanWeather } from './services/weatherApi';
 import { getEffectiveRates } from './utils/currency';
-import { getAllCachedRoutes } from './utils/db';
+import { deleteMediaBlob, deleteTripMediaBlobs, getAllCachedRoutes } from './utils/db';
 import { computeExpenseSummary } from './utils/expenses';
 import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
 import { generateSmartPackingList } from './utils/packingEngine';
@@ -67,6 +68,7 @@ export default function App() {
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [geoImportOpen, setGeoImportOpen] = useState(false);
+  const [sharedTripPreview, setSharedTripPreview] = useState(null);
   const [tripModal, setTripModal] = useState({ open: false, mode: 'new' });
   const [stopModal, setStopModal] = useState({
     open: false,
@@ -110,8 +112,25 @@ export default function App() {
         setRealRoutesByLegKey(routesMap);
       }
     });
+    const checkShareHash = () => {
+      if (typeof window === 'undefined' || !window.location.hash.startsWith('#share=')) return;
+      const currentHash = window.location.hash;
+      import('./utils/shareLink')
+        .then(({ decodeTripFromShareHash }) => decodeTripFromShareHash(currentHash))
+        .then((decoded) => {
+          if (active && decoded) {
+            setSharedTripPreview(decoded);
+          } else if (active) {
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+          }
+        })
+        .catch(() => {});
+    };
+    checkShareHash();
+    window.addEventListener('hashchange', checkShareHash);
     return () => {
       active = false;
+      window.removeEventListener('hashchange', checkShareHash);
     };
   }, []);
 
@@ -829,6 +848,19 @@ export default function App() {
                 onExportJson={() => exportStateAsJson(appState)}
                 onImportJsonFile={handleImportJsonFile}
                 onOpenGeoImport={() => setGeoImportOpen(true)}
+                onImportPhotoFootprints={(footprints) => {
+                  if (!Array.isArray(footprints) || footprints.length === 0) return;
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    photoFootprints: [...(tr.photoFootprints || []), ...footprints],
+                  }));
+                }}
+                onClearPhotoFootprints={() => {
+                  if (!activeTrip) return;
+                  deleteTripMediaBlobs(activeTrip.id, 'photo_footprint');
+                  updateActiveTrip((tr) => ({ ...tr, photoFootprints: [] }));
+                  notify(t(lang, 'photos.clearedToast'));
+                }}
                 onNotify={notify}
               />
             )}
@@ -921,6 +953,14 @@ export default function App() {
                 : [...prev.visitedGourmetIds, id],
             }))
           }
+          onDeletePhotoFootprint={(photo) => {
+            if (!photo) return;
+            if (photo.mediaId) deleteMediaBlob(photo.mediaId);
+            updateActiveTrip((tr) => ({
+              ...tr,
+              photoFootprints: (tr.photoFootprints || []).filter((p) => p.id !== photo.id),
+            }));
+          }}
           savedGourmetIds={appState.savedGourmetIds}
           visitedGourmetIds={appState.visitedGourmetIds}
         />
@@ -1023,6 +1063,84 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {sharedTripPreview &&
+          createPortal(
+            <div
+              className="modal-backdrop"
+              onClick={() => {
+                setSharedTripPreview(null);
+                window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+              }}
+            >
+              <div
+                className="modal-card"
+                id="shared-trip-import-modal"
+                style={{ maxWidth: 440 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="modal-header">
+                  <strong style={{ fontSize: 14 }}>{t(lang, 'share.importTitle')}</strong>
+                </div>
+                <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
+                    {sharedTripPreview.title}
+                  </div>
+                  <div className="pill-row">
+                    <span className="tag tag-blue num">
+                      {(sharedTripPreview.days || []).length}D
+                    </span>
+                    <span className="tag num">
+                      {(sharedTripPreview.days || []).reduce((acc, d) => acc + (d.stops?.length || 0), 0)}{' '}
+                      stops
+                    </span>
+                    <span className="tag tag-green num">
+                      {(sharedTripPreview.expenses || []).length} expenses
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 12, color: '#475569' }}>
+                    {t(lang, 'share.importDesc')}
+                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => {
+                        setSharedTripPreview(null);
+                        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+                      }}
+                    >
+                      {t(lang, 'common.cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      id="confirm-shared-trip-import-btn"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => {
+                        const newTrip = {
+                          ...sharedTripPreview,
+                          id: `trip_${Date.now()}`,
+                          snapshots: [],
+                        };
+                        setAppState((prev) => ({
+                          ...prev,
+                          trips: [newTrip, ...prev.trips],
+                          activeTripId: newTrip.id,
+                        }));
+                        setActiveDayIndex(-1);
+                        setSharedTripPreview(null);
+                        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+                        notify(t(lang, 'share.importSuccess'));
+                      }}
+                    >
+                      {t(lang, 'share.importConfirmBtn')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )}
       </div>
     </ErrorBoundary>
   );

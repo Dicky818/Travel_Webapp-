@@ -2,11 +2,16 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.7.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.8.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.7.0` · 2026-12-20)
+## 最新版本更新 (`v1.8.0` · 2026-12-20)
+
+- **(`v1.8.0`) 收據 OCR 自動記帳 & 彈性分帳**：動態載入 `tesseract.js`（`jpn+eng`）辨識日本收據總額／店名／日期／免稅，支援 Dexie OCR 快取、縮圖離線預覽，並新增「均分／比例份數／自訂金額」三種分帳模式。
+- **(`v1.8.0`) 旅遊相片 GPS 足跡（`exifreader`）**：純本機解析多張相片 EXIF 座標與時間（絕不上傳），自動歸類對應 Day 並於地圖獨立 `photoFootprintPane`（468）繪製 SVG 相機圖釘。
+- **(`v1.8.0`) 排版 A4 PDF 旅遊手冊（`@react-pdf/renderer`）**：動態載入產出含封面總覽、航班住宿、每日時間軸、分帳與打包總表之 PDF；中文字型按需載入，離線自動提示回退快速列印。
+- **(`v1.8.0`) 零伺服器協作 L1 + L2**：L1 使用原生 `CompressionStream` 將旅程壓縮為 `#share=` 分享連結＋`qrcode` SVG；L2 升級私人倉庫同步支援 `yjs` CRDT 雙向合併與 HTTP 409 自動重試。
 
 - **(`v1.7.0`) Dexie.js IndexedDB 分層儲存**：新增 `jp_travel_pro_db`（`src/utils/db.js`）與 `localStorage` 雙寫備援、自動遷移舊資料並申請 `navigator.storage.persist()`，預留 `routeCache`、`mediaBlobs` 與 `ocrCache` 資料表。
 - **(`v1.7.0`) `vite-plugin-pwa` (Workbox) 自動預快取與更新提示**：取代手寫 `public/sw.js`，建置期自動產生預快取清單，全日本 POI／鐵路分塊與地圖圖磚採 CacheFirst 離線快取，偵測新版本時彈出「立即更新／稍後」提示列。

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudDownload, CloudUpload, FolderUp, Lock, ShieldCheck, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { CloudDownload, CloudUpload, FolderUp, GitMerge, Lock, ShieldCheck, X } from 'lucide-react';
 import {
   loadSyncConfig,
   pullTripsFromPrivateRepo,
@@ -93,7 +94,39 @@ export default function PrivateSyncModal({
     }
   };
 
-  return (
+  const handleCrdtSync = async () => {
+    if (!owner.trim() || !repo.trim() || !token.trim()) {
+      setStatusMsg(t(lang, 'sync.missingFields'));
+      return;
+    }
+    persistCfg();
+    setBusy(true);
+    setStatusMsg(t(lang, 'sync.crdtMerging'));
+    try {
+      const { syncWithGitHubCrdt } = await import('../services/yjsSync');
+      const result = await syncWithGitHubCrdt({
+        owner: owner.trim(),
+        repo: repo.trim(),
+        branch: branch.trim() || 'main',
+        token: token.trim(),
+        localState: appState,
+      });
+      onApplyPullResult({ mode: 'full_state', state: result.mergedState });
+      const msg = t(lang, 'sync.crdtSuccess', {
+        trips: result.stats.tripsCount,
+        stops: result.stats.stopsCount,
+        expenses: result.stats.expensesCount,
+      });
+      setStatusMsg(msg);
+      onNotify?.(msg);
+    } catch (err) {
+      setStatusMsg(err?.message || 'CRDT sync failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" id="private-sync-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
@@ -191,6 +224,20 @@ export default function PrivateSyncModal({
                 <CloudUpload size={13} />
                 <span>{busy ? t(lang, 'common.loading') : t(lang, 'sync.pushBtn')}</span>
               </button>
+              <button
+                type="button"
+                id="crdt-merge-sync-btn"
+                className="btn btn-sm"
+                style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+                disabled={busy}
+                onClick={handleCrdtSync}
+              >
+                <GitMerge size={13} />
+                <span>{busy ? t(lang, 'common.loading') : t(lang, 'sync.crdtBtn')}</span>
+              </button>
+            </div>
+            <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.45 }}>
+              {t(lang, 'sync.crdtDesc')}
             </div>
 
             {statusMsg && (
@@ -210,6 +257,7 @@ export default function PrivateSyncModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

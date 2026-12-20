@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { Calendar, Copy, Download, Map, Printer, Upload } from 'lucide-react';
+import { Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Trash2, Upload } from 'lucide-react';
 import { formatMoney } from '../utils/currency';
 import { EXPENSE_CATEGORIES, computeSettlements } from '../utils/expenses';
 import { computeTripDistanceKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
 import FlightsHotelsCard from './FlightsHotelsCard';
 import IcsExportModal from './IcsExportModal';
+import ShareTripModal from './ShareTripModal';
 
 export default function SummaryPanel({
   lang,
@@ -19,10 +20,16 @@ export default function SummaryPanel({
   onExportJson,
   onImportJsonFile,
   onOpenGeoImport,
+  onImportPhotoFootprints,
+  onClearPhotoFootprints,
   onNotify,
 }) {
   const fileRef = useRef(null);
+  const photoFileRef = useRef(null);
   const [icsModalOpen, setIcsModalOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const days = trip?.days || [];
   const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
   const totalKm = computeTripDistanceKm(days);
@@ -79,6 +86,57 @@ export default function SummaryPanel({
     }
   };
 
+  const handleExportPdfBooklet = async () => {
+    if (!trip || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const { exportTripBookletPdf } = await import('../utils/pdfExporter');
+      await exportTripBookletPdf({
+        trip,
+        lang,
+        expenseSummary,
+        ratesFromHkd,
+      });
+      onNotify?.(t(lang, 'summary.pdfSuccess'));
+    } catch (err) {
+      if (err?.code === 'OFFLINE_FONT' || err?.message === 'OFFLINE_FONT') {
+        onNotify?.(t(lang, 'summary.pdfOfflineFont'));
+      } else {
+        onNotify?.(t(lang, 'summary.pdfFailed'));
+      }
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handlePhotoFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (!files.length || photoBusy) return;
+    setPhotoBusy(true);
+    try {
+      const { extractPhotoFootprints } = await import('../utils/photoFootprints');
+      const { footprints, skippedCount } = await extractPhotoFootprints(files, {
+        tripId: trip?.id || '',
+        tripStartDate: trip?.startDate || '',
+        daysCount: days.length || 1,
+      });
+      if (footprints.length > 0) {
+        onImportPhotoFootprints?.(footprints);
+        onNotify?.(
+          t(lang, 'photos.importSuccess', { n: footprints.length, skipped: skippedCount }),
+        );
+      } else {
+        onNotify?.(t(lang, 'photos.noGpsFound'));
+      }
+    } catch {
+      onNotify?.(t(lang, 'photos.importError'));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const photoCount = (trip?.photoFootprints || []).length;
+
   return (
     <div className="pane-scroll">
       <div className="panel-card">
@@ -90,9 +148,29 @@ export default function SummaryPanel({
         </div>
 
         <div className="pill-row no-print">
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
+          <button
+            type="button"
+            id="export-pdf-booklet-btn"
+            className="btn btn-sm btn-primary"
+            disabled={pdfBusy}
+            onClick={handleExportPdfBooklet}
+          >
+            <FileText size={13} />
+            <span>{pdfBusy ? t(lang, 'summary.pdfGenerating') : t(lang, 'summary.exportPdfBtn')}</span>
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => window.print()}>
             <Printer size={13} />
             <span>{t(lang, 'summary.printPdf')}</span>
+          </button>
+          <button
+            type="button"
+            id="open-share-trip-btn"
+            className="btn btn-sm"
+            style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+            onClick={() => setShareOpen(true)}
+          >
+            <Share2 size={13} />
+            <span>{t(lang, 'share.btnLabel')}</span>
           </button>
           <button type="button" className="btn btn-sm" onClick={onExportJson}>
             <Download size={13} />
@@ -120,6 +198,29 @@ export default function SummaryPanel({
             <Map size={13} />
             <span>{t(lang, 'geoImport.btnLabel')}</span>
           </button>
+          <button
+            type="button"
+            id="import-photo-footprints-btn"
+            className="btn btn-sm"
+            disabled={photoBusy}
+            onClick={() => photoFileRef.current?.click()}
+          >
+            <Camera size={13} />
+            <span>
+              {photoBusy ? t(lang, 'photos.scanning') : t(lang, 'photos.btnLabel')}
+              {photoCount > 0 ? ` (${photoCount})` : ''}
+            </span>
+          </button>
+          {photoCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-sm btn-danger"
+              onClick={() => onClearPhotoFootprints?.()}
+            >
+              <Trash2 size={12} />
+              <span>{t(lang, 'photos.clearBtn')}</span>
+            </button>
+          )}
           <button type="button" className="btn btn-sm" onClick={handleCopyTextSummary}>
             <Copy size={13} />
             <span>{t(lang, 'summary.copyText')}</span>
@@ -132,6 +233,17 @@ export default function SummaryPanel({
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) onImportJsonFile(file);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={photoFileRef}
+            type="file"
+            accept="image/jpeg,image/jpg,image/heic,image/heif,image/webp,image/*"
+            multiple
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              if (e.target.files?.length) handlePhotoFiles(e.target.files);
               e.target.value = '';
             }}
           />
@@ -266,6 +378,14 @@ export default function SummaryPanel({
         isOpen={icsModalOpen}
         trip={trip}
         onClose={() => setIcsModalOpen(false)}
+        onNotify={onNotify}
+      />
+
+      <ShareTripModal
+        lang={lang}
+        isOpen={shareOpen}
+        trip={trip}
+        onClose={() => setShareOpen(false)}
         onNotify={onNotify}
       />
     </div>
