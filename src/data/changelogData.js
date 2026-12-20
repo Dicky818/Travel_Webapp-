@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v1.8.0';
+export const APP_VERSION = 'v2.0.0';
 export const APP_RELEASE_DATE = '2026-12-20';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.0.0',
+    date: '2026-12-20',
+    title: {
+      'zh-HK': '全面重寫 MapLibre GL JS 單引擎架構、OpenFreeMap 3D 向量底圖與 GPU 加速圖層',
+      en: 'Full MapLibre GL JS Rewrite, OpenFreeMap 3D Vector Basemap & GPU Layers',
+      ja: 'MapLibre GL JS 単一エンジン全面刷新・OpenFreeMap 3D ベクター地図・GPU 描画',
+      'zh-CN': '全面重写 MapLibre GL JS 单引擎架构、OpenFreeMap 3D 矢量底图与 GPU 加速图层',
+      ko: 'MapLibre GL JS 단일 엔진 전면 개편, OpenFreeMap 3D 벡터 지도 및 GPU 레이어',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '正式移除 Leaflet 1.9.4，採**方案 C 一次性全面重寫**為 **MapLibre GL JS** 單一 WebGL 向量引擎（按需動態載入獨立分塊，主包體積更精簡）',
+          en: 'Removed Leaflet 1.9.4 and completed a full single-engine rewrite to **MapLibre GL JS** (lazy-loaded into its own chunk, reducing main entry bundle size)',
+          ja: 'Leaflet 1.9.4 を完全に撤廃し、**MapLibre GL JS** 単一 WebGL エンジンへ全面刷新（独立チャンク遅延読み込みでメインバンドルを軽量化）',
+          'zh-CN': '正式移除 Leaflet 1.9.4，采**方案 C 一次性全面重写**为 **MapLibre GL JS** 单一 WebGL 矢量引擎（按需动态加载独立分块，主包体积更精简）',
+          ko: 'Leaflet 1.9.4를 완전히 제거하고 **MapLibre GL JS** 단일 WebGL 엔진으로 전면 재작성(지연 로딩 분리 청크로 메인 번들 경량화)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '預設升級 **OpenFreeMap 3D 向量底圖**（支援 3D 建築物立體效果、新增工具列 `3D 視角 / 2D 平面` 傾斜旋轉切換），並保留國土地理院（GSI 淡色／標準）與 OSM 柵格底圖隨時切換（離線失敗自動回退 OSM）',
+          en: 'Defaulted to **OpenFreeMap 3D vector basemap** with a toolbar `3D View / 2D Flat` pitch/bearing toggle, while keeping GSI Pale/Standard and OSM raster styles (with automatic fallback to OSM if offline)',
+          ja: '既定スタイルを **OpenFreeMap 3D ベクター地図** に刷新し、ツールバーに `3D 表示 / 2D 平面` 切替を追加。国土地理院（淡色／標準）や OSM ラスター地図も維持（オフライン時は OSM へ自動フォールバック）',
+          'zh-CN': '默认升级 **OpenFreeMap 3D 矢量底图**（支持 3D 建筑物立体效果、新增工具栏 `3D 视角 / 2D 平面` 倾斜旋转切换），并保留国土地理院（GSI 淡色／标准）与 OSM 栅格底图随时切换（离线失败自动回退 OSM）',
+          ko: '기본 스타일을 **OpenFreeMap 3D 벡터 지도**로 전환하고 툴바에 `3D 보기 / 2D 평면` 토글을 추가했으며, GSI(담색/표준) 및 OSM 래스터 지도도 유지(오프라인 시 OSM 자동 폴백)',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '抽離純 GeoJSON 與樣式建置器（`src/utils/mapStyleBuilder.js`）：全國鐵路、每日行程路線、OSRM 真實道路、匯入 GPX/KML/KMZ 軌跡、高亮鐵道與測距尺全部升級為 GPU Vector Line/Circle 圖層；切換底圖時於 `style.load` 自動無縫重建',
+          en: 'Extracted pure GeoJSON/style builder (`src/utils/mapStyleBuilder.js`): nationwide rail, daily routes, OSRM road geometry, imported tracks, rail highlights, and measure ruler now render as GPU vector layers re-synced automatically on `style.load`',
+          ja: '純 GeoJSON／スタイル生成器（`src/utils/mapStyleBuilder.js`）を分離。全国鉄道・日別ルート・OSRM 実道路・取込軌跡・ハイライト・測距をすべて GPU ベクターレイヤー化し、`style.load` 時に自動再同期',
+          'zh-CN': '抽离纯 GeoJSON 与样式构建器（`src/utils/mapStyleBuilder.js`）：全国铁路、每日行程路线、OSRM 真实道路、导入 GPX/KML/KMZ 轨迹、高亮铁道与测距尺全部升级为 GPU Vector Line/Circle 图层；切换底图时于 `style.load` 自动无缝重建',
+          ko: '순수 GeoJSON/스타일 빌더(`src/utils/mapStyleBuilder.js`) 분리: 전국 철도, 일별 경로, OSRM 도로선, 가져온 트랙, 하이라이트, 거리 측정을 GPU 벡터 레이어로 전환하고 `style.load` 시 자동 재동기화',
+        },
+      },
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '強化 WebGL 穩定性與行動端冷啟動安全：新增 `webglcontextlost` / `webglcontextrestored` 自動復原與一鍵重載橫幅、保留 0x0 隱藏容器 `safeFitBounds` / `safeFlyTo` 延遲對焦，並預留未來 `PMTiles` 協議擴充掛載點',
+          en: 'Hardened WebGL reliability and mobile cold-start safety with `webglcontextlost` / `webglcontextrestored` auto-recovery, a one-tap reload banner, `0x0` hidden-container `safeFitBounds` / `safeFlyTo`, and an extension hook for future `PMTiles` offline vector archives',
+          ja: 'WebGL 安定性とモバイル冷間起動安全性を強化：`webglcontextlost` / `webglcontextrestored` 自動復旧と再読み込みバナー、`0x0` 非表示コンテナ対策 `safeFitBounds` / `safeFlyTo`、および将来の `PMTiles` 拡張フックを整備',
+          'zh-CN': '强化 WebGL 稳定性与移动端冷启动安全：新增 `webglcontextlost` / `webglcontextrestored` 自动恢复与一键重载横幅、保留 0x0 隐藏容器 `safeFitBounds` / `safeFlyTo` 延迟对焦，并预留未来 `PMTiles` 协议扩展挂载点',
+          ko: 'WebGL 안정성과 모바일 콜드 스타트 보호 강화: `webglcontextlost`/`webglcontextrestored` 자동 복구 및 재로드 배너, `0x0` 숨김 컨테이너 `safeFitBounds`/`safeFlyTo`, 향후 `PMTiles` 확장 훅을 추가',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.8.0',
     date: '2026-12-20',

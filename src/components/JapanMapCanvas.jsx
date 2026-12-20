@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
 import {
+  Box,
   Crosshair,
   Layers,
   Maximize2,
   Navigation,
+  RefreshCw,
   Ruler,
   TrainFront,
   X,
@@ -30,6 +31,35 @@ import {
   buildVectorPinHtml,
   getKonbiniBrandTheme,
 } from '../utils/mapPinIcons';
+import {
+  BASEMAP_OPTIONS,
+  EMPTY_FC,
+  buildImportedTracksGeoJson,
+  buildItineraryRoutesGeoJson,
+  buildMeasureGeoJson,
+  buildNationwideRailGeoJson,
+  buildRailHighlightGeoJson,
+  getMapStyle,
+  isValidLatLng,
+} from '../utils/mapStyleBuilder';
+
+let maplibrePromise = null;
+function loadMapLibre() {
+  if (!maplibrePromise) {
+    maplibrePromise = Promise.all([
+      import('maplibre-gl'),
+      import('maplibre-gl/dist/maplibre-gl.css'),
+      import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
+    ]).then(([mod, , workerMod]) => {
+      const ml = mod.default || mod;
+      if (typeof ml.setWorkerUrl === 'function' && workerMod?.default) {
+        ml.setWorkerUrl(workerMod.default);
+      }
+      return ml;
+    });
+  }
+  return maplibrePromise;
+}
 
 let superclusterPromise = null;
 function loadSupercluster() {
@@ -41,6 +71,21 @@ function loadSupercluster() {
   return superclusterPromise;
 }
 
+function isWebglSupported() {
+  if (typeof document === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') ||
+          canvas.getContext('webgl') ||
+          canvas.getContext('experimental-webgl')),
+    );
+  } catch {
+    return false;
+  }
+}
+
 const OSM_CLUSTER_COLORS = {
   konbini: '#ea580c',
   drugstore: '#dc2626',
@@ -49,22 +94,12 @@ const OSM_CLUSTER_COLORS = {
   toilet: '#0284c7',
 };
 
-const BASEMAPS = {
-  osm: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19,
-  },
-  gsi: {
-    url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
-    attribution: '&copy; 国土地理院 (GSI Japan)',
-    maxZoom: 18,
-  },
-  carto: {
-    url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
-    attribution: '&copy; 国土地理院 標準地図 (GSI Japan)',
-    maxZoom: 18,
-  },
+const OSM_Z_INDEX = {
+  toilet: 10,
+  cafe: 12,
+  drugstore: 14,
+  konbini: 16,
+  station: 18,
 };
 
 const OSM_CATEGORIES = ['konbini', 'drugstore', 'cafe', 'station', 'toilet'];
@@ -76,6 +111,199 @@ const OSM_LAYER_META = [
   { id: 'station', key: 'map.overlayStation', shape: 'capsule', color: '#0b5cab' },
   { id: 'toilet', key: 'map.overlayToilet', shape: 'diamond', color: '#0284c7' },
 ];
+
+const VECTOR_SOURCE_IDS = [
+  'jp-nationwide-rail-solid',
+  'jp-nationwide-rail-shinkansen',
+  'jp-imported-tracks',
+  'jp-itinerary-routes-solid',
+  'jp-itinerary-routes-dashed',
+  'jp-rail-highlight',
+  'jp-measure-line',
+  'jp-measure-points',
+  'jp-user-location',
+];
+
+function ensureCustomSourcesAndLayers(map) {
+  VECTOR_SOURCE_IDS.forEach((id) => {
+    if (!map.getSource(id)) {
+      map.addSource(id, { type: 'geojson', data: EMPTY_FC });
+    }
+  });
+
+  if (!map.getLayer('jp-nationwide-rail-solid')) {
+    map.addLayer({
+      id: 'jp-nationwide-rail-solid',
+      type: 'line',
+      source: 'jp-nationwide-rail-solid',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['get', 'opacity'],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-nationwide-rail-shinkansen')) {
+    map.addLayer({
+      id: 'jp-nationwide-rail-shinkansen',
+      type: 'line',
+      source: 'jp-nationwide-rail-shinkansen',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['get', 'opacity'],
+        'line-dasharray': [3, 1.5],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-imported-tracks')) {
+    map.addLayer({
+      id: 'jp-imported-tracks',
+      type: 'line',
+      source: 'jp-imported-tracks',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': 4,
+        'line-opacity': 0.9,
+        'line-dasharray': [2.5, 1.5],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-itinerary-routes-solid')) {
+    map.addLayer({
+      id: 'jp-itinerary-routes-solid',
+      type: 'line',
+      source: 'jp-itinerary-routes-solid',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['get', 'opacity'],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-itinerary-routes-dashed')) {
+    map.addLayer({
+      id: 'jp-itinerary-routes-dashed',
+      type: 'line',
+      source: 'jp-itinerary-routes-dashed',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['get', 'opacity'],
+        'line-dasharray': [2, 2],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-rail-highlight-casing')) {
+    map.addLayer({
+      id: 'jp-rail-highlight-casing',
+      type: 'line',
+      source: 'jp-rail-highlight',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 8,
+        'line-opacity': 0.92,
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-rail-highlight-line')) {
+    map.addLayer({
+      id: 'jp-rail-highlight-line',
+      type: 'line',
+      source: 'jp-rail-highlight',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': 4.5,
+        'line-opacity': 1,
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-measure-line')) {
+    map.addLayer({
+      id: 'jp-measure-line',
+      type: 'line',
+      source: 'jp-measure-line',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#0f172a',
+        'line-width': 3,
+        'line-dasharray': [2, 1.8],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-measure-points')) {
+    map.addLayer({
+      id: 'jp-measure-points',
+      type: 'circle',
+      source: 'jp-measure-points',
+      paint: {
+        'circle-radius': 5,
+        'circle-color': ['get', 'color'],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-user-location')) {
+    map.addLayer({
+      id: 'jp-user-location',
+      type: 'circle',
+      source: 'jp-user-location',
+      paint: {
+        'circle-radius': 7,
+        'circle-color': '#0b5cab',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2.5,
+      },
+    });
+  }
+}
+
+function setGeoJsonSource(map, sourceId, data) {
+  if (!map) return;
+  const src = map.getSource(sourceId);
+  if (src && typeof src.setData === 'function') {
+    src.setData(data || EMPTY_FC);
+  }
+}
+
+function createMarkerElement(html, width, height, zIndex) {
+  const el = document.createElement('div');
+  el.className = 'jp-ml-marker';
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  el.style.zIndex = String(zIndex);
+  el.innerHTML = html;
+  return el;
+}
+
+function removeMarkerList(listRef) {
+  if (!Array.isArray(listRef.current)) return;
+  for (const m of listRef.current) {
+    try {
+      m.remove();
+    } catch {
+      // Ignore already detached markers
+    }
+  }
+  listRef.current = [];
+}
 
 function renderLayerSwatch(meta) {
   if (meta.shape === 'square') {
@@ -224,12 +452,6 @@ function buildStationPopupHtml(poi, detailKey, lang, stationInfo = null, isLoadi
   `;
 }
 
-function isValidLatLng(lat, lng) {
-  const la = Number(lat);
-  const ln = Number(lng);
-  return Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180;
-}
-
 export default function JapanMapCanvas({
   lang,
   trip,
@@ -253,29 +475,36 @@ export default function JapanMapCanvas({
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
-  const tileLayerRef = useRef(null);
-  const dayLayerGroupsRef = useRef(new Map());
-  const nationwideRailLayersRef = useRef({});
-  const railCanvasRendererRef = useRef(null);
-  const railHighlightLayerRef = useRef(null);
-  const railStationDotLayerRef = useRef(null);
-  const railStationLabelLayerRef = useRef(null);
-  const gourmetLayerRef = useRef(null);
-  const photoFootprintLayerRef = useRef(null);
-  const osmLayersRef = useRef({});
+  const maplibreglRef = useRef(null);
+  const styleReadyRef = useRef(false);
+  const fallbackAttemptedRef = useRef(false);
+  const activePopupRef = useRef(null);
+
+  const stopMarkersRef = useRef([]);
+  const stopMetaByIdRef = useRef(new Map());
+  const gourmetMarkersRef = useRef([]);
+  const photoMarkersRef = useRef([]);
+  const railDotMarkersRef = useRef([]);
+  const railLabelMarkersRef = useRef([]);
+  const osmMarkersRef = useRef({
+    konbini: [],
+    drugstore: [],
+    cafe: [],
+    station: [],
+    toilet: [],
+  });
   const osmControllersRef = useRef({});
-  const measureLayerRef = useRef(null);
-  const importedTracksLayerRef = useRef(null);
-  const userMarkerRef = useRef(null);
-  const markersByIdRef = useRef(new Map());
   const detailRegistryRef = useRef(new Map());
   const pendingViewportRef = useRef(null);
+  const userLocationFcRef = useRef(EMPTY_FC);
+
   const onOpenDetailRef = useRef(onOpenDetail);
   const onSelectStopRef = useRef(onSelectStop);
   const pickModeRef = useRef(pickMode);
   const onPickCoordsRef = useRef(onPickCoords);
   const measureModeRef = useRef(false);
   const langRef = useRef(lang);
+  const basemapRef = useRef('openfreemap');
 
   onOpenDetailRef.current = onOpenDetail;
   onSelectStopRef.current = onSelectStop;
@@ -283,89 +512,12 @@ export default function JapanMapCanvas({
   onPickCoordsRef.current = onPickCoords;
   langRef.current = lang;
 
-  const safeFitBounds = useCallback((rawPoints, options = {}) => {
-    const map = mapRef.current;
-    if (!map) return;
-    const validPts = (rawPoints || [])
-      .map((pt) => (Array.isArray(pt) ? [Number(pt[0]), Number(pt[1])] : null))
-      .filter((pt) => pt && isValidLatLng(pt[0], pt[1]));
-    if (!validPts.length) return;
-
-    map.invalidateSize({ animate: false });
-    const size = map.getSize();
-    const padArr = Array.isArray(options.padding) ? options.padding : [46, 46];
-    const minW = (Number(padArr[0]) || 0) * 2 + 24;
-    const minH = (Number(padArr[1]) || 0) * 2 + 24;
-
-    if (!size || size.x <= minW || size.y <= minH) {
-      pendingViewportRef.current = { type: 'bounds', points: validPts, options };
-      return;
-    }
-
-    pendingViewportRef.current = null;
-    try {
-      if (validPts.length === 1) {
-        map.setView(validPts[0], Math.min(options.maxZoom || 14, 15), {
-          animate: Boolean(options.animate),
-        });
-      } else {
-        map.fitBounds(validPts, options);
-      }
-    } catch {
-      try {
-        map.setView(validPts[0], Math.min(options.maxZoom || 12, 14), { animate: false });
-      } catch {
-        // Ignore fallback error on unmounted map
-      }
-    }
-  }, []);
-
-  const safeFlyTo = useCallback((lat, lng, zoom = 15, options = {}) => {
-    const map = mapRef.current;
-    if (!map || !isValidLatLng(lat, lng)) return;
-    const nLat = Number(lat);
-    const nLng = Number(lng);
-    const nZoom = Number.isFinite(Number(zoom)) ? Number(zoom) : 15;
-
-    map.invalidateSize({ animate: false });
-    const size = map.getSize();
-    if (!size || size.x < 40 || size.y < 40) {
-      pendingViewportRef.current = { type: 'flyTo', lat: nLat, lng: nLng, zoom: nZoom, options };
-      return;
-    }
-
-    pendingViewportRef.current = null;
-    try {
-      map.flyTo([nLat, nLng], nZoom, options);
-    } catch {
-      try {
-        map.setView([nLat, nLng], nZoom, { animate: false });
-      } catch {
-        // Ignore fallback error
-      }
-    }
-  }, []);
-
-  const flushPendingViewport = useCallback(() => {
-    const map = mapRef.current;
-    const pending = pendingViewportRef.current;
-    if (!map || !pending) return;
-    map.invalidateSize({ animate: false });
-    const size = map.getSize();
-    if (!size || size.x < 120 || size.y < 120) return;
-
-    pendingViewportRef.current = null;
-    if (pending.type === 'bounds') {
-      safeFitBounds(pending.points, { ...pending.options, animate: false });
-    } else if (pending.type === 'flyTo') {
-      safeFlyTo(pending.lat, pending.lng, pending.zoom, { ...pending.options, duration: 0.45 });
-    }
-  }, [safeFitBounds, safeFlyTo]);
-
-  const flushPendingViewportRef = useRef(flushPendingViewport);
-  flushPendingViewportRef.current = flushPendingViewport;
-
-  const [basemap, setBasemap] = useState('osm');
+  const [mapReady, setMapReady] = useState(false);
+  const [mapNonce, setMapNonce] = useState(0);
+  const [webglError, setWebglError] = useState(false);
+  const [webglLost, setWebglLost] = useState(false);
+  const [basemap, setBasemap] = useState('openfreemap');
+  const [view3d, setView3d] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
@@ -373,6 +525,8 @@ export default function JapanMapCanvas({
   const [clusterPois, setClusterPois] = useState(true);
   const clusterPoisRef = useRef(true);
   clusterPoisRef.current = clusterPois;
+  basemapRef.current = basemap;
+
   const [railDataset, setRailDataset] = useState(null);
   const [railStationsDataset, setRailStationsDataset] = useState(null);
   const [loadingNationwideRail, setLoadingNationwideRail] = useState(false);
@@ -410,99 +564,68 @@ export default function JapanMapCanvas({
   const [geoMessage, setGeoMessage] = useState('');
 
   const osmTogglesRef = useRef(osmToggles);
-  const refreshSingleOsmCategoryRef = useRef(null);
   osmTogglesRef.current = osmToggles;
   measureModeRef.current = measureMode;
+  const refreshSingleOsmCategoryRef = useRef(null);
+  const renderRailStationLabelsRef = useRef(null);
+  const syncAllVectorSourcesRef = useRef(() => {});
 
-  const isAnyOsmLoading = Object.values(osmLoadingMap).some(Boolean);
   const anyNationwideRailOn = Object.values(nationwideRailToggles || {}).some(Boolean);
+  const isAnyOsmLoading = Object.values(osmLoadingMap).some(Boolean);
 
-  // Sync per-Day layer checkboxes when trip or left-panel activeDayIndex changes (Rule 1.A)
+  // Sync visibleDayIds when user switches left Day filter tab
   useEffect(() => {
     const days = trip?.days || [];
-    const next = {};
-    days.forEach((d, idx) => {
-      next[d.id] = activeDayIndex === -1 ? true : activeDayIndex === idx;
-    });
-    setVisibleDayIds(next);
-  }, [trip?.id, trip?.days?.length, activeDayIndex]);
+    if (!days.length) return;
+    if (activeDayIndex >= 0 && days[activeDayIndex]) {
+      const next = {};
+      days.forEach((d, idx) => {
+        next[d.id] = idx === activeDayIndex;
+      });
+      setVisibleDayIds(next);
+    } else {
+      const next = {};
+      days.forEach((d) => {
+        next[d.id] = true;
+      });
+      setVisibleDayIds(next);
+    }
+  }, [trip?.id, activeDayIndex]);
 
-  // Initialize Leaflet Map once with 5 independent OSM LayerGroups
-  useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const centerCity = matchCityCoords(trip?.region, trip?.days);
-    const initCenter = isValidLatLng(centerCity?.lat, centerCity?.lng)
-      ? [Number(centerCity.lat), Number(centerCity.lng)]
-      : [35.6812, 139.7671];
-    const map = L.map(containerRef.current, {
-      center: initCenter,
-      zoom: 12,
-      zoomControl: false,
-    });
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+  const openDetailPopup = useCallback(
+    (lngLat, html, detailKey = '', isStationPoi = false, poiObj = null) => {
+      const map = mapRef.current;
+      const maplibregl = maplibreglRef.current;
+      if (!map || !maplibregl) return;
 
-    map.createPane('nationwideRailPane').style.zIndex = '412';
-    map.createPane('routePane').style.zIndex = '430';
-    map.createPane('poiToiletPane').style.zIndex = '446';
-    map.createPane('poiCafePane').style.zIndex = '448';
-    map.createPane('poiDrugstorePane').style.zIndex = '450';
-    map.createPane('poiKonbiniPane').style.zIndex = '452';
-    map.createPane('poiStationPane').style.zIndex = '456';
-    map.createPane('gourmetPane').style.zIndex = '465';
-    map.createPane('photoFootprintPane').style.zIndex = '468';
-    map.createPane('railHighlightPane').style.zIndex = '470';
-    map.createPane('railStationDotPane').style.zIndex = '474';
-    map.createPane('railStationLabelPane').style.zIndex = '476';
-    map.createPane('itineraryPane').style.zIndex = '480';
-    map.createPane('measurePane').style.zIndex = '495';
-
-    const cfg = BASEMAPS.osm;
-    tileLayerRef.current = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: cfg.maxZoom,
-    }).addTo(map);
-
-    railCanvasRendererRef.current = L.canvas({ pane: 'nationwideRailPane', padding: 0.4 });
-    RAIL_CATEGORIES.forEach((rc) => {
-      nationwideRailLayersRef.current[rc.id] = L.layerGroup().addTo(map);
-    });
-    railHighlightLayerRef.current = L.layerGroup().addTo(map);
-    railStationDotLayerRef.current = L.layerGroup().addTo(map);
-    railStationLabelLayerRef.current = L.layerGroup().addTo(map);
-    OSM_CATEGORIES.forEach((cat) => {
-      osmLayersRef.current[cat] = L.layerGroup().addTo(map);
-      osmControllersRef.current[cat] = null;
-    });
-    gourmetLayerRef.current = L.layerGroup().addTo(map);
-    photoFootprintLayerRef.current = L.layerGroup().addTo(map);
-    importedTracksLayerRef.current = L.layerGroup().addTo(map);
-    measureLayerRef.current = L.layerGroup().addTo(map);
-
-    map.on('click', (e) => {
-      if (pickModeRef.current) {
-        onPickCoordsRef.current?.({
-          lat: Number(e.latlng.lat.toFixed(6)),
-          lng: Number(e.latlng.lng.toFixed(6)),
-        });
-        return;
+      if (activePopupRef.current) {
+        try {
+          activePopupRef.current.remove();
+        } catch {
+          // Ignore
+        }
       }
-      if (measureModeRef.current) {
-        setMeasurePoints((prev) => [...prev, [e.latlng.lat, e.latlng.lng]]);
-      }
-    });
 
-    // 2-Stage Popup Detail Button Binding (works across re-rendered popups too)
-    map.on('popupopen', (e) => {
+      const popup = new maplibregl.Popup({
+        maxWidth: '280px',
+        offset: 16,
+        closeButton: true,
+        closeOnClick: true,
+      })
+        .setLngLat(lngLat)
+        .setHTML(html)
+        .addTo(map);
+      activePopupRef.current = popup;
+
       const bindDetailBtn = () => {
-        const el = e.popup?.getElement();
-        if (!el) return;
+        const el = popup.getElement();
+        if (!el || !detailKey) return;
         const btn = el.querySelector('.jp-popup-detail-btn');
         if (!btn) return;
-        const itemId = btn.getAttribute('data-detail-id');
         btn.onclick = (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          const payload = detailRegistryRef.current.get(itemId);
+          const payload = detailRegistryRef.current.get(detailKey);
           if (payload) {
             onOpenDetailRef.current?.(payload);
           }
@@ -510,160 +633,473 @@ export default function JapanMapCanvas({
       };
       bindDetailBtn();
 
-      // If this popup belongs to an OSM Railway Station, fetch real platforms & passing lines live
-      const el = e.popup?.getElement();
-      const btn = el?.querySelector('.jp-popup-detail-btn');
-      const itemId = btn?.getAttribute('data-detail-id');
-      const payload = itemId ? detailRegistryRef.current.get(itemId) : null;
-      if (payload?.kind === 'osm' && payload.poi?.category === 'station' && !payload.stationInfo) {
-        fetchStationPlatformsAndLines(payload.poi).then((info) => {
-          const updated = { ...payload, stationInfo: info };
-          detailRegistryRef.current.set(itemId, updated);
-          if (e.popup?.isOpen()) {
-            e.popup.setContent(buildStationPopupHtml(payload.poi, itemId, langRef.current, info, false));
-            bindDetailBtn();
-          }
-        });
+      if (isStationPoi && poiObj) {
+        const payload = detailRegistryRef.current.get(detailKey);
+        if (payload && !payload.stationInfo) {
+          fetchStationPlatformsAndLines(poiObj).then((info) => {
+            const updated = { ...payload, stationInfo: info };
+            detailRegistryRef.current.set(detailKey, updated);
+            if (activePopupRef.current === popup && popup.isOpen()) {
+              popup.setHTML(buildStationPopupHtml(poiObj, detailKey, langRef.current, info, false));
+              bindDetailBtn();
+            }
+          });
+        }
       }
-    });
+    },
+    [],
+  );
 
-    mapRef.current = map;
+  const safeFlyTo = useCallback((lat, lng, zoom = 15, options = {}) => {
+    const map = mapRef.current;
+    const container = containerRef.current;
+    if (!map || !container || !isValidLatLng(lat, lng)) return;
+    const nLat = Number(lat);
+    const nLng = Number(lng);
+    const nZoom = Number.isFinite(Number(zoom)) ? Number(zoom) : 15;
 
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false });
-      flushPendingViewportRef.current?.();
-    });
-    ro.observe(containerRef.current);
+    if (container.clientWidth < 40 || container.clientHeight < 40) {
+      pendingViewportRef.current = { type: 'flyTo', lat: nLat, lng: nLng, zoom: nZoom, options };
+      return;
+    }
 
-    return () => {
-      ro.disconnect();
-      OSM_CATEGORIES.forEach((cat) => {
-        osmControllersRef.current[cat]?.abort();
-      });
-      map.remove();
-      mapRef.current = null;
-    };
+    pendingViewportRef.current = null;
+    try {
+      const durationMs =
+        options.animate === false
+          ? 0
+          : Math.round((Number.isFinite(options.duration) ? options.duration : 0.5) * 1000);
+      map.flyTo({ center: [nLng, nLat], zoom: nZoom, duration: durationMs });
+    } catch {
+      try {
+        map.jumpTo({ center: [nLng, nLat], zoom: nZoom });
+      } catch {
+        // Ignore fallback error
+      }
+    }
   }, []);
 
-  // Invalidate map size and flush deferred bounds/flyTo when switching layout or mobile tabs
+  const safeFitBounds = useCallback(
+    (rawPoints, options = {}) => {
+      const map = mapRef.current;
+      const maplibregl = maplibreglRef.current;
+      const container = containerRef.current;
+      if (!map || !maplibregl || !container) return;
+
+      const validPts = (rawPoints || [])
+        .map((pt) => (Array.isArray(pt) ? [Number(pt[0]), Number(pt[1])] : null))
+        .filter((pt) => pt && isValidLatLng(pt[0], pt[1]));
+      if (validPts.length === 0) return;
+
+      if (container.clientWidth < 40 || container.clientHeight < 40) {
+        pendingViewportRef.current = { type: 'bounds', points: validPts, options };
+        return;
+      }
+
+      pendingViewportRef.current = null;
+      if (validPts.length === 1) {
+        safeFlyTo(validPts[0][0], validPts[0][1], options.maxZoom || 14, {
+          duration: 0.45,
+          animate: options.animate,
+        });
+        return;
+      }
+
+      try {
+        const bounds = new maplibregl.LngLatBounds();
+        validPts.forEach(([la, ln]) => bounds.extend([ln, la]));
+        const pad = Array.isArray(options.padding)
+          ? { top: options.padding[0], bottom: options.padding[0], left: options.padding[1], right: options.padding[1] }
+          : typeof options.padding === 'number'
+            ? options.padding
+            : 46;
+        map.fitBounds(bounds, {
+          padding: pad,
+          maxZoom: options.maxZoom || 14,
+          duration: options.animate === false ? 0 : 500,
+        });
+      } catch {
+        safeFlyTo(validPts[0][0], validPts[0][1], options.maxZoom || 13, { animate: false });
+      }
+    },
+    [safeFlyTo],
+  );
+
+  const flushPendingViewport = useCallback(() => {
+    const map = mapRef.current;
+    const container = containerRef.current;
+    const pending = pendingViewportRef.current;
+    if (!map || !container || !pending) return;
+    if (container.clientWidth < 120 || container.clientHeight < 120) return;
+    try {
+      map.resize();
+    } catch {
+      // Ignore
+    }
+    pendingViewportRef.current = null;
+    if (pending.type === 'bounds') {
+      safeFitBounds(pending.points, { ...pending.options, animate: false });
+    } else if (pending.type === 'flyTo') {
+      safeFlyTo(pending.lat, pending.lng, pending.zoom, { ...pending.options, duration: 0.45 });
+    }
+  }, [safeFitBounds, safeFlyTo]);
+
+  const flushPendingViewportRef = useRef(flushPendingViewport);
+  flushPendingViewportRef.current = flushPendingViewport;
+
+  // Initialize MapLibre GL JS engine (single engine, lazy loaded)
   useEffect(() => {
-    if (!isVisible || !mapRef.current) return;
+    if (!containerRef.current) return undefined;
+    if (!isWebglSupported()) {
+      setWebglError(true);
+      return undefined;
+    }
+
+    let cancelled = false;
+    let map = null;
+    let ro = null;
+    let canvasEl = null;
+    let onContextLost = null;
+    let onContextRestored = null;
+
+    setWebglError(false);
+    setWebglLost(false);
+    styleReadyRef.current = false;
+    fallbackAttemptedRef.current = false;
+
+    loadMapLibre()
+      .then((maplibregl) => {
+        if (cancelled || !containerRef.current) return;
+        maplibreglRef.current = maplibregl;
+
+        map = new maplibregl.Map({
+          container: containerRef.current,
+          style: getMapStyle(basemapRef.current),
+          center: [139.7671, 35.6812],
+          zoom: 11.5,
+          pitch: 0,
+          bearing: 0,
+          attributionControl: true,
+        });
+
+        map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+
+        const bindLineInteractions = () => {
+          const lineLayers = [
+            'jp-nationwide-rail-solid',
+            'jp-nationwide-rail-shinkansen',
+            'jp-itinerary-routes-solid',
+            'jp-itinerary-routes-dashed',
+            'jp-imported-tracks',
+          ];
+          lineLayers.forEach((layerId) => {
+            if (!map.getLayer(layerId)) return;
+            map.on('mouseenter', layerId, () => {
+              if (!pickModeRef.current && !measureModeRef.current) {
+                map.getCanvas().style.cursor = 'pointer';
+              }
+            });
+            map.on('mouseleave', layerId, () => {
+              if (!pickModeRef.current && !measureModeRef.current) {
+                map.getCanvas().style.cursor = '';
+              }
+            });
+            map.on('click', layerId, (ev) => {
+              if (pickModeRef.current || measureModeRef.current) return;
+              const feat = ev.features?.[0];
+              if (!feat) return;
+              const p = feat.properties || {};
+              let html = '';
+              if (layerId.startsWith('jp-nationwide-rail')) {
+                html = `
+                  <div>
+                    <div class="jp-popup-title">${escapeHtml(p.name || '')}</div>
+                    <div class="jp-popup-sub">${escapeHtml(p.operator || '')} · ${escapeHtml(t(langRef.current, `rail.cat.${p.catGroup || 'jr'}`))}</div>
+                    <div style="font-size:11.5px;color:#334155;">${escapeHtml(String(p.stations || 0))} ${escapeHtml(t(langRef.current, 'rail.stationsUnit'))} · ${escapeHtml(String(p.km || 0))} km</div>
+                  </div>
+                `;
+              } else if (layerId === 'jp-imported-tracks') {
+                html = `
+                  <div>
+                    <div class="jp-popup-title">${escapeHtml(p.name || 'Track')}</div>
+                    <div class="jp-popup-sub">${escapeHtml(String(p.distanceKm || 0))} km</div>
+                  </div>
+                `;
+              } else {
+                html = `<div style="font-weight:700;font-size:12px;">${escapeHtml(p.label || '')}</div>`;
+              }
+              openDetailPopup(ev.lngLat, html);
+            });
+          });
+        };
+
+        map.on('style.load', () => {
+          ensureCustomSourcesAndLayers(map);
+          styleReadyRef.current = true;
+          syncAllVectorSourcesRef.current?.();
+          bindLineInteractions();
+        });
+
+        map.on('error', () => {
+          // If OpenFreeMap remote style fails (e.g. offline/blocked), fall back once to OSM raster
+          if (!styleReadyRef.current && basemapRef.current === 'openfreemap' && !fallbackAttemptedRef.current) {
+            fallbackAttemptedRef.current = true;
+            setBasemap('osm');
+          }
+        });
+
+        map.on('click', (e) => {
+          if (pickModeRef.current) {
+            onPickCoordsRef.current?.({
+              lat: Number(e.lngLat.lat.toFixed(6)),
+              lng: Number(e.lngLat.lng.toFixed(6)),
+            });
+            return;
+          }
+          if (measureModeRef.current) {
+            setMeasurePoints((prev) => [...prev, [e.lngLat.lat, e.lngLat.lng]]);
+          }
+        });
+
+        canvasEl = map.getCanvas();
+        onContextLost = (ev) => {
+          ev.preventDefault();
+          setWebglLost(true);
+        };
+        onContextRestored = () => {
+          setWebglLost(false);
+          try {
+            map.resize();
+            ensureCustomSourcesAndLayers(map);
+            syncAllVectorSourcesRef.current?.();
+          } catch {
+            // Ignore
+          }
+        };
+        canvasEl.addEventListener('webglcontextlost', onContextLost, false);
+        canvasEl.addEventListener('webglcontextrestored', onContextRestored, false);
+
+        mapRef.current = map;
+        setMapReady(true);
+
+        ro = new ResizeObserver(() => {
+          if (!mapRef.current) return;
+          try {
+            mapRef.current.resize();
+            flushPendingViewportRef.current?.();
+          } catch {
+            // Ignore resize race
+          }
+        });
+        ro.observe(containerRef.current);
+      })
+      .catch(() => {
+        if (!cancelled) setWebglError(true);
+      });
+
+    return () => {
+      cancelled = true;
+      setMapReady(false);
+      styleReadyRef.current = false;
+      if (ro) ro.disconnect();
+      OSM_CATEGORIES.forEach((cat) => {
+        osmControllersRef.current[cat]?.abort();
+        removeMarkerList({ current: osmMarkersRef.current[cat] });
+        osmMarkersRef.current[cat] = [];
+      });
+      removeMarkerList(stopMarkersRef);
+      removeMarkerList(gourmetMarkersRef);
+      removeMarkerList(photoMarkersRef);
+      removeMarkerList(railDotMarkersRef);
+      removeMarkerList(railLabelMarkersRef);
+      if (activePopupRef.current) {
+        try {
+          activePopupRef.current.remove();
+        } catch {
+          // Ignore
+        }
+        activePopupRef.current = null;
+      }
+      if (canvasEl && onContextLost) canvasEl.removeEventListener('webglcontextlost', onContextLost);
+      if (canvasEl && onContextRestored) canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
+      if (map) {
+        try {
+          map.remove();
+        } catch {
+          // Ignore
+        }
+      }
+      mapRef.current = null;
+    };
+  }, [mapNonce, openDetailPopup]);
+
+  // Resize and flush deferred viewport when container becomes visible (mobile cold start)
+  useEffect(() => {
+    if (!isVisible || !mapReady || !mapRef.current) return undefined;
     const rafId = requestAnimationFrame(() => {
-      mapRef.current?.invalidateSize({ animate: false });
+      try {
+        mapRef.current?.resize();
+      } catch {
+        // Ignore
+      }
       flushPendingViewport();
     });
     const id = setTimeout(() => {
-      mapRef.current?.invalidateSize({ animate: false });
+      try {
+        mapRef.current?.resize();
+      } catch {
+        // Ignore
+      }
       flushPendingViewport();
       const current = osmTogglesRef.current;
       OSM_CATEGORIES.forEach((cat) => {
-        if (current[cat]) {
-          refreshSingleOsmCategoryRef.current?.(cat, true);
-        }
+        if (current[cat]) refreshSingleOsmCategoryRef.current?.(cat, true);
       });
-    }, 140);
+      renderRailStationLabelsRef.current?.();
+    }, 150);
     return () => {
       cancelAnimationFrame(rafId);
       clearTimeout(id);
     };
-  }, [isVisible, flushPendingViewport]);
+  }, [isVisible, mapReady, flushPendingViewport]);
 
   // Cursor style for Pick/Measure modes
   useEffect(() => {
-    if (!containerRef.current) return;
-    containerRef.current.style.cursor = pickMode || measureMode ? 'crosshair' : '';
-  }, [pickMode, measureMode]);
-
-  // Switch Basemap
-  useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
+    try {
+      map.getCanvas().style.cursor = pickMode || measureMode ? 'crosshair' : '';
+    } catch {
+      // Ignore
     }
-    const cfg = BASEMAPS[basemap] || BASEMAPS.osm;
-    tileLayerRef.current = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      maxZoom: cfg.maxZoom,
-    }).addTo(map);
-  }, [basemap]);
+  }, [pickMode, measureMode, mapReady]);
 
-  // Build 1 independent Leaflet LayerGroup per Day
+  // Switch Basemap (re-adds custom GeoJSON layers automatically on style.load)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
+    if (!styleReadyRef.current && basemap === 'openfreemap') return;
+    styleReadyRef.current = false;
+    map.setStyle(getMapStyle(basemap));
+  }, [basemap, mapReady]);
 
-    // Clean previous day layers
-    dayLayerGroupsRef.current.forEach((grp) => {
-      if (map.hasLayer(grp)) map.removeLayer(grp);
+  // Helper to sync ALL GeoJSON GPU vector sources
+  const syncItineraryRoutes = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    const { solid, dashed } = buildItineraryRoutesGeoJson(trip, visibleDayIds, realRoutesByLegKey, {
+      getDayColor,
+      isRoadRoutableMode,
+      buildLegCacheKey,
+      haversineKm,
+      formatModeLabel: (m) => t(lang, `itinerary.modes.${m}`),
+      realBadge: t(lang, 'routing.realBadge'),
     });
-    dayLayerGroupsRef.current.clear();
-    markersByIdRef.current.clear();
+    setGeoJsonSource(map, 'jp-itinerary-routes-solid', solid);
+    setGeoJsonSource(map, 'jp-itinerary-routes-dashed', dashed);
+  }, [trip, visibleDayIds, realRoutesByLegKey, lang]);
+
+  const syncNationwideRail = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    const { solid, shinkansen } = buildNationwideRailGeoJson(railDataset, nationwideRailToggles);
+    setGeoJsonSource(map, 'jp-nationwide-rail-solid', solid);
+    setGeoJsonSource(map, 'jp-nationwide-rail-shinkansen', shinkansen);
+  }, [railDataset, nationwideRailToggles]);
+
+  const syncRailHighlight = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    setGeoJsonSource(map, 'jp-rail-highlight', buildRailHighlightGeoJson(selectedRailHighlight));
+  }, [selectedRailHighlight]);
+
+  const syncImportedTracks = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    setGeoJsonSource(map, 'jp-imported-tracks', buildImportedTracksGeoJson(trip?.importedTracks));
+  }, [trip?.importedTracks]);
+
+  const syncMeasure = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    const { line, points } = buildMeasureGeoJson(measurePoints);
+    setGeoJsonSource(map, 'jp-measure-line', line);
+    setGeoJsonSource(map, 'jp-measure-points', points);
+  }, [measurePoints]);
+
+  syncAllVectorSourcesRef.current = () => {
+    syncNationwideRail();
+    syncImportedTracks();
+    syncItineraryRoutes();
+    syncRailHighlight();
+    syncMeasure();
+    setGeoJsonSource(mapRef.current, 'jp-user-location', userLocationFcRef.current);
+  };
+
+  useEffect(() => {
+    syncItineraryRoutes();
+  }, [syncItineraryRoutes, mapReady]);
+
+  useEffect(() => {
+    syncNationwideRail();
+  }, [syncNationwideRail, mapReady]);
+
+  useEffect(() => {
+    syncRailHighlight();
+  }, [syncRailHighlight, mapReady]);
+
+  useEffect(() => {
+    syncImportedTracks();
+  }, [syncImportedTracks, mapReady]);
+
+  useEffect(() => {
+    syncMeasure();
+  }, [syncMeasure, mapReady]);
+
+  // Fit bounds when trip / visibleDayIds changes
+  useEffect(() => {
+    if (!mapReady) return;
+    const boundsPoints = [];
+    (trip?.days || []).forEach((day) => {
+      if (visibleDayIds[day.id] === false) return;
+      (day.stops || []).forEach((s) => {
+        if (isValidLatLng(s?.lat, s?.lng)) {
+          boundsPoints.push([Number(s.lat), Number(s.lng)]);
+        }
+      });
+    });
+    if (boundsPoints.length && !focusTarget && !selectedRailHighlight) {
+      safeFitBounds(boundsPoints, { padding: [46, 46], maxZoom: 14, animate: true });
+    }
+  }, [trip?.id, visibleDayIds, mapReady, safeFitBounds]);
+
+  // Render numbered itinerary SVG stop markers (zIndex 35, selected 60)
+  useEffect(() => {
+    const map = mapRef.current;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl || !mapReady) return;
+
+    removeMarkerList(stopMarkersRef);
+    stopMetaByIdRef.current.clear();
 
     const days = trip?.days || [];
-
     days.forEach((day, dIdx) => {
-      const dayGroup = L.layerGroup();
+      if (visibleDayIds[day.id] === false) return;
       const color = getDayColor(dIdx);
-      const stops = (day.stops || []).filter(
-        (s) => Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng)),
-      );
-
-      for (let i = 1; i < stops.length; i += 1) {
-        const a = stops[i - 1];
-        const b = stops[i];
-        const mode = b.modeFromPrev || 'rail';
-        const legKey = isRoadRoutableMode(mode) ? buildLegCacheKey(mode, a, b) : '';
-        const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
-        const km = realRoute
-          ? Number(realRoute.distanceKm)
-          : haversineKm([Number(a.lat), Number(a.lng)], [Number(b.lat), Number(b.lng)]);
-        const linePts =
-          realRoute && Array.isArray(realRoute.points) && realRoute.points.length >= 2
-            ? realRoute.points
-            : [
-                [Number(a.lat), Number(a.lng)],
-                [Number(b.lat), Number(b.lng)],
-              ];
-        const line = L.polyline(linePts, {
-          pane: 'routePane',
-          color,
-          weight: realRoute ? 4.5 : mode === 'walk' ? 3 : 4,
-          opacity: realRoute ? 0.94 : 0.85,
-          dashArray: realRoute
-            ? undefined
-            : mode === 'walk'
-              ? '5, 6'
-              : mode === 'shinkansen'
-                ? '10, 4'
-                : undefined,
-        });
-        const suffix = realRoute
-          ? ` · ${realRoute.durationMin}m (${t(lang, 'routing.realBadge')})`
-          : '';
-        line.bindTooltip(
-          `D${dIdx + 1} · ${km.toFixed(1)} km · ${t(lang, `itinerary.modes.${mode}`)}${suffix}`,
-          { sticky: true },
-        );
-        line.addTo(dayGroup);
-      }
+      const stops = (day.stops || []).filter((s) => isValidLatLng(s?.lat, s?.lng));
 
       stops.forEach((stop, sIdx) => {
         const lat = Number(stop.lat);
         const lng = Number(stop.lng);
         const isSelected = stop.id === selectedStopId;
-        const icon = L.divIcon({
-          className: 'jp-pin-hit',
-          html: buildNumberedStopPinHtml({
-            dayNumber: dIdx + 1,
-            order: sIdx + 1,
-            category: stop.category || 'sight',
-            bg: color,
-            selected: isSelected,
-          }),
-          iconSize: [58, 28],
-          iconAnchor: [29, 14],
+        const html = buildNumberedStopPinHtml({
+          dayNumber: dIdx + 1,
+          order: sIdx + 1,
+          category: stop.category || 'sight',
+          bg: color,
+          selected: isSelected,
         });
+        const el = createMarkerElement(html, 58, 28, isSelected ? 60 : 35);
 
         const detailKey = `stop_${stop.id}`;
         detailRegistryRef.current.set(detailKey, {
@@ -688,88 +1124,48 @@ export default function JapanMapCanvas({
           </div>
         `;
 
-        const marker = L.marker([lat, lng], {
-          icon,
-          pane: 'itineraryPane',
-          zIndexOffset: isSelected ? 500 : dIdx * 20 + sIdx,
-        });
-        marker.bindPopup(popupHtml);
-        marker.on('click', () => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (pickModeRef.current || measureModeRef.current) return;
           onSelectStopRef.current?.(stop.id);
+          openDetailPopup([lng, lat], popupHtml, detailKey);
         });
-        marker.addTo(dayGroup);
-        markersByIdRef.current.set(stop.id, {
-          marker,
+
+        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([lng, lat])
+          .addTo(map);
+        stopMarkersRef.current.push(marker);
+        stopMetaByIdRef.current.set(stop.id, {
+          el,
           dayNumber: dIdx + 1,
           order: sIdx + 1,
           category: stop.category || 'sight',
           bg: color,
         });
       });
-
-      dayLayerGroupsRef.current.set(day.id, dayGroup);
-      if (visibleDayIds[day.id] !== false) {
-        dayGroup.addTo(map);
-      }
     });
-  }, [trip, lang, ratesFromHkd, realRoutesByLegKey]);
+  }, [trip, visibleDayIds, lang, ratesFromHkd, mapReady, openDetailPopup]);
 
-  // Attach / detach each Day's independent LayerGroup according to visibleDayIds
+  // Update selected stop pulse ring in-place without destroying markers or popups
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const boundsPoints = [];
-    (trip?.days || []).forEach((day) => {
-      const grp = dayLayerGroupsRef.current.get(day.id);
-      if (!grp) return;
-      const shouldShow = visibleDayIds[day.id] !== false;
-      if (shouldShow) {
-        if (!map.hasLayer(grp)) grp.addTo(map);
-        (day.stops || []).forEach((s) => {
-          if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))) {
-            boundsPoints.push([Number(s.lat), Number(s.lng)]);
-          }
-        });
-      } else if (map.hasLayer(grp)) {
-        map.removeLayer(grp);
-      }
-    });
-
-    if (boundsPoints.length && !focusTarget && !selectedRailHighlight) {
-      safeFitBounds(boundsPoints, { padding: [46, 46], maxZoom: 14, animate: true });
-    }
-  }, [trip, visibleDayIds, safeFitBounds]);
-
-  // Update selected stop ring icon in-place without clearing markers or closing popups
-  useEffect(() => {
-    markersByIdRef.current.forEach((meta, id) => {
+    stopMetaByIdRef.current.forEach((meta, id) => {
       const isSel = id === selectedStopId;
-      meta.marker.setIcon(
-        L.divIcon({
-          className: 'jp-pin-hit',
-          html: buildNumberedStopPinHtml({
-            dayNumber: meta.dayNumber,
-            order: meta.order,
-            category: meta.category,
-            bg: meta.bg,
-            selected: isSel,
-          }),
-          iconSize: [58, 28],
-          iconAnchor: [29, 14],
-        }),
-      );
-      meta.marker.setZIndexOffset(isSel ? 500 : meta.dayNumber * 20 + meta.order);
+      meta.el.innerHTML = buildNumberedStopPinHtml({
+        dayNumber: meta.dayNumber,
+        order: meta.order,
+        category: meta.category,
+        bg: meta.bg,
+        selected: isSel,
+      });
+      meta.el.style.zIndex = String(isSel ? 60 : 35);
     });
   }, [selectedStopId]);
 
   // Fly to explicit focusTarget
   useEffect(() => {
-    if (!focusTarget || !isValidLatLng(focusTarget.lat, focusTarget.lng)) {
-      return;
-    }
+    if (!mapReady || !focusTarget || !isValidLatLng(focusTarget.lat, focusTarget.lng)) return;
     safeFlyTo(focusTarget.lat, focusTarget.lng, focusTarget.zoom || 15, { duration: 0.6 });
-  }, [focusTarget, safeFlyTo]);
+  }, [focusTarget, mapReady, safeFlyTo]);
 
   // Lazy-load nationwide Japan railway geometries & stations on first enable
   useEffect(() => {
@@ -794,87 +1190,22 @@ export default function JapanMapCanvas({
     };
   }, [anyNationwideRailOn, railDataset, railStationsDataset, loadingNationwideRail]);
 
-  // Render 5 independent Nationwide Japan Railway categories (Shinkansen / JR / Metro / Private / Other)
+  // Fit bounds when highlighted rail line / limited express changes
   useEffect(() => {
-    const renderer = railCanvasRendererRef.current;
-    if (!renderer) return;
-
-    RAIL_CATEGORIES.forEach(({ id: catId }) => {
-      const grp = nationwideRailLayersRef.current[catId];
-      if (!grp) return;
-      grp.clearLayers();
-      if (!nationwideRailToggles?.[catId] || !railDataset?.lines) return;
-
-      const weight =
-        catId === 'shinkansen' ? 4 : catId === 'jr' ? 2.6 : catId === 'metro' ? 2.8 : 2.2;
-      const dash = catId === 'shinkansen' ? '10, 5' : undefined;
-
-      railDataset.lines.forEach((ln) => {
-        if (ln.catGroup !== catId || !ln.segments?.length) return;
-        const popupHtml = `
-          <div>
-            <div class="jp-popup-title">${escapeHtml(ln.n)}</div>
-            <div class="jp-popup-sub">${escapeHtml(ln.o)} · ${escapeHtml(t(lang, `rail.cat.${catId}`))}</div>
-            <div style="font-size:11.5px;color:#334155;">${ln.st} ${escapeHtml(t(lang, 'rail.stationsUnit'))} · ${ln.km} km</div>
-          </div>
-        `;
-        ln.segments.forEach((seg) => {
-          if (!seg || seg.length < 2) return;
-          L.polyline(seg, {
-            pane: 'nationwideRailPane',
-            renderer,
-            color: ln.color,
-            weight,
-            opacity: catId === 'shinkansen' ? 0.92 : 0.78,
-            dashArray: dash,
-          })
-            .bindTooltip(`${ln.n} (${ln.o})`, { sticky: true })
-            .bindPopup(popupHtml)
-            .addTo(grp);
-        });
+    if (!mapReady || !selectedRailHighlight) return;
+    const boundsPts = [];
+    (selectedRailHighlight.segments || []).forEach((seg) => {
+      (seg || []).forEach((pt) => {
+        if (Array.isArray(pt) && isValidLatLng(pt[0], pt[1])) {
+          boundsPts.push([Number(pt[0]), Number(pt[1])]);
+        }
       });
     });
-  }, [railDataset, nationwideRailToggles, lang]);
-
-  // Render Highlighted Rail Line / Limited Express / Point-to-Point Route (tracks on railHighlightPane 470)
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = railHighlightLayerRef.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
-    if (!selectedRailHighlight) return;
-
-    const color = selectedRailHighlight.color || '#0b5cab';
-    const segs = selectedRailHighlight.segments || [];
-    const boundsPts = [];
-
-    segs.forEach((seg) => {
-      const cleanSeg = (seg || []).filter((pt) => Array.isArray(pt) && isValidLatLng(pt[0], pt[1]));
-      if (cleanSeg.length < 2) return;
-      cleanSeg.forEach((pt) => boundsPts.push(pt));
-      // White outer casing for crisp visibility over any basemap
-      L.polyline(cleanSeg, {
-        pane: 'railHighlightPane',
-        color: '#ffffff',
-        weight: 8,
-        opacity: 0.9,
-      }).addTo(layer);
-      L.polyline(cleanSeg, {
-        pane: 'railHighlightPane',
-        color,
-        weight: 4.5,
-        opacity: 1,
-      })
-        .bindTooltip(selectedRailHighlight.name || '', { sticky: true })
-        .addTo(layer);
-    });
-
     (selectedRailHighlight.stops || []).forEach((st) => {
       if (isValidLatLng(st?.lat, st?.lng)) {
         boundsPts.push([Number(st.lat), Number(st.lng)]);
       }
     });
-
     if (selectedRailHighlight.bb && selectedRailHighlight.bb.length === 4) {
       const [s, w, n, e] = selectedRailHighlight.bb;
       safeFitBounds(
@@ -887,28 +1218,34 @@ export default function JapanMapCanvas({
     } else if (boundsPts.length >= 2) {
       safeFitBounds(boundsPts, { padding: [46, 46], maxZoom: 13, animate: true });
     }
-  }, [selectedRailHighlight, safeFitBounds]);
+  }, [selectedRailHighlight, mapReady, safeFitBounds]);
 
-  // High-Z Rail Station Dots (474) & Station Name Labels (476) strictly ABOVE all route lines,
-  // with screen-space collision avoidance & zoom-aware progressive display (Rule 3.A)
+  // High-Z Rail Station Dots (zIndex 28) & Anti-Collision Labels (zIndex 30) using map.project()
   const renderRailStationLabels = useCallback(() => {
     const map = mapRef.current;
-    const dotLayer = railStationDotLayerRef.current;
-    const labelLayer = railStationLabelLayerRef.current;
-    if (!map || !dotLayer || !labelLayer) return;
+    const maplibregl = maplibreglRef.current;
+    const container = containerRef.current;
+    if (!map || !maplibregl || !container) return;
 
-    dotLayer.clearLayers();
-    labelLayer.clearLayers();
+    removeMarkerList(railDotMarkersRef);
+    removeMarkerList(railLabelMarkersRef);
 
-    const size = map.getSize();
-    if (!size || size.x < 60 || size.y < 60) return;
+    if (container.clientWidth < 60 || container.clientHeight < 60) return;
 
     const hlStops = selectedRailHighlight?.stops || [];
     const hasNetLayers = anyNationwideRailOn && Boolean(railStationsDataset?.stations?.length);
     if (!hlStops.length && !hasNetLayers) return;
 
     const zoom = map.getZoom();
-    const viewBounds = map.getBounds().pad(0.12);
+    const b = map.getBounds();
+    const latPad = (b.getNorth() - b.getSouth()) * 0.12;
+    const lngPad = (b.getEast() - b.getWest()) * 0.12;
+    const inPaddedView = (lat, lng) =>
+      lat >= b.getSouth() - latPad &&
+      lat <= b.getNorth() + latPad &&
+      lng >= b.getWest() - lngPad &&
+      lng <= b.getEast() + lngPad;
+
     const placedBoxes = [];
     const seenStationKeys = new Set();
 
@@ -946,8 +1283,8 @@ export default function JapanMapCanvas({
         y1: py - height - 7 - pad,
         y2: py - 5 + pad,
       };
-      for (const b of placedBoxes) {
-        if (!(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)) {
+      for (const other of placedBoxes) {
+        if (!(box.x2 < other.x1 || box.x1 > other.x2 || box.y2 < other.y1 || box.y1 > other.y2)) {
           return false;
         }
       }
@@ -955,27 +1292,38 @@ export default function JapanMapCanvas({
       return true;
     };
 
-    const addStationLabel = (lat, lng, name, color, isHighlighted, onClickFn) => {
-      const cls = isHighlighted ? 'jp-rail-st-label jp-rail-st-label--hl' : 'jp-rail-st-label jp-rail-st-label--net';
-      const icon = L.divIcon({
-        className: 'jp-rail-st-label-wrap',
-        html: `<div class="${cls}" style="--st-col:${escapeHtml(color)}">${escapeHtml(name)}</div>`,
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-      });
-      const marker = L.marker([lat, lng], {
-        icon,
-        pane: 'railStationLabelPane',
-        zIndexOffset: isHighlighted ? 300 : 100,
-      });
-      marker.on('click', (ev) => {
-        L.DomEvent.stopPropagation(ev);
+    const addStationDot = (lat, lng, color, radius, onClickFn) => {
+      const sz = Math.round(radius * 2 + 5);
+      const html = `<div style="width:${sz}px;height:${sz}px;border-radius:999px;background:#ffffff;border:2.2px solid ${escapeHtml(color)};box-sizing:border-box;"></div>`;
+      const el = createMarkerElement(html, sz, sz, 28);
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         onClickFn();
       });
-      marker.addTo(labelLayer);
+      railDotMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map),
+      );
     };
 
-    // Priority 1: Highlighted Express / Shinkansen / Nationwide Line stations
+    const addStationLabel = (lat, lng, name, color, isHighlighted, onClickFn) => {
+      const cls = isHighlighted ? 'jp-rail-st-label jp-rail-st-label--hl' : 'jp-rail-st-label jp-rail-st-label--net';
+      const el = document.createElement('div');
+      el.className = 'jp-rail-st-label-wrap';
+      el.style.zIndex = String(isHighlighted ? 32 : 30);
+      el.style.cursor = 'pointer';
+      el.innerHTML = `<div class="${cls}" style="--st-col:${escapeHtml(color)}">${escapeHtml(name)}</div>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onClickFn();
+      });
+      railLabelMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -7] })
+          .setLngLat([lng, lat])
+          .addTo(map),
+      );
+    };
+
+    // Priority 1: Highlighted express / shinkansen / selected line stations
     if (hlStops.length > 0) {
       const hlColor = selectedRailHighlight?.color || '#0b5cab';
       const hlName = selectedRailHighlight?.name || '';
@@ -991,35 +1339,22 @@ export default function JapanMapCanvas({
                 ? 2
                 : 1,
         }))
-        .sort((a, b) => b.priority - a.priority);
+        .sort((a, b2) => b2.priority - a.priority);
 
       prioritized.forEach(({ st }) => {
         const lat = Number(st.lat);
         const lng = Number(st.lng);
-        const key = `${st.name}_${lat.toFixed(3)}_${lng.toFixed(3)}`;
-        seenStationKeys.add(key);
-
-        const dot = L.circleMarker([lat, lng], {
-          pane: 'railStationDotPane',
-          radius: 5,
-          color: hlColor,
-          weight: 2.5,
-          fillColor: '#ffffff',
-          fillOpacity: 1,
-        });
-        dot.bindTooltip(st.name, { direction: 'top', offset: [0, -6] });
-        dot.on('click', () => openStationDetail(st, hlOp, hlName));
-        dot.addTo(dotLayer);
-
-        if (!viewBounds.contains([lat, lng])) return;
-        const pt = map.latLngToContainerPoint([lat, lng]);
+        seenStationKeys.add(`${st.name}_${lat.toFixed(3)}_${lng.toFixed(3)}`);
+        addStationDot(lat, lng, hlColor, 4.5, () => openStationDetail(st, hlOp, hlName));
+        if (!inPaddedView(lat, lng)) return;
+        const pt = map.project([lng, lat]);
         if (tryReserveBox(pt.x, pt.y, st.name, true)) {
           addStationLabel(lat, lng, st.name, hlColor, true, () => openStationDetail(st, hlOp, hlName));
         }
       });
     }
 
-    // Priority 2: Enabled Nationwide Railway Map Layer stations (zoom-gated + viewport-culled)
+    // Priority 2: Enabled nationwide rail stations (zoom-gated + viewport-culled)
     if (hasNetLayers) {
       const catColorMap = Object.fromEntries(RAIL_CATEGORIES.map((c) => [c.id, c.color]));
       const candidates = [];
@@ -1031,7 +1366,7 @@ export default function JapanMapCanvas({
           Boolean(nationwideRailToggles?.[st.catGroup]) ||
           (isShinkansenSt && Boolean(nationwideRailToggles?.shinkansen));
         if (!catEnabled) continue;
-        if (!viewBounds.contains([st.lat, st.lng])) continue;
+        if (!inPaddedView(st.lat, st.lng)) continue;
 
         const lineCount = st.lines?.length || 1;
         if (zoom < 10 && !isShinkansenSt && lineCount < 4) continue;
@@ -1047,41 +1382,34 @@ export default function JapanMapCanvas({
         });
       }
 
-      candidates.sort((a, b) => b.score - a.score);
+      candidates.sort((a, b2) => b2.score - a.score);
       const maxLabels = zoom >= 13 ? 110 : zoom >= 11 ? 70 : 42;
       let renderedLabels = 0;
 
       for (const { st, isShinkansenSt } of candidates) {
         if (renderedLabels >= maxLabels) break;
-        const pt = map.latLngToContainerPoint([st.lat, st.lng]);
-        const stColor = isShinkansenSt && nationwideRailToggles?.shinkansen
-          ? catColorMap.shinkansen
-          : catColorMap[st.catGroup] || '#334155';
+        const pt = map.project([st.lng, st.lat]);
+        const stColor =
+          isShinkansenSt && nationwideRailToggles?.shinkansen
+            ? catColorMap.shinkansen
+            : catColorMap[st.catGroup] || '#334155';
 
         if (tryReserveBox(pt.x, pt.y, st.name, false)) {
           renderedLabels += 1;
-          const dot = L.circleMarker([st.lat, st.lng], {
-            pane: 'railStationDotPane',
-            radius: isShinkansenSt ? 4.2 : 3.2,
-            color: stColor,
-            weight: 2,
-            fillColor: '#ffffff',
-            fillOpacity: 1,
-          });
-          dot.on('click', () => openStationDetail(st));
-          dot.addTo(dotLayer);
-
+          addStationDot(st.lat, st.lng, stColor, isShinkansenSt ? 4 : 3, () => openStationDetail(st));
           addStationLabel(st.lat, st.lng, st.name, stColor, false, () => openStationDetail(st));
         }
       }
     }
   }, [selectedRailHighlight, anyNationwideRailOn, nationwideRailToggles, railStationsDataset]);
 
-  // Re-render high-z station labels on highlight/layer/visibility change and map move/zoom
+  renderRailStationLabelsRef.current = renderRailStationLabels;
+
   useEffect(() => {
+    if (!mapReady) return undefined;
     renderRailStationLabels();
     const map = mapRef.current;
-    if (!map) return;
+    if (!map) return undefined;
     const onViewportChange = () => renderRailStationLabels();
     map.on('moveend', onViewportChange);
     map.on('zoomend', onViewportChange);
@@ -1089,33 +1417,31 @@ export default function JapanMapCanvas({
       map.off('moveend', onViewportChange);
       map.off('zoomend', onViewportChange);
     };
-  }, [renderRailStationLabels, isVisible]);
+  }, [renderRailStationLabels, isVisible, mapReady]);
 
-  // Render Curated Gourmet Overlay
+  // Render Curated Gourmet Overlay (zIndex 22)
   useEffect(() => {
-    const layer = gourmetLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
+    const map = mapRef.current;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl || !mapReady) return;
+
+    removeMarkerList(gourmetMarkersRef);
     if (!showGourmet) return;
 
     (gourmetList || []).forEach((item) => {
-      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return;
+      if (!isValidLatLng(item.lat, item.lng)) return;
       const name = pickLocalized(item.name, lang);
       const links = buildGourmetLinks(item);
       const detailKey = `gourmet_${item.id}`;
       detailRegistryRef.current.set(detailKey, { kind: 'gourmet', item });
 
-      const icon = L.divIcon({
-        className: 'jp-pin-hit',
-        html: buildVectorPinHtml({
-          type: 'gourmet',
-          bg: item.hyakumeiten ? '#c2410c' : '#d97706',
-          size: 24,
-          label: item.tabelogScore ? String(item.tabelogScore.toFixed(2)) : '',
-        }),
-        iconSize: [64, 28],
-        iconAnchor: [32, 14],
+      const html = buildVectorPinHtml({
+        type: 'gourmet',
+        bg: item.hyakumeiten ? '#c2410c' : '#d97706',
+        size: 24,
+        label: item.tabelogScore ? String(item.tabelogScore.toFixed(2)) : '',
       });
+      const el = createMarkerElement(html, 64, 28, 22);
 
       const popupHtml = `
         <div>
@@ -1128,17 +1454,28 @@ export default function JapanMapCanvas({
           </div>
         </div>
       `;
-      L.marker([item.lat, item.lng], { icon, pane: 'gourmetPane' })
-        .bindPopup(popupHtml)
-        .addTo(layer);
-    });
-  }, [showGourmet, gourmetList, lang]);
 
-  // Render EXIF Photo GPS Footprints on photoFootprintPane (468)
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (pickModeRef.current || measureModeRef.current) return;
+        openDetailPopup([Number(item.lng), Number(item.lat)], popupHtml, detailKey);
+      });
+
+      gourmetMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([Number(item.lng), Number(item.lat)])
+          .addTo(map),
+      );
+    });
+  }, [showGourmet, gourmetList, lang, mapReady, openDetailPopup]);
+
+  // Render EXIF Photo GPS Footprints (zIndex 25)
   useEffect(() => {
-    const layer = photoFootprintLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
+    const map = mapRef.current;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl || !mapReady) return;
+
+    removeMarkerList(photoMarkersRef);
     const photos = trip?.photoFootprints || [];
     if (!showPhotos || photos.length === 0) return;
 
@@ -1147,16 +1484,8 @@ export default function JapanMapCanvas({
       const detailKey = `photo_${photo.id}`;
       detailRegistryRef.current.set(detailKey, { kind: 'photo', photo });
 
-      const icon = L.divIcon({
-        className: 'jp-svg-pin',
-        html: buildVectorPinHtml({
-          type: 'photo',
-          bg: '#db2777',
-          size: 26,
-        }),
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
+      const html = buildVectorPinHtml({ type: 'photo', bg: '#db2777', size: 26 });
+      const el = createMarkerElement(html, 28, 28, 25);
 
       const subParts = [
         photo.dayIndex !== null && photo.dayIndex !== undefined ? `Day ${photo.dayIndex + 1}` : '',
@@ -1174,191 +1503,246 @@ export default function JapanMapCanvas({
         </div>
       `;
 
-      L.marker([Number(photo.lat), Number(photo.lng)], { icon, pane: 'photoFootprintPane' })
-        .bindPopup(popupHtml)
-        .addTo(layer);
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (pickModeRef.current || measureModeRef.current) return;
+        openDetailPopup([Number(photo.lng), Number(photo.lat)], popupHtml, detailKey);
+      });
+
+      photoMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([Number(photo.lng), Number(photo.lat)])
+          .addTo(map),
+      );
     });
-  }, [showPhotos, trip?.photoFootprints, lang]);
+  }, [showPhotos, trip?.photoFootprints, lang, mapReady, openDetailPopup]);
 
-  // Independent per-category OSM POI fetcher & layer renderer (dedicated layer + AbortController per category!)
-  const refreshSingleOsmCategory = useCallback(async (category, enabled) => {
-    const map = mapRef.current;
-    const layer = osmLayersRef.current[category];
-    if (!map || !layer) return;
+  // Independent per-category OSM POI fetcher & renderer (lazy supercluster below Z15)
+  const refreshSingleOsmCategory = useCallback(
+    async (category, enabled) => {
+      const map = mapRef.current;
+      const maplibregl = maplibreglRef.current;
+      const container = containerRef.current;
+      if (!map || !maplibregl || !container) return;
 
-    // Abort only THIS category's previous in-flight request
-    osmControllersRef.current[category]?.abort();
-    osmControllersRef.current[category] = null;
+      osmControllersRef.current[category]?.abort();
+      osmControllersRef.current[category] = null;
 
-    if (!enabled) {
-      layer.clearLayers();
-      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
-      setOsmCountMap((prev) => ({ ...prev, [category]: null }));
-      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
-      if (!Object.values(osmTogglesRef.current).some(Boolean)) {
-        setZoomWarning(false);
-      }
-      return;
-    }
+      const clearCategory = () => {
+        const list = osmMarkersRef.current[category] || [];
+        list.forEach((m) => {
+          try {
+            m.remove();
+          } catch {
+            // Ignore
+          }
+        });
+        osmMarkersRef.current[category] = [];
+      };
 
-    const mapSize = map.getSize();
-    if (!mapSize || mapSize.x < 40 || mapSize.y < 40) {
-      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
-      return;
-    }
-
-    const minZoom = category === 'station' ? 11 : 12;
-    if (map.getZoom() < minZoom) {
-      layer.clearLayers();
-      setZoomWarning(true);
-      setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
-      setOsmCountMap((prev) => ({ ...prev, [category]: null }));
-      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
-      return;
-    }
-
-    const anyNeedsZoom = OSM_CATEGORIES.some((cat) => {
-      if (!osmTogglesRef.current[cat]) return false;
-      return map.getZoom() < (cat === 'station' ? 11 : 12);
-    });
-    setZoomWarning(anyNeedsZoom);
-
-    const controller = new AbortController();
-    osmControllersRef.current[category] = controller;
-    setOsmLoadingMap((prev) => ({ ...prev, [category]: true }));
-    setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
-
-    const paneMap = {
-      konbini: 'poiKonbiniPane',
-      drugstore: 'poiDrugstorePane',
-      cafe: 'poiCafePane',
-      station: 'poiStationPane',
-      toilet: 'poiToiletPane',
-    };
-
-    try {
-      const bounds = map.getBounds();
-      const { pois, failed } = await fetchOsmNearbyPoisWithStatus(category, bounds, controller.signal);
-      if (controller.signal.aborted) return;
-
-      if (failed) {
-        setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
+      if (!enabled) {
+        clearCategory();
+        setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
         setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+        setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
+        if (!Object.values(osmTogglesRef.current).some(Boolean)) {
+          setZoomWarning(false);
+        }
         return;
       }
 
-      layer.clearLayers();
-      const validPois = (pois || []).filter((poi) => isValidLatLng(poi?.lat, poi?.lng));
-      const paneName = paneMap[category] || 'poiKonbiniPane';
-      const renderSinglePoi = (poi) => {
-        const spec = buildOsmPoiPinSpec(poi);
-        const icon = L.divIcon({
-          className: 'jp-pin-hit',
-          html: spec.html,
-          iconSize: spec.iconSize,
-          iconAnchor: spec.iconAnchor,
-        });
-
-        const detailKey = `osm_${poi.id}`;
-        detailRegistryRef.current.set(detailKey, { kind: 'osm', poi });
-
-        let popupHtml = '';
-        if (category === 'station') {
-          popupHtml = buildStationPopupHtml(poi, detailKey, langRef.current, null, true);
-        } else {
-          const brandBadge =
-            category === 'konbini'
-              ? (() => {
-                  const th = getKonbiniBrandTheme(poi);
-                  return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${th.bg};color:#fff;font-size:10px;font-weight:800;margin-right:5px;">${escapeHtml(th.label)}</span>`;
-                })()
-              : '';
-          popupHtml = `
-            <div>
-              <div class="jp-popup-title">${brandBadge}${escapeHtml(poi.name)}</div>
-              <div class="jp-popup-sub">${escapeHtml(poi.brand || poi.operator || category.toUpperCase())}${poi.hours ? ` · ${escapeHtml(poi.hours)}` : ''}</div>
-              <div class="jp-popup-detail-footer">
-                <a href="https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
-                <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(langRef.current, 'map.detailsBtn'))}</button>
-              </div>
-            </div>
-          `;
-        }
-
-        L.marker([poi.lat, poi.lng], {
-          icon,
-          pane: paneName,
-        })
-          .bindPopup(popupHtml, { maxWidth: 280 })
-          .addTo(layer);
-      };
-
-      const currZoom = map.getZoom();
-      let didCluster = false;
-      if (clusterPoisRef.current && currZoom < 15 && validPois.length >= 8) {
-        const SuperclusterCtor = await loadSupercluster();
-        if (controller.signal.aborted) return;
-        if (typeof SuperclusterCtor === 'function') {
-          didCluster = true;
-          const index = new SuperclusterCtor({ radius: 44, maxZoom: 14 });
-          const features = validPois.map((poi, idx) => ({
-            type: 'Feature',
-            properties: { idx },
-            geometry: { type: 'Point', coordinates: [Number(poi.lng), Number(poi.lat)] },
-          }));
-          index.load(features);
-          const clusters = index.getClusters(
-            [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
-            Math.floor(currZoom),
-          );
-          const color = OSM_CLUSTER_COLORS[category] || '#0b5cab';
-
-          clusters.forEach((feat) => {
-            const [cLng, cLat] = feat.geometry.coordinates;
-            if (feat.properties?.cluster) {
-              const count = feat.properties.point_count;
-              const label = escapeHtml(feat.properties.point_count_abbreviated || String(count));
-              const size = count >= 30 ? 36 : count >= 10 ? 32 : 28;
-              const clusterIcon = L.divIcon({
-                className: 'jp-pin-hit',
-                html: `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="${color}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2.2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="11" font-weight="800" font-family="system-ui,sans-serif">${label}</text></svg>`,
-                iconSize: [size, size],
-                iconAnchor: [size / 2, size / 2],
-              });
-              const cm = L.marker([cLat, cLng], { icon: clusterIcon, pane: paneName });
-              cm.on('click', () => {
-                const expZoom = Math.min(16, index.getClusterExpansionZoom(feat.properties.cluster_id));
-                safeFlyTo(cLat, cLng, expZoom, { duration: 0.4 });
-              });
-              cm.addTo(layer);
-            } else {
-              const poi = validPois[feat.properties.idx];
-              if (poi) renderSinglePoi(poi);
-            }
-          });
-        }
-      }
-
-      if (!didCluster) {
-        validPois.forEach(renderSinglePoi);
-      }
-
-      setOsmCountMap((prev) => ({ ...prev, [category]: validPois.length }));
-      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
-    } catch {
-      if (!controller.signal.aborted) {
-        setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
-        setOsmCountMap((prev) => ({ ...prev, [category]: null }));
-      }
-    } finally {
-      if (osmControllersRef.current[category] === controller) {
-        osmControllersRef.current[category] = null;
+      if (container.clientWidth < 40 || container.clientHeight < 40) {
         setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+        return;
       }
-    }
-  }, [safeFlyTo]);
+
+      const minZoom = category === 'station' ? 11 : 12;
+      const currZoom = map.getZoom();
+      if (currZoom < minZoom) {
+        clearCategory();
+        setZoomWarning(true);
+        setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+        setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+        setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
+        return;
+      }
+
+      const anyNeedsZoom = OSM_CATEGORIES.some((cat) => {
+        if (!osmTogglesRef.current[cat]) return false;
+        return currZoom < (cat === 'station' ? 11 : 12);
+      });
+      setZoomWarning(anyNeedsZoom);
+
+      const controller = new AbortController();
+      osmControllersRef.current[category] = controller;
+      setOsmLoadingMap((prev) => ({ ...prev, [category]: true }));
+      setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
+
+      try {
+        const bounds = map.getBounds();
+        const { pois, failed } = await fetchOsmNearbyPoisWithStatus(category, bounds, controller.signal);
+        if (controller.signal.aborted) return;
+
+        if (failed) {
+          setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
+          setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+          return;
+        }
+
+        clearCategory();
+        const validPois = (pois || []).filter((poi) => isValidLatLng(poi?.lat, poi?.lng));
+        const zIndex = OSM_Z_INDEX[category] || 14;
+        const nextMarkers = [];
+
+        const addSinglePoi = (poi) => {
+          const spec = buildOsmPoiPinSpec(poi);
+          const el = createMarkerElement(spec.html, spec.iconSize[0], spec.iconSize[1], zIndex);
+          const detailKey = `osm_${poi.id}`;
+          detailRegistryRef.current.set(detailKey, { kind: 'osm', poi });
+
+          let popupHtml = '';
+          if (category === 'station') {
+            popupHtml = buildStationPopupHtml(poi, detailKey, langRef.current, null, true);
+          } else {
+            const brandBadge =
+              category === 'konbini'
+                ? (() => {
+                    const th = getKonbiniBrandTheme(poi);
+                    return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${th.bg};color:#fff;font-size:10px;font-weight:800;margin-right:5px;">${escapeHtml(th.label)}</span>`;
+                  })()
+                : '';
+            popupHtml = `
+              <div>
+                <div class="jp-popup-title">${brandBadge}${escapeHtml(poi.name)}</div>
+                <div class="jp-popup-sub">${escapeHtml(poi.brand || poi.operator || category.toUpperCase())}${poi.hours ? ` · ${escapeHtml(poi.hours)}` : ''}</div>
+                <div class="jp-popup-detail-footer">
+                  <a href="https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
+                  <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(langRef.current, 'map.detailsBtn'))}</button>
+                </div>
+              </div>
+            `;
+          }
+
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (pickModeRef.current || measureModeRef.current) return;
+            openDetailPopup(
+              [Number(poi.lng), Number(poi.lat)],
+              popupHtml,
+              detailKey,
+              category === 'station',
+              poi,
+            );
+          });
+
+          nextMarkers.push(
+            new maplibregl.Marker({ element: el, anchor: 'center' })
+              .setLngLat([Number(poi.lng), Number(poi.lat)])
+              .addTo(map),
+          );
+        };
+
+        let didCluster = false;
+        if (clusterPoisRef.current && currZoom < 15 && validPois.length >= 8) {
+          const SuperclusterCtor = await loadSupercluster();
+          if (controller.signal.aborted) return;
+          if (typeof SuperclusterCtor === 'function') {
+            didCluster = true;
+            const index = new SuperclusterCtor({ radius: 44, maxZoom: 14 });
+            const features = validPois.map((poi, idx) => ({
+              type: 'Feature',
+              properties: { idx },
+              geometry: { type: 'Point', coordinates: [Number(poi.lng), Number(poi.lat)] },
+            }));
+            index.load(features);
+            const clusters = index.getClusters(
+              [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+              Math.floor(currZoom),
+            );
+            const color = OSM_CLUSTER_COLORS[category] || '#0b5cab';
+
+            clusters.forEach((feat) => {
+              const [cLng, cLat] = feat.geometry.coordinates;
+              if (feat.properties?.cluster) {
+                const count = feat.properties.point_count;
+                const label = escapeHtml(feat.properties.point_count_abbreviated || String(count));
+                const size = count >= 30 ? 36 : count >= 10 ? 32 : 28;
+                const html = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="${color}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2.2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="11" font-weight="800" font-family="system-ui,sans-serif">${label}</text></svg>`;
+                const el = createMarkerElement(html, size, size, zIndex + 1);
+                el.addEventListener('click', (ev) => {
+                  ev.stopPropagation();
+                  const expZoom = Math.min(16, index.getClusterExpansionZoom(feat.properties.cluster_id));
+                  safeFlyTo(cLat, cLng, expZoom, { duration: 0.4 });
+                });
+                nextMarkers.push(
+                  new maplibregl.Marker({ element: el, anchor: 'center' })
+                    .setLngLat([cLng, cLat])
+                    .addTo(map),
+                );
+              } else {
+                const poi = validPois[feat.properties.idx];
+                if (poi) addSinglePoi(poi);
+              }
+            });
+          }
+        }
+
+        if (!didCluster) {
+          validPois.forEach(addSinglePoi);
+        }
+
+        osmMarkersRef.current[category] = nextMarkers;
+        setOsmCountMap((prev) => ({ ...prev, [category]: validPois.length }));
+        setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
+      } catch {
+        if (!controller.signal.aborted) {
+          setOsmErrorMap((prev) => ({ ...prev, [category]: true }));
+          setOsmCountMap((prev) => ({ ...prev, [category]: null }));
+        }
+      } finally {
+        if (osmControllersRef.current[category] === controller) {
+          osmControllersRef.current[category] = null;
+          setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
+        }
+      }
+    },
+    [safeFlyTo, openDetailPopup],
+  );
 
   refreshSingleOsmCategoryRef.current = refreshSingleOsmCategory;
+
+  useEffect(() => {
+    if (mapReady) refreshSingleOsmCategory('konbini', osmToggles.konbini);
+  }, [osmToggles.konbini, mapReady, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    if (mapReady) refreshSingleOsmCategory('drugstore', osmToggles.drugstore);
+  }, [osmToggles.drugstore, mapReady, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    if (mapReady) refreshSingleOsmCategory('cafe', osmToggles.cafe);
+  }, [osmToggles.cafe, mapReady, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    if (mapReady) refreshSingleOsmCategory('station', osmToggles.station);
+  }, [osmToggles.station, mapReady, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    if (mapReady) refreshSingleOsmCategory('toilet', osmToggles.toilet);
+  }, [osmToggles.toilet, mapReady, refreshSingleOsmCategory]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return undefined;
+    const onMoveEnd = () => {
+      const current = osmTogglesRef.current;
+      OSM_CATEGORIES.forEach((cat) => {
+        if (current[cat]) refreshSingleOsmCategory(cat, true);
+      });
+    };
+    map.on('moveend', onMoveEnd);
+    return () => map.off('moveend', onMoveEnd);
+  }, [mapReady, refreshSingleOsmCategory]);
 
   const handleZoomForOsm = useCallback(() => {
     const map = mapRef.current;
@@ -1367,92 +1751,18 @@ export default function JapanMapCanvas({
     safeFlyTo(center.lat, center.lng, 14, { duration: 0.45 });
   }, [safeFlyTo]);
 
-  // Independent effect for each of the 5 OSM categories so toggling 1 never triggers the other 4
-  useEffect(() => {
-    refreshSingleOsmCategory('konbini', osmToggles.konbini);
-  }, [osmToggles.konbini, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    refreshSingleOsmCategory('drugstore', osmToggles.drugstore);
-  }, [osmToggles.drugstore, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    refreshSingleOsmCategory('cafe', osmToggles.cafe);
-  }, [osmToggles.cafe, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    refreshSingleOsmCategory('station', osmToggles.station);
-  }, [osmToggles.station, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    refreshSingleOsmCategory('toilet', osmToggles.toilet);
-  }, [osmToggles.toilet, refreshSingleOsmCategory]);
-
-  // Refresh active OSM layers independently on map pan/zoom
-  useEffect(() => {
+  const handleToggle3d = () => {
     const map = mapRef.current;
-    if (!map) return;
-    const onMoveEnd = () => {
-      const current = osmTogglesRef.current;
-      OSM_CATEGORIES.forEach((cat) => {
-        if (current[cat]) {
-          refreshSingleOsmCategory(cat, true);
-        }
+    const next = !view3d;
+    setView3d(next);
+    if (map) {
+      map.easeTo({
+        pitch: next ? 52 : 0,
+        bearing: next ? -18 : 0,
+        duration: 500,
       });
-    };
-    map.on('moveend', onMoveEnd);
-    return () => map.off('moveend', onMoveEnd);
-  }, [refreshSingleOsmCategory]);
-
-  // Render Measure Ruler
-  useEffect(() => {
-    const layer = measureLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    if (!measurePoints.length) return;
-
-    if (measurePoints.length >= 2) {
-      L.polyline(measurePoints, {
-        pane: 'measurePane',
-        color: '#0f172a',
-        weight: 3,
-        dashArray: '6, 5',
-      }).addTo(layer);
     }
-
-    measurePoints.forEach((pt, idx) => {
-      L.circleMarker(pt, {
-        pane: 'measurePane',
-        radius: 5,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: idx === 0 ? '#0d9468' : '#0b5cab',
-        fillOpacity: 1,
-      }).addTo(layer);
-    });
-  }, [measurePoints]);
-
-  // Render Imported KML/KMZ/GPX Tracks
-  useEffect(() => {
-    const layer = importedTracksLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    const tracks = trip?.importedTracks || [];
-    tracks.forEach((trk) => {
-      if (!Array.isArray(trk?.points) || trk.points.length < 2) return;
-      const line = L.polyline(trk.points, {
-        pane: 'routePane',
-        color: trk.color || '#0ea5e9',
-        weight: 4,
-        opacity: 0.9,
-        dashArray: '8, 5',
-      });
-      line.bindTooltip(`${escapeHtml(trk.name || 'Track')} · ${trk.distanceKm || 0} km`, {
-        sticky: true,
-      });
-      line.addTo(layer);
-    });
-  }, [trip?.importedTracks, lang]);
+  };
 
   const totalMeasureKm = measurePoints.reduce((acc, pt, idx) => {
     if (idx === 0) return 0;
@@ -1460,8 +1770,6 @@ export default function JapanMapCanvas({
   }, 0);
 
   const fitBoundsScope = (onlyVisible) => {
-    const map = mapRef.current;
-    if (!map) return;
     const pts = [];
     (trip?.days || []).forEach((d) => {
       if (onlyVisible && visibleDayIds[d.id] === false) return;
@@ -1490,17 +1798,18 @@ export default function JapanMapCanvas({
       (pos) => {
         const { latitude, longitude } = pos.coords;
         if (!isValidLatLng(latitude, longitude)) return;
-        if (userMarkerRef.current) {
-          map.removeLayer(userMarkerRef.current);
-        }
-        userMarkerRef.current = L.circleMarker([latitude, longitude], {
-          pane: 'measurePane',
-          radius: 7,
-          color: '#ffffff',
-          weight: 2.5,
-          fillColor: '#0b5cab',
-          fillOpacity: 1,
-        }).addTo(map);
+        const fc = {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'Point', coordinates: [longitude, latitude] },
+            },
+          ],
+        };
+        userLocationFcRef.current = fc;
+        setGeoJsonSource(map, 'jp-user-location', fc);
         safeFlyTo(latitude, longitude, 15);
       },
       () => {
@@ -1532,7 +1841,35 @@ export default function JapanMapCanvas({
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <div ref={containerRef} className="map-container" id="japan-leaflet-map" />
+      <div ref={containerRef} className="map-container" id="japan-map-canvas" />
+
+      {webglError && (
+        <div className="map-webgl-banner" id="map-webgl-error" role="alert">
+          <strong>{t(lang, 'map.webglError')}</strong>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={() => setMapNonce((n) => n + 1)}
+          >
+            <RefreshCw size={13} />
+            <span>{t(lang, 'map.webglReload')}</span>
+          </button>
+        </div>
+      )}
+
+      {!webglError && webglLost && (
+        <div className="map-webgl-banner" id="map-webgl-lost-banner" role="alert">
+          <strong>{t(lang, 'map.webglContextLost')}</strong>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={() => setMapNonce((n) => n + 1)}
+          >
+            <RefreshCw size={13} />
+            <span>{t(lang, 'map.webglReload')}</span>
+          </button>
+        </div>
+      )}
 
       {/* Top Floating Controls */}
       <div className="map-toolbar">
@@ -1541,7 +1878,20 @@ export default function JapanMapCanvas({
             type="button"
             id="map-layers-btn"
             className={`map-pill ${layersOpen ? 'active' : ''}`}
-            onClick={() => setLayersOpen((v) => !v)}
+            onClick={() => {
+              setLayersOpen((v) => {
+                const next = !v;
+                if (next && activePopupRef.current) {
+                  try {
+                    activePopupRef.current.remove();
+                  } catch {
+                    // Ignore
+                  }
+                  activePopupRef.current = null;
+                }
+                return next;
+              });
+            }}
           >
             <Layers size={14} />
             <span>{t(lang, 'map.layers')}</span>
@@ -1571,6 +1921,16 @@ export default function JapanMapCanvas({
         </div>
 
         <div className="map-toolbar-group">
+          <button
+            type="button"
+            id="map-3d-toggle-btn"
+            className={`map-pill ${view3d ? 'active' : ''}`}
+            onClick={handleToggle3d}
+          >
+            <Box size={13} />
+            <span>{view3d ? t(lang, 'map.toggle2d') : t(lang, 'map.toggle3d')}</span>
+          </button>
+
           <button type="button" className="map-pill" onClick={handleLocateMe}>
             <Navigation size={13} />
             <span>{t(lang, 'map.locateMe')}</span>
@@ -1590,7 +1950,7 @@ export default function JapanMapCanvas({
         </div>
       </div>
 
-      {/* Layers Popover: Basemap + Independent Per-Day Layers + Nationwide Rail + 5 Distinct OSM Layers */}
+      {/* Layers Popover */}
       {layersOpen && (
         <div className="map-layers-popover" id="map-layers-popover">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1600,14 +1960,11 @@ export default function JapanMapCanvas({
             </button>
           </div>
           <div className="pill-row">
-            {[
-              { id: 'osm', key: 'map.basemapOsm' },
-              { id: 'gsi', key: 'map.basemapGsi' },
-              { id: 'carto', key: 'map.basemapCarto' },
-            ].map((bm) => (
+            {BASEMAP_OPTIONS.map((bm) => (
               <button
                 key={bm.id}
                 type="button"
+                id={`basemap-btn-${bm.id}`}
                 className={`pill-btn ${basemap === bm.id ? 'active' : ''}`}
                 onClick={() => setBasemap(bm.id)}
               >
@@ -1838,7 +2195,7 @@ export default function JapanMapCanvas({
         </div>
       )}
 
-      {/* Interactive Day Layer Legend (Click any Day chip to toggle that Day's Layer directly) */}
+      {/* Interactive Day Layer Legend */}
       <div className="map-legend">
         {days.map((d, idx) => {
           const on = visibleDayIds[d.id] !== false;

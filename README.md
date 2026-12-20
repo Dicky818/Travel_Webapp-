@@ -2,11 +2,15 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.8.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v2.0.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.8.0` · 2026-12-20)
+## 最新版本更新 (`v2.0.0` · 2026-12-20)
+
+- **(`v2.0.0`) 方案 C 全面重寫為 MapLibre GL JS 單引擎**：正式移除 Leaflet 1.9.4，改用按需載入的 **MapLibre GL JS** WebGL 向量引擎（主包更輕量）。
+- **(`v2.0.0`) OpenFreeMap 3D 向量底圖 & `3D 視角 / 2D 平面` 切換**：預設 3D 向量樣式（離線自動回退 OSM），保留國土地理院（GSI 淡色／標準）與 OSM 柵格底圖隨時切換。
+- **(`v2.0.0`) GPU 加速圖層 & `mapStyleBuilder.js`**：全國鐵路、行程路線、OSRM 真實道路、GPX/KML/KMZ 軌跡、高亮鐵道與測距尺全部升級為 GPU Vector 圖層，並支援 `style.load` 自動重建與 `webglcontextlost` 復原橫幅；預留 `PMTiles` 協議擴充掛載點。
 
 - **(`v1.8.0`) 收據 OCR 自動記帳 & 彈性分帳**：動態載入 `tesseract.js`（`jpn+eng`）辨識日本收據總額／店名／日期／免稅，支援 Dexie OCR 快取、縮圖離線預覽，並新增「均分／比例份數／自訂金額」三種分帳模式。
 - **(`v1.8.0`) 旅遊相片 GPS 足跡（`exifreader`）**：純本機解析多張相片 EXIF 座標與時間（絕不上傳），自動歸類對應 Day 並於地圖獨立 `photoFootprintPane`（468）繪製 SVG 相機圖釘。

@@ -25,6 +25,7 @@ export default defineConfig({
           '**/yjs-*.js',
           '**/yjsSync-*.js',
           '**/receiptOcr-*.js',
+          '**/maplibre-gl*.js',
         ],
         runtimeCaching: [
           {
@@ -35,6 +36,18 @@ export default defineConfig({
               expiration: {
                 maxEntries: 12,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/assets\/maplibre-gl.*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'jp-map-engine-v1',
+              expiration: {
+                maxEntries: 6,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: { statuses: [0, 200] },
             },
@@ -52,7 +65,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/(tile\.openstreetmap\.org|cyberjapandata\.gsi\.go\.jp)\//i,
+            urlPattern: /^https:\/\/(tile\.openstreetmap\.org|cyberjapandata\.gsi\.go\.jp|tiles\.openfreemap\.org)\//i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'jp-basemap-tiles-v1',

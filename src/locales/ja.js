@@ -530,4 +530,10 @@ export default {
   'sync.crdtDesc': 'Yjs CRDT による双方向マージ（HTTP 409 自動リトライ対応）。同行者が別々に編集しても上書きされません。',
   'sync.crdtMerging': 'Yjs CRDT マージを実行中…',
   'sync.crdtSuccess': 'CRDT 統合完了：{trips} 件の旅行・{stops} スポット・{expenses} 件の支出',
+  'map.basemapOpenFreeMap': 'OpenFreeMap 3D',
+  'map.toggle3d': '3D 表示',
+  'map.toggle2d': '2D 平面',
+  'map.webglError': 'この端末では WebGL が利用できないため、ベクター地図を読み込めません。',
+  'map.webglContextLost': '地図の WebGL コンテキストが失われました。再読み込みしてください。',
+  'map.webglReload': '地図を再読み込み',
 };

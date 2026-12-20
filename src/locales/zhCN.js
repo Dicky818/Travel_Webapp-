@@ -530,4 +530,10 @@ export default {
   'sync.crdtDesc': '通过 Yjs CRDT 双向合并远端与本机编辑（自动处理 409 冲突重试），旅伴各自修改行程或记账亦不会互相覆盖。',
   'sync.crdtMerging': '正在执行 Yjs CRDT 双向合并…',
   'sync.crdtSuccess': 'CRDT 合并完成：{trips} 个旅程・{stops} 个景点・{expenses} 笔消费',
+  'map.basemapOpenFreeMap': 'OpenFreeMap 3D',
+  'map.toggle3d': '3D 视角',
+  'map.toggle2d': '2D 平面',
+  'map.webglError': '此设备暂不支持 WebGL，无法加载矢量地图引擎。',
+  'map.webglContextLost': '地图 WebGL 绘图上下文已暂时丢失，请点击重新加载。',
+  'map.webglReload': '重新加载地图',
 };

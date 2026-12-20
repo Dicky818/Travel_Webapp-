@@ -530,4 +530,10 @@ export default {
   'sync.crdtDesc': 'Yjs CRDT 양방향 병합(HTTP 409 자동 재시도)으로 동행자의 동시 편집 내용을 안전하게 통합합니다.',
   'sync.crdtMerging': 'Yjs CRDT 병합 중…',
   'sync.crdtSuccess': 'CRDT 병합 완료: 여행 {trips}개 · 일정 {stops}개 · 지출 {expenses}건',
+  'map.basemapOpenFreeMap': 'OpenFreeMap 3D',
+  'map.toggle3d': '3D 보기',
+  'map.toggle2d': '2D 평면',
+  'map.webglError': '이 기기에서는 WebGL을 사용할 수 없어 벡터 지도 엔진을 시작할 수 없습니다.',
+  'map.webglContextLost': '지도의 WebGL 컨텍스트가 손실되었습니다. 다시 불러와 주세요.',
+  'map.webglReload': '지도 다시 불러오기',
 };

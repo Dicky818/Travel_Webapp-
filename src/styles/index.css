@@ -58,17 +58,17 @@ body,
 }
 
 html[lang='ja'] body,
-html[lang='ja'] .leaflet-popup-content {
+html[lang='ja'] .maplibregl-popup-content {
   font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
 }
 
 html[lang='ko'] body,
-html[lang='ko'] .leaflet-popup-content {
+html[lang='ko'] .maplibregl-popup-content {
   font-family: 'Inter', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
 }
 
 html[lang='zh-CN'] body,
-html[lang='zh-CN'] .leaflet-popup-content {
+html[lang='zh-CN'] .maplibregl-popup-content {
   font-family: 'Inter', 'Noto Sans SC', 'PingFang SC', sans-serif;
 }
 
@@ -828,7 +828,7 @@ textarea {
   background: var(--danger-red);
 }
 
-/* Map Controls & Leaflet Overrides */
+/* Map Controls & MapLibre Overrides */
 .map-container {
   width: 100%;
   height: 100%;
@@ -938,14 +938,23 @@ textarea {
   font-size: 11px;
 }
 
-.jp-pin-hit {
+.jp-pin-hit,
+.jp-ml-marker {
   background: transparent;
   border: none;
+  padding: 0;
 }
 
-.leaflet-div-icon {
-  background: transparent !important;
-  border: none !important;
+.jp-ml-marker {
+  cursor: pointer;
+}
+
+.maplibregl-ctrl-bottom-right {
+  z-index: 410 !important;
+}
+
+.maplibregl-popup {
+  z-index: 860 !important;
 }
 
 @keyframes jpPinPulse {
@@ -963,18 +972,42 @@ textarea {
   }
 }
 
-/* 2-Stage Map Popup Footer (matching JP InfoMap Pro UX) */
-.leaflet-popup-content-wrapper {
+/* 2-Stage Map Popup Footer (MapLibre GL JS) */
+.maplibregl-popup-content {
   border-radius: 10px !important;
   box-shadow: var(--shadow-lg) !important;
-  padding: 0 !important;
-}
-
-.leaflet-popup-content {
-  margin: 10px 12px !important;
+  padding: 10px 24px 10px 12px !important;
   font-size: 12px;
   line-height: 1.45;
   min-width: 195px;
+}
+
+.maplibregl-popup-close-button {
+  font-size: 16px;
+  padding: 2px 6px;
+  color: var(--text-muted);
+  border-radius: 6px;
+}
+
+.maplibregl-popup-close-button:hover {
+  background: #f1f5f9;
+  color: var(--text-primary);
+}
+
+.map-webgl-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(248, 250, 252, 0.94);
+  color: var(--text-primary);
+  z-index: 1500;
+  font-size: 13px;
 }
 
 .jp-popup-title {
@@ -1437,6 +1470,11 @@ textarea {
     bottom: calc(var(--bottom-nav-h) + 14px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 24px);
     justify-content: space-between;
+  }
+
+  .map-layers-popover {
+    top: 88px;
+    max-height: calc(100% - 110px);
   }
 }
 

@@ -530,4 +530,10 @@ export default {
   'sync.crdtDesc': 'Bidirectional Yjs CRDT merge with automatic HTTP 409 conflict retry — concurrent edits by companions never overwrite each other.',
   'sync.crdtMerging': 'Running Yjs CRDT merge…',
   'sync.crdtSuccess': 'CRDT merged: {trips} trip(s), {stops} stop(s), {expenses} expense(s)',
+  'map.basemapOpenFreeMap': 'OpenFreeMap 3D',
+  'map.toggle3d': '3D View',
+  'map.toggle2d': '2D Flat',
+  'map.webglError': 'WebGL is unavailable on this device; cannot start the vector map engine.',
+  'map.webglContextLost': 'Map WebGL context was temporarily lost. Tap reload to restore.',
+  'map.webglReload': 'Reload Map',
 };
