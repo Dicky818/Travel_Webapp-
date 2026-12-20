@@ -1,7 +1,52 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: false,
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallback: 'index.html',
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        globPatterns: ['**/*.{html,css,js,svg,ico,webmanifest}'],
+        globIgnores: [
+          '**/jp-poi-*.js',
+          '**/jp-all-railways-*.js',
+          '**/jp-all-stations-*.js',
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/jp-(poi|all)-.*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'jp-nationwide-data-v1',
+              expiration: {
+                maxEntries: 12,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/(tile\.openstreetmap\.org|cyberjapandata\.gsi\.go\.jp)\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'jp-basemap-tiles-v1',
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 60 * 60 * 24 * 14,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
 });

@@ -1,11 +1,30 @@
 import { useState } from 'react';
 import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
   ArrowDown,
   ArrowUp,
   Bookmark,
   Clock,
+  GripVertical,
   Info,
   MapPin,
+  Navigation,
   Pencil,
   Plus,
   Route,
@@ -13,6 +32,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { getDayColor } from '../data/seedTrips';
+import { buildLegCacheKey, isRoadRoutableMode } from '../services/routingApi';
 import FlightsHotelsCard from './FlightsHotelsCard';
 import { formatMoney } from '../utils/currency';
 import {
@@ -23,6 +43,169 @@ import {
 } from '../utils/geo';
 import { t } from '../utils/i18n';
 
+function DroppableDaySection({ dIdx, children }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `day-drop-${dIdx}`,
+    data: { type: 'day', dayIndex: dIdx },
+  });
+  return (
+    <section ref={setNodeRef} className={`day-section ${isOver ? 'drop-over' : ''}`}>
+      {children}
+    </section>
+  );
+}
+
+function SortableStopCard({
+  lang,
+  dIdx,
+  sIdx,
+  stop,
+  stopsCount,
+  color,
+  selectedStopId,
+  ratesFromHkd,
+  onMoveStop,
+  onLocateStop,
+  onOpenStopDetail,
+  onSendToWishlist,
+  onOpenEditStop,
+  onDeleteStop,
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: stop.id,
+    data: { type: 'stop', dayIndex: dIdx, stopIndex: sIdx },
+  });
+
+  const estHkd = (Number(stop.estJpy) || 0) / (ratesFromHkd?.JPY || 19.65);
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`stop-card ${selectedStopId === stop.id ? 'selected' : ''} ${isDragging ? 'dragging' : ''}`}
+    >
+      <div className="stop-top">
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, minWidth: 0, flex: 1 }}>
+          <button
+            type="button"
+            className="btn btn-xs drag-handle"
+            aria-label={t(lang, 'itinerary.dragHandleLabel')}
+            title={t(lang, 'itinerary.dragHandleLabel')}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical size={12} />
+          </button>
+          <span className="stop-index" style={{ background: color, flexShrink: 0 }}>
+            {sIdx + 1}
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div className="stop-name">{stop.name}</div>
+            <div className="stop-meta">
+              <span className="num">
+                <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                {stop.time || '--:--'}
+              </span>
+              <span>·</span>
+              <span>{t(lang, 'itinerary.stayMin', { min: stop.stayMin || 60 })}</span>
+              <span className="tag tag-blue">
+                {t(lang, `itinerary.cat.${stop.category || 'sight'}`)}
+              </span>
+              {stop.estJpy > 0 && (
+                <span className="tag tag-amber num">
+                  ¥{Number(stop.estJpy).toLocaleString()} ({formatMoney(estHkd, 'HKD')})
+                </span>
+              )}
+              {stop.bookingCode && (
+                <span className="tag tag-green num">{stop.bookingCode}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {stop.notes && <div className="stop-notes">{stop.notes}</div>}
+
+      <div className="stop-actions">
+        <div className="pill-row">
+          <button
+            type="button"
+            className="btn btn-xs"
+            disabled={sIdx === 0}
+            title={t(lang, 'itinerary.moveUp')}
+            onClick={() => onMoveStop(dIdx, sIdx, -1)}
+          >
+            <ArrowUp size={12} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            disabled={sIdx === stopsCount - 1}
+            title={t(lang, 'itinerary.moveDown')}
+            onClick={() => onMoveStop(dIdx, sIdx, 1)}
+          >
+            <ArrowDown size={12} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => onLocateStop(dIdx, stop)}
+          >
+            <MapPin size={11} />
+            <span>{t(lang, 'itinerary.locateMap')}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={() => onOpenStopDetail(dIdx, sIdx, stop)}
+          >
+            <Info size={11} />
+            <span>{t(lang, 'itinerary.details')}</span>
+          </button>
+        </div>
+
+        <div className="pill-row">
+          <button
+            type="button"
+            className="btn btn-xs"
+            title={t(lang, 'itinerary.sendToWishlist')}
+            onClick={() => onSendToWishlist(dIdx, stop)}
+          >
+            <Bookmark size={11} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs"
+            title={t(lang, 'common.edit')}
+            onClick={() => onOpenEditStop(dIdx, stop)}
+          >
+            <Pencil size={11} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs btn-danger"
+            title={t(lang, 'common.delete')}
+            onClick={() => onDeleteStop(dIdx, stop.id)}
+          >
+            <Trash2 size={11} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ItineraryPanel({
   lang,
   trip,
@@ -30,13 +213,16 @@ export default function ItineraryPanel({
   onSelectDayIndex,
   selectedStopId,
   ratesFromHkd,
+  realRoutesByLegKey = {},
+  routingDayIdx = null,
+  onFetchDayRealRoutes,
   onAddDay,
   onUpdateDayTitle,
   onRemoveEmptyDay,
   onOpenAddStop,
   onOpenEditStop,
   onMoveStop,
-  onReorderStopByDrag,
+  onMoveStopByDrag,
   onCycleLegMode,
   onDeleteStop,
   onLocateStop,
@@ -50,7 +236,12 @@ export default function ItineraryPanel({
   onLocateTrack,
 }) {
   const [subView, setSubView] = useState('timeline');
-  const [dragInfo, setDragInfo] = useState(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const days = trip?.days || [];
   const wishlist = trip?.wishlist || [];
@@ -61,6 +252,27 @@ export default function ItineraryPanel({
       : days[activeDayIndex]
         ? [{ day: days[activeDayIndex], idx: activeDayIndex }]
         : [];
+
+  const handleDragEnd = ({ active, over }) => {
+    if (!active || !over || active.id === over.id) return;
+    const fromData = active.data?.current;
+    const overData = over.data?.current;
+    if (!fromData || fromData.type !== 'stop' || !overData) return;
+
+    const fromDayIdx = fromData.dayIndex;
+    const fromStopIdx = fromData.stopIndex;
+
+    if (overData.type === 'stop') {
+      const toDayIdx = overData.dayIndex;
+      const toStopIdx = overData.stopIndex;
+      if (fromDayIdx === toDayIdx && fromStopIdx === toStopIdx) return;
+      onMoveStopByDrag?.(fromDayIdx, fromStopIdx, toDayIdx, toStopIdx);
+    } else if (overData.type === 'day') {
+      const toDayIdx = overData.dayIndex;
+      const targetLen = days[toDayIdx]?.stops?.length || 0;
+      onMoveStopByDrag?.(fromDayIdx, fromStopIdx, toDayIdx, targetLen);
+    }
+  };
 
   return (
     <div className="pane-scroll">
@@ -156,207 +368,153 @@ export default function ItineraryPanel({
             {t(lang, 'itinerary.dragHint')}
           </div>
 
-          {visibleDays.map(({ day, idx: dIdx }) => {
-            const color = getDayColor(dIdx);
-            const stops = day.stops || [];
-            const dayKm = computeDayDistanceKm(stops);
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            {visibleDays.map(({ day, idx: dIdx }) => {
+              const color = getDayColor(dIdx);
+              const stops = day.stops || [];
+              const dayKm = computeDayDistanceKm(stops);
+              const isRouting = routingDayIdx === dIdx;
 
-            return (
-              <section key={day.id} className="day-section">
-                <div className="day-header">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                    <span className="day-badge" style={{ background: color }}>
-                      D{dIdx + 1}
-                    </span>
-                    <input
-                      className="input"
-                      style={{ padding: '4px 8px', fontSize: 12.5, fontWeight: 700 }}
-                      value={day.title || ''}
-                      placeholder={t(lang, 'itinerary.dayTitlePlaceholder')}
-                      onChange={(e) => onUpdateDayTitle(dIdx, e.target.value)}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    <span className="tag num">{dayKm} km</span>
-                    {stops.length === 0 && days.length > 1 && (
+              return (
+                <DroppableDaySection key={day.id} dIdx={dIdx}>
+                  <div className="day-header">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                      <span className="day-badge" style={{ background: color }}>
+                        D{dIdx + 1}
+                      </span>
+                      <input
+                        className="input"
+                        style={{ padding: '4px 8px', fontSize: 12.5, fontWeight: 700 }}
+                        value={day.title || ''}
+                        placeholder={t(lang, 'itinerary.dayTitlePlaceholder')}
+                        onChange={(e) => onUpdateDayTitle(dIdx, e.target.value)}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      {stops.length >= 2 && (
+                        <button
+                          type="button"
+                          id={`real-route-day-${dIdx}-btn`}
+                          className="btn btn-xs"
+                          disabled={isRouting}
+                          title={t(lang, 'routing.dayBtn')}
+                          onClick={() => onFetchDayRealRoutes?.(dIdx)}
+                        >
+                          <Navigation size={11} />
+                          <span>{isRouting ? t(lang, 'routing.loading') : t(lang, 'routing.dayBtn')}</span>
+                        </button>
+                      )}
+                      <span className="tag num">{dayKm} km</span>
+                      {stops.length === 0 && days.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-xs btn-danger"
+                          onClick={() => onRemoveEmptyDay(dIdx)}
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="btn btn-xs btn-danger"
-                        onClick={() => onRemoveEmptyDay(dIdx)}
+                        className="btn btn-xs"
+                        onClick={() => onOpenAddStop(dIdx)}
+                        title={t(lang, 'itinerary.addStop')}
                       >
-                        <Trash2 size={11} />
+                        <Plus size={12} />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-xs"
-                      onClick={() => onOpenAddStop(dIdx)}
-                      title={t(lang, 'itinerary.addStop')}
-                    >
-                      <Plus size={12} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="stop-list">
-                  {stops.length === 0 ? (
-                    <div style={{ fontSize: 12, color: '#64748b', padding: '8px 4px' }}>
-                      {t(lang, 'itinerary.noStops')}
                     </div>
-                  ) : (
-                    stops.map((stop, sIdx) => {
-                      const prev = sIdx > 0 ? stops[sIdx - 1] : null;
-                      const legKm =
-                        prev && Number.isFinite(Number(prev.lat)) && Number.isFinite(Number(stop.lat))
-                          ? haversineKm([Number(prev.lat), Number(prev.lng)], [Number(stop.lat), Number(stop.lng)])
-                          : 0;
-                      const mode = stop.modeFromPrev || 'rail';
-                      const legMin = estimateTransitMinutes(legKm, mode);
-                      const estHkd = (Number(stop.estJpy) || 0) / (ratesFromHkd?.JPY || 19.65);
+                  </div>
 
-                      return (
-                        <div key={stop.id}>
-                          {sIdx > 0 && (
-                            <div className="leg-connector">
-                              <button
-                                type="button"
-                                className="leg-chip num"
-                                title={t(lang, 'itinerary.switchModeHint')}
-                                onClick={() => {
-                                  const nextIdx = (TRANSIT_MODES.indexOf(mode) + 1) % TRANSIT_MODES.length;
-                                  onCycleLegMode(dIdx, stop.id, TRANSIT_MODES[nextIdx]);
-                                }}
-                              >
-                                <Route size={11} />
-                                <span>
-                                  {t(lang, 'itinerary.legInfo', {
-                                    km: legKm.toFixed(1),
-                                    min: legMin,
-                                    mode: t(lang, `itinerary.modes.${mode}`),
-                                  })}
-                                </span>
-                              </button>
-                            </div>
-                          )}
+                  <SortableContext
+                    items={stops.map((s) => s.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="stop-list">
+                      {stops.length === 0 ? (
+                        <div style={{ fontSize: 12, color: '#64748b', padding: '8px 4px' }}>
+                          {t(lang, 'itinerary.noStops')}
+                        </div>
+                      ) : (
+                        stops.map((stop, sIdx) => {
+                          const prev = sIdx > 0 ? stops[sIdx - 1] : null;
+                          const mode = stop.modeFromPrev || 'rail';
+                          const estKm =
+                            prev && Number.isFinite(Number(prev.lat)) && Number.isFinite(Number(stop.lat))
+                              ? haversineKm([Number(prev.lat), Number(prev.lng)], [Number(stop.lat), Number(stop.lng)])
+                              : 0;
+                          const legKey =
+                            prev && isRoadRoutableMode(mode)
+                              ? buildLegCacheKey(mode, prev, stop)
+                              : '';
+                          const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
+                          const legKm = realRoute ? realRoute.distanceKm : estKm;
+                          const legMin = realRoute
+                            ? realRoute.durationMin
+                            : estimateTransitMinutes(estKm, mode);
 
-                          <div
-                            className={`stop-card ${selectedStopId === stop.id ? 'selected' : ''}`}
-                            draggable
-                            onDragStart={() => setDragInfo({ dayIndex: dIdx, stopIndex: sIdx })}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={() => {
-                              if (dragInfo && dragInfo.dayIndex === dIdx && dragInfo.stopIndex !== sIdx) {
-                                onReorderStopByDrag(dIdx, dragInfo.stopIndex, sIdx);
-                              }
-                              setDragInfo(null);
-                            }}
-                          >
-                            <div className="stop-top">
-                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
-                                <span className="stop-index" style={{ background: color }}>
-                                  {sIdx + 1}
-                                </span>
-                                <div style={{ minWidth: 0 }}>
-                                  <div className="stop-name">{stop.name}</div>
-                                  <div className="stop-meta">
-                                    <span className="num">
-                                      <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 2 }} />
-                                      {stop.time || '--:--'}
+                          return (
+                            <div key={stop.id}>
+                              {sIdx > 0 && (
+                                <div className="leg-connector">
+                                  <button
+                                    type="button"
+                                    className="leg-chip num"
+                                    title={t(lang, 'itinerary.switchModeHint')}
+                                    onClick={() => {
+                                      const nextIdx = (TRANSIT_MODES.indexOf(mode) + 1) % TRANSIT_MODES.length;
+                                      onCycleLegMode(dIdx, stop.id, TRANSIT_MODES[nextIdx]);
+                                    }}
+                                  >
+                                    <Route size={11} />
+                                    <span>
+                                      {t(lang, 'itinerary.legInfo', {
+                                        km: Number(legKm).toFixed(1),
+                                        min: legMin,
+                                        mode: t(lang, `itinerary.modes.${mode}`),
+                                      })}
                                     </span>
-                                    <span>·</span>
-                                    <span>{t(lang, 'itinerary.stayMin', { min: stop.stayMin || 60 })}</span>
-                                    <span className="tag tag-blue">
-                                      {t(lang, `itinerary.cat.${stop.category || 'sight'}`)}
-                                    </span>
-                                    {stop.estJpy > 0 && (
-                                      <span className="tag tag-amber num">
-                                        ¥{Number(stop.estJpy).toLocaleString()} ({formatMoney(estHkd, 'HKD')})
+                                    {realRoute && (
+                                      <span
+                                        className="tag tag-green"
+                                        style={{ fontSize: 9.5, padding: '0 5px', marginLeft: 3 }}
+                                      >
+                                        {t(lang, 'routing.realBadge')}
                                       </span>
                                     )}
-                                    {stop.bookingCode && (
-                                      <span className="tag tag-green num">{stop.bookingCode}</span>
-                                    )}
-                                  </div>
+                                  </button>
                                 </div>
-                              </div>
+                              )}
+
+                              <SortableStopCard
+                                lang={lang}
+                                dIdx={dIdx}
+                                sIdx={sIdx}
+                                stop={stop}
+                                stopsCount={stops.length}
+                                color={color}
+                                selectedStopId={selectedStopId}
+                                ratesFromHkd={ratesFromHkd}
+                                onMoveStop={onMoveStop}
+                                onLocateStop={onLocateStop}
+                                onOpenStopDetail={onOpenStopDetail}
+                                onSendToWishlist={onSendToWishlist}
+                                onOpenEditStop={onOpenEditStop}
+                                onDeleteStop={onDeleteStop}
+                              />
                             </div>
-
-                            {stop.notes && <div className="stop-notes">{stop.notes}</div>}
-
-                            <div className="stop-actions">
-                              <div className="pill-row">
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  disabled={sIdx === 0}
-                                  title={t(lang, 'itinerary.moveUp')}
-                                  onClick={() => onMoveStop(dIdx, sIdx, -1)}
-                                >
-                                  <ArrowUp size={12} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  disabled={sIdx === stops.length - 1}
-                                  title={t(lang, 'itinerary.moveDown')}
-                                  onClick={() => onMoveStop(dIdx, sIdx, 1)}
-                                >
-                                  <ArrowDown size={12} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  onClick={() => onLocateStop(dIdx, stop)}
-                                >
-                                  <MapPin size={11} />
-                                  <span>{t(lang, 'itinerary.locateMap')}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  onClick={() => onOpenStopDetail(dIdx, sIdx, stop)}
-                                >
-                                  <Info size={11} />
-                                  <span>{t(lang, 'itinerary.details')}</span>
-                                </button>
-                              </div>
-
-                              <div className="pill-row">
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  title={t(lang, 'itinerary.sendToWishlist')}
-                                  onClick={() => onSendToWishlist(dIdx, stop)}
-                                >
-                                  <Bookmark size={11} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-xs"
-                                  title={t(lang, 'common.edit')}
-                                  onClick={() => onOpenEditStop(dIdx, stop)}
-                                >
-                                  <Pencil size={11} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-xs btn-danger"
-                                  title={t(lang, 'common.delete')}
-                                  onClick={() => onDeleteStop(dIdx, stop.id)}
-                                >
-                                  <Trash2 size={11} />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-            );
-          })}
+                          );
+                        })
+                      )}
+                    </div>
+                  </SortableContext>
+                </DroppableDaySection>
+              );
+            })}
+          </DndContext>
         </>
       ) : (
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

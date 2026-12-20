@@ -20,6 +20,7 @@ import {
   fetchStationPlatformsAndLines,
   getLastOverpassError,
 } from '../services/osmPoiApi';
+import { buildLegCacheKey, isRoadRoutableMode } from '../services/routingApi';
 import { formatMoney } from '../utils/currency';
 import { escapeHtml, haversineKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
@@ -29,6 +30,24 @@ import {
   buildVectorPinHtml,
   getKonbiniBrandTheme,
 } from '../utils/mapPinIcons';
+
+let superclusterPromise = null;
+function loadSupercluster() {
+  if (!superclusterPromise) {
+    superclusterPromise = import('supercluster')
+      .then((mod) => mod.default || mod)
+      .catch(() => null);
+  }
+  return superclusterPromise;
+}
+
+const OSM_CLUSTER_COLORS = {
+  konbini: '#ea580c',
+  drugstore: '#dc2626',
+  cafe: '#b45309',
+  station: '#0b5cab',
+  toilet: '#0284c7',
+};
 
 const BASEMAPS = {
   osm: {
@@ -228,6 +247,7 @@ export default function JapanMapCanvas({
   onToggleNationwideRailLayer,
   onSetAllNationwideRailLayers,
   selectedRailHighlight,
+  realRoutesByLegKey = {},
   onOpenRailTab,
   isVisible = true,
 }) {
@@ -348,6 +368,9 @@ export default function JapanMapCanvas({
   const [layersOpen, setLayersOpen] = useState(false);
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
+  const [clusterPois, setClusterPois] = useState(true);
+  const clusterPoisRef = useRef(true);
+  clusterPoisRef.current = clusterPois;
   const [railDataset, setRailDataset] = useState(null);
   const [railStationsDataset, setRailStationsDataset] = useState(null);
   const [loadingNationwideRail, setLoadingNationwideRail] = useState(false);
@@ -586,23 +609,38 @@ export default function JapanMapCanvas({
         const a = stops[i - 1];
         const b = stops[i];
         const mode = b.modeFromPrev || 'rail';
-        const km = haversineKm([Number(a.lat), Number(a.lng)], [Number(b.lat), Number(b.lng)]);
-        const line = L.polyline(
-          [
-            [Number(a.lat), Number(a.lng)],
-            [Number(b.lat), Number(b.lng)],
-          ],
-          {
-            pane: 'routePane',
-            color,
-            weight: mode === 'walk' ? 3 : 4,
-            opacity: 0.85,
-            dashArray: mode === 'walk' ? '5, 6' : mode === 'shinkansen' ? '10, 4' : undefined,
-          },
-        );
-        line.bindTooltip(`D${dIdx + 1} · ${km.toFixed(1)} km · ${t(lang, `itinerary.modes.${mode}`)}`, {
-          sticky: true,
+        const legKey = isRoadRoutableMode(mode) ? buildLegCacheKey(mode, a, b) : '';
+        const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
+        const km = realRoute
+          ? Number(realRoute.distanceKm)
+          : haversineKm([Number(a.lat), Number(a.lng)], [Number(b.lat), Number(b.lng)]);
+        const linePts =
+          realRoute && Array.isArray(realRoute.points) && realRoute.points.length >= 2
+            ? realRoute.points
+            : [
+                [Number(a.lat), Number(a.lng)],
+                [Number(b.lat), Number(b.lng)],
+              ];
+        const line = L.polyline(linePts, {
+          pane: 'routePane',
+          color,
+          weight: realRoute ? 4.5 : mode === 'walk' ? 3 : 4,
+          opacity: realRoute ? 0.94 : 0.85,
+          dashArray: realRoute
+            ? undefined
+            : mode === 'walk'
+              ? '5, 6'
+              : mode === 'shinkansen'
+                ? '10, 4'
+                : undefined,
         });
+        const suffix = realRoute
+          ? ` · ${realRoute.durationMin}m (${t(lang, 'routing.realBadge')})`
+          : '';
+        line.bindTooltip(
+          `D${dIdx + 1} · ${km.toFixed(1)} km · ${t(lang, `itinerary.modes.${mode}`)}${suffix}`,
+          { sticky: true },
+        );
         line.addTo(dayGroup);
       }
 
@@ -666,8 +704,11 @@ export default function JapanMapCanvas({
       });
 
       dayLayerGroupsRef.current.set(day.id, dayGroup);
+      if (visibleDayIds[day.id] !== false) {
+        dayGroup.addTo(map);
+      }
     });
-  }, [trip, lang, ratesFromHkd]);
+  }, [trip, lang, ratesFromHkd, realRoutesByLegKey]);
 
   // Attach / detach each Day's independent LayerGroup according to visibleDayIds
   useEffect(() => {
@@ -1157,10 +1198,9 @@ export default function JapanMapCanvas({
       }
 
       layer.clearLayers();
-      let renderedCount = 0;
-      pois.forEach((poi) => {
-        if (!isValidLatLng(poi?.lat, poi?.lng)) return;
-        renderedCount += 1;
+      const validPois = (pois || []).filter((poi) => isValidLatLng(poi?.lat, poi?.lng));
+      const paneName = paneMap[category] || 'poiKonbiniPane';
+      const renderSinglePoi = (poi) => {
         const spec = buildOsmPoiPinSpec(poi);
         const icon = L.divIcon({
           className: 'jp-pin-hit',
@@ -1197,12 +1237,63 @@ export default function JapanMapCanvas({
 
         L.marker([poi.lat, poi.lng], {
           icon,
-          pane: paneMap[category] || 'poiKonbiniPane',
+          pane: paneName,
         })
           .bindPopup(popupHtml, { maxWidth: 280 })
           .addTo(layer);
-      });
-      setOsmCountMap((prev) => ({ ...prev, [category]: renderedCount }));
+      };
+
+      const currZoom = map.getZoom();
+      let didCluster = false;
+      if (clusterPoisRef.current && currZoom < 15 && validPois.length >= 8) {
+        const SuperclusterCtor = await loadSupercluster();
+        if (controller.signal.aborted) return;
+        if (typeof SuperclusterCtor === 'function') {
+          didCluster = true;
+          const index = new SuperclusterCtor({ radius: 44, maxZoom: 14 });
+          const features = validPois.map((poi, idx) => ({
+            type: 'Feature',
+            properties: { idx },
+            geometry: { type: 'Point', coordinates: [Number(poi.lng), Number(poi.lat)] },
+          }));
+          index.load(features);
+          const clusters = index.getClusters(
+            [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+            Math.floor(currZoom),
+          );
+          const color = OSM_CLUSTER_COLORS[category] || '#0b5cab';
+
+          clusters.forEach((feat) => {
+            const [cLng, cLat] = feat.geometry.coordinates;
+            if (feat.properties?.cluster) {
+              const count = feat.properties.point_count;
+              const label = escapeHtml(feat.properties.point_count_abbreviated || String(count));
+              const size = count >= 30 ? 36 : count >= 10 ? 32 : 28;
+              const clusterIcon = L.divIcon({
+                className: 'jp-pin-hit',
+                html: `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="${color}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2.2"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="11" font-weight="800" font-family="system-ui,sans-serif">${label}</text></svg>`,
+                iconSize: [size, size],
+                iconAnchor: [size / 2, size / 2],
+              });
+              const cm = L.marker([cLat, cLng], { icon: clusterIcon, pane: paneName });
+              cm.on('click', () => {
+                const expZoom = Math.min(16, index.getClusterExpansionZoom(feat.properties.cluster_id));
+                safeFlyTo(cLat, cLng, expZoom, { duration: 0.4 });
+              });
+              cm.addTo(layer);
+            } else {
+              const poi = validPois[feat.properties.idx];
+              if (poi) renderSinglePoi(poi);
+            }
+          });
+        }
+      }
+
+      if (!didCluster) {
+        validPois.forEach(renderSinglePoi);
+      }
+
+      setOsmCountMap((prev) => ({ ...prev, [category]: validPois.length }));
       setOsmErrorMap((prev) => ({ ...prev, [category]: false }));
     } catch {
       if (!controller.signal.aborted) {
@@ -1215,7 +1306,7 @@ export default function JapanMapCanvas({
         setOsmLoadingMap((prev) => ({ ...prev, [category]: false }));
       }
     }
-  }, []);
+  }, [safeFlyTo]);
 
   refreshSingleOsmCategoryRef.current = refreshSingleOsmCategory;
 
@@ -1588,6 +1679,26 @@ export default function JapanMapCanvas({
               onChange={(e) => setShowGourmet(e.target.checked)}
             />
             <span>{t(lang, 'map.overlayGourmet')}</span>
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              id="osm-cluster-toggle"
+              checked={clusterPois}
+              onChange={(e) => {
+                const next = e.target.checked;
+                clusterPoisRef.current = next;
+                setClusterPois(next);
+                OSM_CATEGORIES.forEach((cat) => {
+                  if (osmTogglesRef.current[cat]) {
+                    refreshSingleOsmCategory(cat, true);
+                  }
+                });
+              }}
+            />
+            <span style={{ flex: 1 }}>{t(lang, 'map.clusterToggle')}</span>
+            <span style={{ fontSize: 9.5, color: '#64748b' }}>{t(lang, 'map.clusterHint')}</span>
           </label>
 
           <div className="dropdown-divider" />

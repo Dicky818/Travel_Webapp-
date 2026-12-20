@@ -1,7 +1,70 @@
-export const APP_VERSION = 'v1.6.0';
-export const APP_RELEASE_DATE = '2026-12-19';
+export const APP_VERSION = 'v1.7.0';
+export const APP_RELEASE_DATE = '2026-12-20';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v1.7.0',
+    date: '2026-12-20',
+    title: {
+      'zh-HK': 'Dexie IndexedDB 儲存、Workbox 離線更新、跨日拖拉、OSRM 真實路徑與設施聚合',
+      en: 'Dexie IndexedDB, Workbox PWA, Cross-Day Drag, OSRM Routing & POI Clustering',
+      ja: 'Dexie IndexedDB・Workbox PWA・日跨ぎドラッグ・OSRM 実道路ルート・クラスタ表示',
+      'zh-CN': 'Dexie IndexedDB 存储、Workbox 离线更新、跨日拖动、OSRM 真实路径与设施聚合',
+      ko: 'Dexie IndexedDB 저장소, Workbox PWA, 날짜 간 드래그, OSRM 실제 경로 및 클러스터링',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '導入 Dexie.js IndexedDB 分層儲存（`jp_travel_pro_db`）：與 `localStorage` 雙寫備援、自動遷移舊資料並申請 `navigator.storage.persist()`，同時預留路線快取、媒體與 OCR 資料表',
+          en: 'Added tiered Dexie.js IndexedDB persistence (`jp_travel_pro_db`) with `localStorage` dual-write fallback, seamless migration, `navigator.storage.persist()`, and tables for route cache, media blobs, and OCR cache',
+          ja: 'Dexie.js による IndexedDB 階層ストレージ（`jp_travel_pro_db`）を導入。`localStorage` との二重書き込み・自動移行・`navigator.storage.persist()` に対応し、ルート・メディア・OCR 用テーブルを整備',
+          'zh-CN': '引入 Dexie.js IndexedDB 分层存储（`jp_travel_pro_db`）：与 `localStorage` 双写备援、自动迁移旧数据并申请 `navigator.storage.persist()`，同时预留路线缓存、媒体与 OCR 数据表',
+          ko: 'Dexie.js 기반 IndexedDB 계층 저장소(`jp_travel_pro_db`) 도입: `localStorage` 이중 기록·자동 마이그레이션·`navigator.storage.persist()`를 지원하고 경로·미디어·OCR 캐시 테이블을 추가',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '升級至 `vite-plugin-pwa` (Workbox) 自動建置預快取（取代手寫 `public/sw.js`）：全日本 POI／鐵路分塊與地圖圖磚採 Runtime CacheFirst，並於偵測新版本時顯示「立即更新／稍後」提示列',
+          en: 'Replaced hand-written `public/sw.js` with `vite-plugin-pwa` (Workbox) build-time precaching, CacheFirst runtime caching for nationwide POI/rail chunks & map tiles, and a prompt-based update banner',
+          ja: '手書きの `public/sw.js` を `vite-plugin-pwa` (Workbox) に刷新。全国 POI／鉄道チャンクと地図タイルの CacheFirst 実行時キャッシュ、および新バージョン通知バナー（今すぐ更新／あとで）を追加',
+          'zh-CN': '升级至 `vite-plugin-pwa` (Workbox) 自动构建预缓存（取代手写 `public/sw.js`）：全日本 POI／铁路分块与地图瓦片采用 Runtime CacheFirst，并在检测到新版本时显示“立即更新／稍后”提示栏',
+          ko: '수동 `public/sw.js`를 `vite-plugin-pwa`(Workbox)로 교체: 전국 POI/철도 청크와 지도 타일에 CacheFirst 런타임 캐시를 적용하고, 새 버전 감지 시 업데이트 알림 배너를 표시',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '以 `@dnd-kit` 重構行程拖拉體驗：支援觸控長按手把排序與跨日移動景點（同時保留手機單手「上移／下移」按鈕）',
+          en: 'Upgraded itinerary drag-and-drop with `@dnd-kit` touch-friendly drag handles for same-day reordering and cross-day stop moves (while keeping one-hand Up/Down buttons)',
+          ja: '`@dnd-kit` で行程ドラッグ＆ドロップを刷新。タッチ対応ハンドルによる同日並べ替え・別日への移動に対応しつつ、片手操作用の上下移動ボタンも維持',
+          'zh-CN': '以 `@dnd-kit` 重构行程拖动体验：支持触控长按手柄排序与跨日移动景点（同时保留手机单手“上移／下移”按钮）',
+          ko: '`@dnd-kit`으로 일정 드래그 앤 드롭을 개편: 터치 핸들로 같은 날 정렬 및 다른 날짜 이동을 지원하며, 한 손 조작 위/아래 버튼도 유지',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增 OSRM 真實道路路徑規劃（`src/services/routingApi.js`）：每日行程可一鍵計算步行／自駕／的士真實道路幾何與耗時，繪製於地圖 `routePane` 並自動離線快取至 Dexie；失敗自動退回直線估算',
+          en: 'Added OSRM public road routing (`src/services/routingApi.js`): one-tap per-day real road geometry and durations for walk/drive/taxi legs on Leaflet `routePane`, cached offline in Dexie with straight-line fallback',
+          ja: 'OSRM 実道路ルート取得（`src/services/routingApi.js`）を追加。各日の徒歩・車・タクシー区間の実道路形状と所要時間を `routePane` に描画し Dexie へキャッシュ（失敗時は直線推定を維持）',
+          'zh-CN': '新增 OSRM 真实道路路径规划（`src/services/routingApi.js`）：每日行程可一键计算步行／自驾／出租车真实道路几何与耗时，绘制于地图 `routePane` 并自动离线缓存至 Dexie；失败自动退回直线估算',
+          ko: 'OSRM 실제 도로 경로 탐색(`src/services/routingApi.js`) 추가: 일자별로 도보·자차·택시 구간의 실제 도로선과 소요 시간을 `routePane`에 표시하고 Dexie에 오프라인 캐시(실패 시 직선거리 추정 유지)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '詳情抽屜新增「最近日本離線設施」（以 `@turf/nearest-point` 即時運算本機 147,428 筆車站／便利店／公廁距離與步行分鐘），並於地圖圖層加入按需載入的 `supercluster` 密集聚合開關（`Z<15`）',
+          en: 'Added offline "Nearest Japan Facilities" in `DetailDrawer` (`@turf/nearest-point` over bundled 147,428 stations/konbini/toilets with walk time) and a lazy-loaded `supercluster` POI clustering toggle below Zoom 15',
+          ja: '詳細ドロワーに「最寄りの日本オフライン施設」（`@turf/nearest-point` で収録 147,428 件の駅・コンビニ・公衆トイレを即時算出）を追加し、地図レイヤーに遅延読み込み `supercluster` クラスタ切替（`Z<15`）を実装',
+          'zh-CN': '详情抽屉新增“最近日本离线设施”（以 `@turf/nearest-point` 实时计算本机 147,428 条车站／便利店／公厕距离与步行分钟），并在地图图层加入按需加载的 `supercluster` 密集聚合开关（`Z<15`）',
+          ko: '상세 서랍에 오프라인 "가장 가까운 일본 시설"(`@turf/nearest-point`로 내장 147,428건 역·편의점·화장실 거리 및 도보 시간 계산)을 추가하고, 지도 레이어에 지연 로딩 `supercluster` 클러스터링 토글(`Z<15`)을 구현',
+        },
+      },
+    ],
+  },
   {
     version: 'v1.6.0',
     date: '2026-12-19',

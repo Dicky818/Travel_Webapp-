@@ -1,7 +1,9 @@
 import { createSeedTrips } from '../data/seedTrips';
+import { loadStateFromIdb, requestPersistentStorage, saveStateToIdb } from './db';
 import { normalizeLang } from './i18n';
 
 export const STORAGE_KEY = 'jp_travel_pro_state_v1';
+const SAVED_AT_KEY = 'jp_travel_pro_saved_at_v1';
 
 export function buildDefaultState() {
   const trips = createSeedTrips();
@@ -19,37 +21,63 @@ export function buildDefaultState() {
   };
 }
 
+function normalizeLoadedState(parsed) {
+  if (!parsed || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
+    return null;
+  }
+  const activeExists = parsed.trips.some((tr) => tr.id === parsed.activeTripId);
+  return {
+    ...buildDefaultState(),
+    ...parsed,
+    lang: normalizeLang(parsed.lang),
+    baseCurrency: parsed.baseCurrency || 'HKD',
+    activeTripId: activeExists ? parsed.activeTripId : parsed.trips[0].id,
+    customGourmet: Array.isArray(parsed.customGourmet) ? parsed.customGourmet : [],
+    savedGourmetIds: Array.isArray(parsed.savedGourmetIds) ? parsed.savedGourmetIds : [],
+    visitedGourmetIds: Array.isArray(parsed.visitedGourmetIds) ? parsed.visitedGourmetIds : [],
+    packingTemplates: Array.isArray(parsed.packingTemplates) ? parsed.packingTemplates : [],
+  };
+}
+
 export function loadAppState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return buildDefaultState();
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
-      return buildDefaultState();
-    }
-    const activeExists = parsed.trips.some((tr) => tr.id === parsed.activeTripId);
-    return {
-      ...buildDefaultState(),
-      ...parsed,
-      lang: normalizeLang(parsed.lang),
-      baseCurrency: parsed.baseCurrency || 'HKD',
-      activeTripId: activeExists ? parsed.activeTripId : parsed.trips[0].id,
-      customGourmet: Array.isArray(parsed.customGourmet) ? parsed.customGourmet : [],
-      savedGourmetIds: Array.isArray(parsed.savedGourmetIds) ? parsed.savedGourmetIds : [],
-      visitedGourmetIds: Array.isArray(parsed.visitedGourmetIds) ? parsed.visitedGourmetIds : [],
-      packingTemplates: Array.isArray(parsed.packingTemplates) ? parsed.packingTemplates : [],
-    };
+    return normalizeLoadedState(parsed) || buildDefaultState();
   } catch {
     return buildDefaultState();
   }
 }
 
 export function saveAppState(state) {
+  const now = Date.now();
+  // Fire-and-forget write to IndexedDB (bypasses ~5MB localStorage quota limit)
+  saveStateToIdb(state, now);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(SAVED_AT_KEY, String(now));
   } catch {
-    // Ignore quota errors gracefully
+    // Ignore localStorage quota errors gracefully; IndexedDB keeps the full copy
   }
+}
+
+export async function hydrateAppStateFromIdb() {
+  requestPersistentStorage();
+  const idbRec = await loadStateFromIdb();
+  if (!idbRec?.value) return null;
+
+  let localTs = 0;
+  try {
+    localTs = Number(localStorage.getItem(SAVED_AT_KEY) || 0);
+  } catch {
+    localTs = 0;
+  }
+
+  if (idbRec.updatedAt > localTs) {
+    return normalizeLoadedState(idbRec.value);
+  }
+  return null;
 }
 
 export function exportStateAsJson(state) {

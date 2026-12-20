@@ -2,11 +2,17 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v1.6.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v1.7.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v1.6.0` · 2026-12-19)
+## 最新版本更新 (`v1.7.0` · 2026-12-20)
+
+- **(`v1.7.0`) Dexie.js IndexedDB 分層儲存**：新增 `jp_travel_pro_db`（`src/utils/db.js`）與 `localStorage` 雙寫備援、自動遷移舊資料並申請 `navigator.storage.persist()`，預留 `routeCache`、`mediaBlobs` 與 `ocrCache` 資料表。
+- **(`v1.7.0`) `vite-plugin-pwa` (Workbox) 自動預快取與更新提示**：取代手寫 `public/sw.js`，建置期自動產生預快取清單，全日本 POI／鐵路分塊與地圖圖磚採 CacheFirst 離線快取，偵測新版本時彈出「立即更新／稍後」提示列。
+- **(`v1.7.0`) `@dnd-kit` 觸控手把排序與跨日拖拉**：支援長按手把同日排序與跨日移動景點，同時保留手機單手「上移／下移」按鈕。
+- **(`v1.7.0`) OSRM 真實道路路徑規劃與快取**：新增 `src/services/routingApi.js`，每日可一鍵載入步行／自駕／的士真實道路幾何與耗時（繪製於 `routePane` 並離線快取至 Dexie，失敗自動退回直線估算）。
+- **(`v1.7.0`) Turf 離線最近設施 & `supercluster` 聚合**：詳情抽屜即時計算最近車站／便利店／公廁距離與步行時間（本機 147,428 筆資料），地圖圖層支援 `Z<15` 按需載入密集 POI 聚合開關。
 
 - **(`v1.6.0`) KML / KMZ / GPX 匯入（動態載入 `@tmcw/togeojson` + `fflate`）**：純前端解析 Google 我的地圖與 GPX 軌跡檔（不上傳伺服器），提供勾選預覽、選擇匯入「口袋名單」或指定 Day，並於地圖 `routePane` 繪製路線軌跡與距離標籤（同步納入行程快照）。
 - **(`v1.6.0`) 純瀏覽器 RFC 5545 行事曆 `.ics` 匯出**：零依賴動態載入 `src/utils/icsExporter.js`，透過勾選彈窗讓用戶自選「每日景點／航班／住宿」，自動套用目的地時區（如 `Asia/Tokyo`）、座標與訂位代碼。

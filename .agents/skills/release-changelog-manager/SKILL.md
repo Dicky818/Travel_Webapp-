@@ -9,7 +9,7 @@ Whenever cutting a new release (`vX.Y.Z`), complete **all** of the following in 
 1. **App Release Changelog (`src/data/changelogData.js`)**: Update `APP_VERSION`, `APP_RELEASE_DATE`, and prepend a new entry to `CHANGELOG_RELEASES`. Every item requires `type` (`'feat' | 'improve' | 'fix'`) and localized `text` across all 5 languages (`zh-HK`, `en`, `ja`, `zh-CN`, `ko`).
 2. **Version & PWA Cache Sync**:
    - Align `"version"` in `package.json` with `APP_VERSION`.
-   - Bump `CACHE_NAME` in `public/sw.js` (e.g., `jp-travel-pro-vX.Y.Z`) so returning PWA users receive fresh assets.
+   - Service Worker precache versioning is automated by `vite-plugin-pwa` (Workbox) on every `npm run build` (`public/sw.js` was removed in `v1.7.0`); no manual `CACHE_NAME` bump is needed.
 3. **Mandatory `README.md` Sync**: Update `README.md` with the new version number, release date, and concise summary of changes so repository documentation always matches the live app.
 4. **Mandatory Per-Release Skill Audit (`.agents/skills/`)**:
    - Inspect **all** workspace skills under `.agents/skills/` against the changes introduced in this release.

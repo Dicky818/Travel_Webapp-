@@ -15,10 +15,62 @@ import { buildGourmetLinks } from '../data/gourmetData';
 import {
   buildStationTimetableLinks,
   fetchStationPlatformsAndLines,
+  findNearestJapanFacilities,
 } from '../services/osmPoiApi';
 import { formatMoney } from '../utils/currency';
 import { pickLocalized, t } from '../utils/i18n';
 import { getKonbiniBrandTheme } from '../utils/mapPinIcons';
+
+function formatNearbyDistance(km) {
+  const val = Number(km || 0);
+  if (val < 1) return `${Math.max(10, Math.round(val * 1000))} m`;
+  return `${val.toFixed(2)} km`;
+}
+
+function renderNearbyFacilitiesCard(lang, nearby) {
+  if (!nearby) return null;
+  const rows = [
+    { key: 'station', label: t(lang, 'detail.nearbyStation'), data: nearby.station },
+    { key: 'konbini', label: t(lang, 'detail.nearbyKonbini'), data: nearby.konbini },
+    { key: 'toilet', label: t(lang, 'detail.nearbyToilet'), data: nearby.toilet },
+  ].filter((r) => Boolean(r.data));
+
+  if (rows.length === 0) return null;
+
+  return (
+    <div className="panel-card" id="nearby-offline-facilities-card">
+      <div className="stat-label" style={{ marginBottom: 6 }}>
+        {t(lang, 'detail.nearbyOfflineTitle')}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        {rows.map((row) => (
+          <div
+            key={row.key}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 12,
+              padding: '4px 6px',
+              borderRadius: 6,
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <span style={{ color: '#64748b', marginRight: 5 }}>{row.label}</span>
+              <strong style={{ color: '#0f172a' }}>{row.data.name}</strong>
+            </div>
+            <span className="tag tag-green num" style={{ flexShrink: 0 }}>
+              {formatNearbyDistance(row.data.distanceKm)} · {t(lang, 'detail.walkMin', { min: row.data.walkMin })}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function DetailDrawer({
   lang,
@@ -37,8 +89,21 @@ export default function DetailDrawer({
 }) {
   const [stationData, setStationData] = useState(null);
   const [stationLoading, setStationLoading] = useState(false);
+  const [nearbyFacilities, setNearbyFacilities] = useState(null);
 
   const isStationOsm = detail?.kind === 'osm' && detail?.poi?.category === 'station';
+  const targetLat =
+    detail?.kind === 'stop'
+      ? detail.stop?.lat
+      : detail?.kind === 'gourmet'
+        ? detail.item?.lat
+        : null;
+  const targetLng =
+    detail?.kind === 'stop'
+      ? detail.stop?.lng
+      : detail?.kind === 'gourmet'
+        ? detail.item?.lng
+        : null;
 
   useEffect(() => {
     if (!isStationOsm) {
@@ -64,6 +129,31 @@ export default function DetailDrawer({
       cancelled = true;
     };
   }, [isStationOsm, detail?.poi?.id, detail?.stationInfo]);
+
+  useEffect(() => {
+    const la = Number(targetLat);
+    const ln = Number(targetLng);
+    if (
+      (detail?.kind !== 'stop' && detail?.kind !== 'gourmet') ||
+      !Number.isFinite(la) ||
+      !Number.isFinite(ln)
+    ) {
+      setNearbyFacilities(null);
+      return undefined;
+    }
+    let cancelled = false;
+    setNearbyFacilities(null);
+    findNearestJapanFacilities(la, ln)
+      .then((res) => {
+        if (!cancelled) setNearbyFacilities(res);
+      })
+      .catch(() => {
+        if (!cancelled) setNearbyFacilities(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail?.kind, targetLat, targetLng]);
 
   if (!detail) return null;
 
@@ -135,6 +225,8 @@ export default function DetailDrawer({
                   {Number(detail.stop.lat).toFixed(5)}, {Number(detail.stop.lng).toFixed(5)}
                 </div>
               </div>
+
+              {renderNearbyFacilitiesCard(lang, nearbyFacilities)}
 
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div className="stat-label">{t(lang, 'detail.actions')}</div>
@@ -269,6 +361,8 @@ export default function DetailDrawer({
                     ))}
                   </div>
                 </div>
+
+                {renderNearbyFacilitiesCard(lang, nearbyFacilities)}
               </>
             );
           })()}

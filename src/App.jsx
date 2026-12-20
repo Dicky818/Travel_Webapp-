@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { registerSW } from 'virtual:pwa-register';
 import ChangelogModal from './components/ChangelogModal';
 import DetailDrawer from './components/DetailDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -21,14 +22,17 @@ import TripVersionDrawer from './components/TripVersionDrawer';
 import { CURATED_GOURMET } from './data/gourmetData';
 import { matchCityCoords } from './data/japanCities';
 import { fetchLiveFxFromHkd, readCachedFx } from './services/fxApi';
+import { fetchDayRealRoutes } from './services/routingApi';
 import { fetchJapanWeather } from './services/weatherApi';
 import { getEffectiveRates } from './utils/currency';
+import { getAllCachedRoutes } from './utils/db';
 import { computeExpenseSummary } from './utils/expenses';
 import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
 import { generateSmartPackingList } from './utils/packingEngine';
 import { createTripSnapshot } from './utils/snapshots';
 import {
   exportStateAsJson,
+  hydrateAppStateFromIdb,
   loadAppState,
   parseImportedBackupJson,
   saveAppState,
@@ -51,6 +55,12 @@ export default function App() {
     other: false,
   });
   const [selectedRailHighlight, setSelectedRailHighlight] = useState(null);
+  const [realRoutesByLegKey, setRealRoutesByLegKey] = useState({});
+  const [routingDayIdx, setRoutingDayIdx] = useState(null);
+  const [pwaNeedRefresh, setPwaNeedRefresh] = useState(false);
+  const updateSwRef = useRef(null);
+  const userEditedRef = useRef(false);
+  const firstRenderRef = useRef(true);
 
   const [detailPayload, setDetailPayload] = useState(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
@@ -78,8 +88,46 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      saveAppState(appState);
+      return;
+    }
+    userEditedRef.current = true;
     saveAppState(appState);
   }, [appState]);
+
+  // Hydrate newer state from IndexedDB & load cached real road routes on startup
+  useEffect(() => {
+    let active = true;
+    hydrateAppStateFromIdb().then((newerState) => {
+      if (active && newerState && !userEditedRef.current) {
+        setAppState(newerState);
+      }
+    });
+    getAllCachedRoutes().then((routesMap) => {
+      if (active && routesMap && Object.keys(routesMap).length > 0) {
+        setRealRoutesByLegKey(routesMap);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Register Workbox Service Worker via vite-plugin-pwa (prompt mode)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
+      return;
+    }
+    const updateSW = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        setPwaNeedRefresh(true);
+      },
+    });
+    updateSwRef.current = updateSW;
+  }, []);
 
   const activeTrip = useMemo(
     () => appState.trips.find((tr) => tr.id === appState.activeTripId) || appState.trips[0],
@@ -380,6 +428,53 @@ export default function App() {
     });
   };
 
+  const handleMoveStopByDrag = (fromDayIdx, fromStopIdx, toDayIdx, toStopIdx) => {
+    if (fromDayIdx === toDayIdx) {
+      handleReorderStopByDrag(fromDayIdx, fromStopIdx, toStopIdx);
+      return;
+    }
+    updateActiveTrip((tr) => {
+      const days = tr.days || [];
+      if (!days[fromDayIdx] || !days[toDayIdx]) return tr;
+      const sourceStops = [...(days[fromDayIdx].stops || [])];
+      if (fromStopIdx < 0 || fromStopIdx >= sourceStops.length) return tr;
+      const [moved] = sourceStops.splice(fromStopIdx, 1);
+      const targetStops = [...(days[toDayIdx].stops || [])];
+      const clampedIdx = Math.max(0, Math.min(targetStops.length, Number(toStopIdx) || 0));
+      targetStops.splice(clampedIdx, 0, moved);
+      return {
+        ...tr,
+        days: days.map((d, idx) => {
+          if (idx === fromDayIdx) return { ...d, stops: sourceStops };
+          if (idx === toDayIdx) return { ...d, stops: targetStops };
+          return d;
+        }),
+      };
+    });
+  };
+
+  const handleFetchDayRealRoutes = async (dayIndex) => {
+    const targetDay = activeTrip?.days?.[dayIndex];
+    if (!targetDay || (targetDay.stops || []).length < 2) return;
+    setRoutingDayIdx(dayIndex);
+    try {
+      const { routesMap, roadLegCount, fetchedCount, fallbackCount } =
+        await fetchDayRealRoutes(targetDay.stops || []);
+      if (Object.keys(routesMap).length > 0) {
+        setRealRoutesByLegKey((prev) => ({ ...prev, ...routesMap }));
+      }
+      if (roadLegCount === 0) {
+        notify(t(lang, 'routing.noRoadLegs'));
+      } else if (fetchedCount > 0) {
+        notify(t(lang, 'routing.success', { n: fetchedCount }));
+      } else if (fallbackCount > 0) {
+        notify(t(lang, 'routing.fallbackToast'));
+      }
+    } finally {
+      setRoutingDayIdx(null);
+    }
+  };
+
   const handleDeleteStop = (dayIdx, stopId) => {
     updateActiveTrip((tr) => ({
       ...tr,
@@ -522,7 +617,10 @@ export default function App() {
                 onOpenAddStop={(dIdx) => setStopModal({ open: true, dayIndex: dIdx, stop: null })}
                 onOpenEditStop={(dIdx, stop) => setStopModal({ open: true, dayIndex: dIdx, stop })}
                 onMoveStop={handleMoveStop}
-                onReorderStopByDrag={handleReorderStopByDrag}
+                onMoveStopByDrag={handleMoveStopByDrag}
+                realRoutesByLegKey={realRoutesByLegKey}
+                routingDayIdx={routingDayIdx}
+                onFetchDayRealRoutes={handleFetchDayRealRoutes}
                 onCycleLegMode={(dIdx, stopId, nextMode) =>
                   updateActiveTrip((tr) => ({
                     ...tr,
@@ -773,6 +871,7 @@ export default function App() {
                 })
               }
               selectedRailHighlight={selectedRailHighlight}
+              realRoutesByLegKey={realRoutesByLegKey}
               onOpenRailTab={() => {
                 setActiveTab('rail');
                 setMobileView('panel');
@@ -902,6 +1001,28 @@ export default function App() {
         />
 
         {toast && <div className="toast-pill">{toast}</div>}
+
+        {pwaNeedRefresh && (
+          <div id="pwa-update-toast" className="pwa-update-toast no-print" role="status">
+            <span>{t(lang, 'pwa.updateTitle')}</span>
+            <div className="pwa-update-actions">
+              <button
+                type="button"
+                className="pwa-update-btn"
+                onClick={() => updateSwRef.current?.(true)}
+              >
+                {t(lang, 'pwa.updateBtn')}
+              </button>
+              <button
+                type="button"
+                className="pwa-dismiss-btn"
+                onClick={() => setPwaNeedRefresh(false)}
+              >
+                {t(lang, 'pwa.dismissBtn')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </ErrorBoundary>
   );

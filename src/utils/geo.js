@@ -1,3 +1,6 @@
+import { featureCollection, point } from '@turf/helpers';
+import nearestPoint from '@turf/nearest-point';
+
 export function haversineKm([lat1, lon1], [lat2, lon2]) {
   if (
     !Number.isFinite(lat1) ||
@@ -88,4 +91,29 @@ export function parseGoogleMapsCoords(url) {
     return { lat: Number(bangMatch[1]), lng: Number(bangMatch[2]) };
   }
   return null;
+}
+
+export function findNearestCandidate(originLat, originLng, items = []) {
+  const oLat = Number(originLat);
+  const oLng = Number(originLng);
+  if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || !Array.isArray(items) || items.length === 0) {
+    return null;
+  }
+
+  const features = [];
+  items.forEach((item, idx) => {
+    const lat = Number(item?.lat);
+    const lng = Number(item?.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      features.push(point([lng, lat], { idx }));
+    }
+  });
+  if (features.length === 0) return null;
+
+  const nearest = nearestPoint(point([oLng, oLat]), featureCollection(features));
+  const item = items[nearest.properties.idx];
+  const distanceKm = Number(
+    haversineKm([oLat, oLng], [Number(item.lat), Number(item.lng)]).toFixed(2),
+  );
+  return { item, distanceKm };
 }

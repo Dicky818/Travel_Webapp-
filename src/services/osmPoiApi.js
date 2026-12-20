@@ -605,3 +605,47 @@ export async function searchJapanPlace(query, countryCode = 'jp', options = {}) 
     }
   }
 }
+
+export async function findNearestJapanFacilities(lat, lng) {
+  const oLat = Number(lat);
+  const oLng = Number(lng);
+  if (!Number.isFinite(oLat) || !Number.isFinite(oLng)) return null;
+  if (!isWithinJapanBounds(oLat - 0.02, oLng - 0.02, oLat + 0.02, oLng + 0.02)) {
+    return null;
+  }
+
+  const { estimateTransitMinutes, findNearestCandidate } = await import('../utils/geo.js');
+  const span = 0.028;
+  const bounds = {
+    getSouth: () => oLat - span,
+    getWest: () => oLng - span,
+    getNorth: () => oLat + span,
+    getEast: () => oLng + span,
+  };
+
+  const categories = ['station', 'konbini', 'toilet'];
+  const results = await Promise.all(
+    categories.map((cat) => fetchOsmNearbyPoisWithStatus(cat, bounds)),
+  );
+
+  const summary = {};
+  categories.forEach((cat, idx) => {
+    const pois = results[idx]?.pois || [];
+    const hit = findNearestCandidate(oLat, oLng, pois);
+    if (hit?.item) {
+      summary[cat] = {
+        id: hit.item.id,
+        name: hit.item.name,
+        brand: hit.item.brand || '',
+        lat: hit.item.lat,
+        lng: hit.item.lng,
+        distanceKm: hit.distanceKm,
+        walkMin: estimateTransitMinutes(hit.distanceKm, 'walk'),
+      };
+    } else {
+      summary[cat] = null;
+    }
+  });
+
+  return summary;
+}
