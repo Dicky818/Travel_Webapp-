@@ -32,7 +32,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { getDayColor } from '../data/seedTrips';
-import { buildLegCacheKey, isRoadRoutableMode } from '../services/routingApi';
+import { buildLegCacheKey } from '../services/routingApi';
 import FlightsHotelsCard from './FlightsHotelsCard';
 import { formatMoney } from '../utils/currency';
 import {
@@ -42,6 +42,39 @@ import {
   haversineKm,
 } from '../utils/geo';
 import { t } from '../utils/i18n';
+import { parseFormattedNoteLines } from '../utils/noteFormatter';
+
+function FormattedNoteLines({ text, className = 'stop-notes' }) {
+  const lines = parseFormattedNoteLines(text);
+  if (!lines.length) return null;
+  return (
+    <div className={className}>
+      {lines.map((ln, idx) => (
+        <div key={idx} className="stop-note-line">
+          {ln.emoji ? <span className="stop-note-emoji">{ln.emoji}</span> : null}
+          <span>
+            {ln.parts.map((part, pIdx) =>
+              part.type === 'url' ? (
+                <a
+                  key={pIdx}
+                  href={part.value}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="stop-note-link"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {part.value}
+                </a>
+              ) : (
+                <span key={pIdx}>{part.value}</span>
+              ),
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function DroppableDaySection({ dIdx, children }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -135,7 +168,13 @@ function SortableStopCard({
         </div>
       </div>
 
-      {stop.notes && <div className="stop-notes">{stop.notes}</div>}
+      {stop.notes && <FormattedNoteLines text={stop.notes} className="stop-notes" />}
+      {stop.highlights && (
+        <div className="stop-highlights">
+          <div className="stop-highlights-title">📸 {t(lang, 'itinerary.highlightsTitle')}</div>
+          <FormattedNoteLines text={stop.highlights} className="" />
+        </div>
+      )}
 
       <div className="stop-actions">
         <div className="pill-row">
@@ -446,10 +485,7 @@ export default function ItineraryPanel({
                             prev && Number.isFinite(Number(prev.lat)) && Number.isFinite(Number(stop.lat))
                               ? haversineKm([Number(prev.lat), Number(prev.lng)], [Number(stop.lat), Number(stop.lng)])
                               : 0;
-                          const legKey =
-                            prev && isRoadRoutableMode(mode)
-                              ? buildLegCacheKey(mode, prev, stop)
-                              : '';
+                          const legKey = prev ? buildLegCacheKey(mode, prev, stop) : '';
                           const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
                           const legKm = realRoute ? realRoute.distanceKm : estKm;
                           const legMin = realRoute
@@ -482,7 +518,9 @@ export default function ItineraryPanel({
                                         className="tag tag-green"
                                         style={{ fontSize: 9.5, padding: '0 5px', marginLeft: 3 }}
                                       >
-                                        {t(lang, 'routing.realBadge')}
+                                        {realRoute.source === 'OSM-Rail'
+                                          ? t(lang, 'routing.railBadge')
+                                          : t(lang, 'routing.realBadge')}
                                       </span>
                                     )}
                                   </button>
@@ -529,7 +567,11 @@ export default function ItineraryPanel({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <div className="stop-name">{item.name}</div>
-                    {item.notes && <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>{item.notes}</div>}
+                    {item.notes && (
+                      <div style={{ marginTop: 4 }}>
+                        <FormattedNoteLines text={item.notes} className="stop-notes" />
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"

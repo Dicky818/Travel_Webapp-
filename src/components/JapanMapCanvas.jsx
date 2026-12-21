@@ -21,7 +21,7 @@ import {
   fetchStationPlatformsAndLines,
   getLastOverpassError,
 } from '../services/osmPoiApi';
-import { buildLegCacheKey, isRoadRoutableMode } from '../services/routingApi';
+import { buildLegCacheKey } from '../services/routingApi';
 import { formatMoney } from '../utils/currency';
 import { escapeHtml, haversineKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
@@ -42,6 +42,7 @@ import {
   getMapStyle,
   isValidLatLng,
 } from '../utils/mapStyleBuilder';
+import { parseFormattedNoteLines } from '../utils/noteFormatter';
 
 let maplibrePromise = null;
 function loadMapLibre() {
@@ -89,28 +90,86 @@ function isWebglSupported() {
 const OSM_CLUSTER_COLORS = {
   konbini: '#ea580c',
   drugstore: '#dc2626',
+  supermarket: '#16a34a',
+  toilet: '#0284c7',
+  locker: '#4f46e5',
+  mall: '#9333ea',
+  attraction: '#0d9488',
+  shrine: '#b91c1c',
+  restaurant: '#ea580c',
   cafe: '#b45309',
   station: '#0b5cab',
-  toilet: '#0284c7',
+  parking: '#2563eb',
 };
 
 const OSM_Z_INDEX = {
   toilet: 10,
+  parking: 10,
+  locker: 11,
   cafe: 12,
+  restaurant: 13,
+  supermarket: 13,
   drugstore: 14,
+  mall: 15,
+  shrine: 15,
   konbini: 16,
+  attraction: 17,
   station: 18,
 };
 
-const OSM_CATEGORIES = ['konbini', 'drugstore', 'cafe', 'station', 'toilet'];
-
-const OSM_LAYER_META = [
-  { id: 'konbini', key: 'map.overlayKonbini', shape: 'square', color: '#ea580c', extra: '7-11 / FM / L' },
-  { id: 'drugstore', key: 'map.overlayDrugstore', shape: 'circle-cross', color: '#dc2626' },
-  { id: 'cafe', key: 'map.overlayCafe', shape: 'teardrop', color: '#b45309' },
-  { id: 'station', key: 'map.overlayStation', shape: 'capsule', color: '#0b5cab' },
-  { id: 'toilet', key: 'map.overlayToilet', shape: 'diamond', color: '#0284c7' },
+const OSM_CATEGORIES = [
+  'konbini',
+  'drugstore',
+  'supermarket',
+  'toilet',
+  'locker',
+  'mall',
+  'attraction',
+  'shrine',
+  'restaurant',
+  'cafe',
+  'station',
+  'parking',
 ];
+
+const OSM_LAYER_GROUPS = [
+  {
+    id: 'daily',
+    labelKey: 'map.facilityGroupDaily',
+    items: [
+      { id: 'konbini', key: 'map.overlayKonbini', shape: 'square', color: '#ea580c', extra: '7-11 / FM / L' },
+      { id: 'drugstore', key: 'map.overlayDrugstore', shape: 'circle-cross', color: '#dc2626' },
+      { id: 'supermarket', key: 'map.overlaySupermarket', shape: 'rounded', color: '#16a34a' },
+      { id: 'toilet', key: 'map.overlayToilet', shape: 'diamond', color: '#0284c7' },
+      { id: 'locker', key: 'map.overlayLocker', shape: 'rounded', color: '#4f46e5' },
+    ],
+  },
+  {
+    id: 'sight',
+    labelKey: 'map.facilityGroupSight',
+    items: [
+      { id: 'mall', key: 'map.overlayMall', shape: 'rounded', color: '#9333ea' },
+      { id: 'attraction', key: 'map.overlayAttraction', shape: 'circle', color: '#0d9488' },
+      { id: 'shrine', key: 'map.overlayShrine', shape: 'circle', color: '#b91c1c' },
+    ],
+  },
+  {
+    id: 'foodTransit',
+    labelKey: 'map.facilityGroupFoodTransit',
+    items: [
+      { id: 'restaurant', key: 'map.overlayRestaurant', shape: 'circle', color: '#ea580c' },
+      { id: 'cafe', key: 'map.overlayCafe', shape: 'teardrop', color: '#b45309' },
+      { id: 'station', key: 'map.overlayStation', shape: 'capsule', color: '#0b5cab' },
+      { id: 'parking', key: 'map.overlayParking', shape: 'parking', color: '#2563eb' },
+    ],
+  },
+];
+
+function createOsmCategoryMap(initialVal) {
+  return Object.fromEntries(
+    OSM_CATEGORIES.map((cat) => [cat, typeof initialVal === 'function' ? initialVal(cat) : initialVal]),
+  );
+}
 
 const VECTOR_SOURCE_IDS = [
   'jp-nationwide-rail-solid',
@@ -366,11 +425,61 @@ function renderLayerSwatch(meta) {
           width: 16,
           height: 12,
           borderRadius: 4,
-          background: '#0b5cab',
+          background: meta.color || '#0b5cab',
           display: 'inline-block',
           flexShrink: 0,
         }}
       />
+    );
+  }
+  if (meta.shape === 'rounded') {
+    return (
+      <span
+        style={{
+          width: 13,
+          height: 13,
+          borderRadius: 4,
+          background: meta.color,
+          display: 'inline-block',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
+  if (meta.shape === 'circle') {
+    return (
+      <span
+        style={{
+          width: 13,
+          height: 13,
+          borderRadius: '999px',
+          background: meta.color,
+          display: 'inline-block',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
+  if (meta.shape === 'parking') {
+    return (
+      <span
+        style={{
+          width: 14,
+          height: 14,
+          borderRadius: 3,
+          background: meta.color || '#2563eb',
+          color: '#ffffff',
+          fontSize: 9.5,
+          fontWeight: 900,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          lineHeight: 1,
+          flexShrink: 0,
+        }}
+      >
+        P
+      </span>
     );
   }
   return (
@@ -380,7 +489,7 @@ function renderLayerSwatch(meta) {
         height: 11,
         borderRadius: 2,
         transform: 'rotate(45deg)',
-        background: '#0284c7',
+        background: meta.color || '#0284c7',
         display: 'inline-block',
         flexShrink: 0,
       }}
@@ -470,6 +579,7 @@ export default function JapanMapCanvas({
   onSetAllNationwideRailLayers,
   selectedRailHighlight,
   realRoutesByLegKey = {},
+  onVisibleDayIndicesChange,
   onOpenRailTab,
   isVisible = true,
 }) {
@@ -486,13 +596,7 @@ export default function JapanMapCanvas({
   const photoMarkersRef = useRef([]);
   const railDotMarkersRef = useRef([]);
   const railLabelMarkersRef = useRef([]);
-  const osmMarkersRef = useRef({
-    konbini: [],
-    drugstore: [],
-    cafe: [],
-    station: [],
-    toilet: [],
-  });
+  const osmMarkersRef = useRef(createOsmCategoryMap(() => []));
   const osmControllersRef = useRef({});
   const detailRegistryRef = useRef(new Map());
   const pendingViewportRef = useRef(null);
@@ -500,6 +604,7 @@ export default function JapanMapCanvas({
 
   const onOpenDetailRef = useRef(onOpenDetail);
   const onSelectStopRef = useRef(onSelectStop);
+  const onVisibleDayIndicesChangeRef = useRef(onVisibleDayIndicesChange);
   const pickModeRef = useRef(pickMode);
   const onPickCoordsRef = useRef(onPickCoords);
   const measureModeRef = useRef(false);
@@ -508,6 +613,7 @@ export default function JapanMapCanvas({
 
   onOpenDetailRef.current = onOpenDetail;
   onSelectStopRef.current = onSelectStop;
+  onVisibleDayIndicesChangeRef.current = onVisibleDayIndicesChange;
   pickModeRef.current = pickMode;
   onPickCoordsRef.current = onPickCoords;
   langRef.current = lang;
@@ -530,34 +636,10 @@ export default function JapanMapCanvas({
   const [railDataset, setRailDataset] = useState(null);
   const [railStationsDataset, setRailStationsDataset] = useState(null);
   const [loadingNationwideRail, setLoadingNationwideRail] = useState(false);
-  const [osmToggles, setOsmToggles] = useState({
-    konbini: false,
-    drugstore: false,
-    cafe: false,
-    station: false,
-    toilet: false,
-  });
-  const [osmLoadingMap, setOsmLoadingMap] = useState({
-    konbini: false,
-    drugstore: false,
-    cafe: false,
-    station: false,
-    toilet: false,
-  });
-  const [osmCountMap, setOsmCountMap] = useState({
-    konbini: null,
-    drugstore: null,
-    cafe: null,
-    station: null,
-    toilet: null,
-  });
-  const [osmErrorMap, setOsmErrorMap] = useState({
-    konbini: false,
-    drugstore: false,
-    cafe: false,
-    station: false,
-    toilet: false,
-  });
+  const [osmToggles, setOsmToggles] = useState(() => createOsmCategoryMap(false));
+  const [osmLoadingMap, setOsmLoadingMap] = useState(() => createOsmCategoryMap(false));
+  const [osmCountMap, setOsmCountMap] = useState(() => createOsmCategoryMap(null));
+  const [osmErrorMap, setOsmErrorMap] = useState(() => createOsmCategoryMap(false));
   const [zoomWarning, setZoomWarning] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState([]);
@@ -565,6 +647,7 @@ export default function JapanMapCanvas({
 
   const osmTogglesRef = useRef(osmToggles);
   osmTogglesRef.current = osmToggles;
+  const prevOsmTogglesRef = useRef(createOsmCategoryMap(false));
   measureModeRef.current = measureMode;
   const refreshSingleOsmCategoryRef = useRef(null);
   const renderRailStationLabelsRef = useRef(null);
@@ -591,6 +674,17 @@ export default function JapanMapCanvas({
       setVisibleDayIds(next);
     }
   }, [trip?.id, activeDayIndex]);
+
+  // Notify parent App which day indices are currently visible so auto-routing covers them
+  useEffect(() => {
+    const days = trip?.days || [];
+    if (!days.length) return;
+    const indices = [];
+    days.forEach((d, idx) => {
+      if (visibleDayIds[d.id] !== false) indices.push(idx);
+    });
+    onVisibleDayIndicesChangeRef.current?.(indices);
+  }, [trip?.id, trip?.days?.length, visibleDayIds]);
 
   const openDetailPopup = useCallback(
     (lngLat, html, detailKey = '', isStationPoi = false, poiObj = null) => {
@@ -989,7 +1083,6 @@ export default function JapanMapCanvas({
     if (!map || !styleReadyRef.current) return;
     const { solid, dashed } = buildItineraryRoutesGeoJson(trip, visibleDayIds, realRoutesByLegKey, {
       getDayColor,
-      isRoadRoutableMode,
       buildLegCacheKey,
       haversineKm,
       formatModeLabel: (m) => t(lang, `itinerary.modes.${m}`),
@@ -1112,11 +1205,20 @@ export default function JapanMapCanvas({
         const estHkd = stop.estJpy
           ? ` · ${formatMoney(stop.estJpy / (ratesFromHkd?.JPY || 19.65), 'HKD')}`
           : '';
+        const popupNoteLines = parseFormattedNoteLines(stop.notes).slice(0, 2);
+        const popupHighlightLines = parseFormattedNoteLines(stop.highlights).slice(0, 1);
+        const popupNotesHtml = popupNoteLines.length
+          ? `<div style="font-size:11.5px;color:#334155;display:flex;flex-direction:column;gap:2px;">${popupNoteLines.map((ln) => `<div>${escapeHtml(ln.text)}</div>`).join('')}</div>`
+          : '';
+        const popupHighlightHtml = popupHighlightLines.length
+          ? `<div style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:5px;padding:3px 6px;margin-top:4px;">${escapeHtml(popupHighlightLines[0].raw.startsWith('📸') ? popupHighlightLines[0].raw : `📸 ${popupHighlightLines[0].raw}`)}</div>`
+          : '';
         const popupHtml = `
           <div>
             <div class="jp-popup-title">${escapeHtml(stop.name)}</div>
             <div class="jp-popup-sub">Day ${dIdx + 1} #${sIdx + 1} · ${escapeHtml(stop.time || '--:--')} · ${escapeHtml(t(lang, `itinerary.cat.${stop.category || 'sight'}`))}${escapeHtml(estHkd)}</div>
-            ${stop.notes ? `<div style="font-size:11.5px;color:#334155;">${escapeHtml(stop.notes.slice(0, 90))}</div>` : ''}
+            ${popupNotesHtml}
+            ${popupHighlightHtml}
             <div class="jp-popup-detail-footer">
               <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
               <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
@@ -1712,24 +1814,15 @@ export default function JapanMapCanvas({
   refreshSingleOsmCategoryRef.current = refreshSingleOsmCategory;
 
   useEffect(() => {
-    if (mapReady) refreshSingleOsmCategory('konbini', osmToggles.konbini);
-  }, [osmToggles.konbini, mapReady, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    if (mapReady) refreshSingleOsmCategory('drugstore', osmToggles.drugstore);
-  }, [osmToggles.drugstore, mapReady, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    if (mapReady) refreshSingleOsmCategory('cafe', osmToggles.cafe);
-  }, [osmToggles.cafe, mapReady, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    if (mapReady) refreshSingleOsmCategory('station', osmToggles.station);
-  }, [osmToggles.station, mapReady, refreshSingleOsmCategory]);
-
-  useEffect(() => {
-    if (mapReady) refreshSingleOsmCategory('toilet', osmToggles.toilet);
-  }, [osmToggles.toilet, mapReady, refreshSingleOsmCategory]);
+    if (!mapReady) return;
+    const prev = prevOsmTogglesRef.current;
+    OSM_CATEGORIES.forEach((cat) => {
+      if (prev[cat] !== osmToggles[cat]) {
+        refreshSingleOsmCategory(cat, osmToggles[cat]);
+        prev[cat] = osmToggles[cat];
+      }
+    });
+  }, [osmToggles, mapReady, refreshSingleOsmCategory]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -2151,46 +2244,61 @@ export default function JapanMapCanvas({
               </button>
             </div>
           )}
-          {OSM_LAYER_META.map((ov) => (
-            <label
-              key={ov.id}
-              style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}
-            >
-              <input
-                type="checkbox"
-                id={`osm-toggle-${ov.id}`}
-                checked={osmToggles[ov.id]}
-                onChange={(e) =>
-                  setOsmToggles((prev) => ({ ...prev, [ov.id]: e.target.checked }))
-                }
-              />
-              {renderLayerSwatch(ov)}
-              <span style={{ flex: 1 }}>{t(lang, ov.key)}</span>
-              {osmLoadingMap[ov.id] ? (
-                <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
-              ) : osmErrorMap[ov.id] && osmToggles[ov.id] ? (
-                <button
-                  type="button"
-                  className="btn btn-xs btn-danger"
-                  title={`${t(lang, 'map.osmError')} ${getLastOverpassError()}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    refreshSingleOsmCategory(ov.id, true);
-                  }}
+          {OSM_LAYER_GROUPS.map((group) => (
+            <div key={group.id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                  color: '#64748b',
+                  letterSpacing: '0.02em',
+                  marginTop: 2,
+                }}
+              >
+                {t(lang, group.labelKey)}
+              </div>
+              {group.items.map((ov) => (
+                <label
+                  key={ov.id}
+                  style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}
                 >
-                  {t(lang, 'map.osmRetry')}
-                </button>
-              ) : osmToggles[ov.id] && osmCountMap[ov.id] !== null ? (
-                <span className="tag tag-green num" style={{ fontSize: 10, padding: '1px 6px' }}>
-                  {osmCountMap[ov.id]}
-                </span>
-              ) : ov.extra ? (
-                <span className="num" style={{ fontSize: 9.5, color: '#64748b' }}>
-                  {ov.extra}
-                </span>
-              ) : null}
-            </label>
+                  <input
+                    type="checkbox"
+                    id={`osm-toggle-${ov.id}`}
+                    checked={Boolean(osmToggles[ov.id])}
+                    onChange={(e) =>
+                      setOsmToggles((prev) => ({ ...prev, [ov.id]: e.target.checked }))
+                    }
+                  />
+                  {renderLayerSwatch(ov)}
+                  <span style={{ flex: 1 }}>{t(lang, ov.key)}</span>
+                  {osmLoadingMap[ov.id] ? (
+                    <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+                  ) : osmErrorMap[ov.id] && osmToggles[ov.id] ? (
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-danger"
+                      title={`${t(lang, 'map.osmError')} ${getLastOverpassError()}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        refreshSingleOsmCategory(ov.id, true);
+                      }}
+                    >
+                      {t(lang, 'map.osmRetry')}
+                    </button>
+                  ) : osmToggles[ov.id] && osmCountMap[ov.id] !== null ? (
+                    <span className="tag tag-green num" style={{ fontSize: 10, padding: '1px 6px' }}>
+                      {osmCountMap[ov.id]}
+                    </span>
+                  ) : ov.extra ? (
+                    <span className="num" style={{ fontSize: 9.5, color: '#64748b' }}>
+                      {ov.extra}
+                    </span>
+                  ) : null}
+                </label>
+              ))}
+            </div>
           ))}
         </div>
       )}

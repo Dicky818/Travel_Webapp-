@@ -20,14 +20,19 @@ import ToolsPanel from './components/ToolsPanel';
 import TopBar from './components/TopBar';
 import TripFormModal from './components/TripFormModal';
 import TripVersionDrawer from './components/TripVersionDrawer';
-import { CURATED_GOURMET } from './data/gourmetData';
 import { matchCityCoords } from './data/japanCities';
 import { fetchLiveFxFromHkd, readCachedFx } from './services/fxApi';
-import { fetchDayRealRoutes } from './services/routingApi';
+import {
+  buildLegCacheKey,
+  fetchDayRealRoutes,
+  fetchRealLegRoute,
+  isRoutableMode,
+} from './services/routingApi';
 import { fetchJapanWeather } from './services/weatherApi';
 import { getEffectiveRates } from './utils/currency';
 import { deleteMediaBlob, deleteTripMediaBlobs, getAllCachedRoutes } from './utils/db';
 import { computeExpenseSummary } from './utils/expenses';
+import { haversineKm } from './utils/geo';
 import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
 import { generateSmartPackingList } from './utils/packingEngine';
 import { createTripSnapshot } from './utils/snapshots';
@@ -35,6 +40,7 @@ import {
   exportStateAsJson,
   hydrateAppStateFromIdb,
   loadAppState,
+  mergeGourmetLists,
   parseImportedBackupJson,
   saveAppState,
 } from './utils/storage';
@@ -58,10 +64,14 @@ export default function App() {
   const [selectedRailHighlight, setSelectedRailHighlight] = useState(null);
   const [realRoutesByLegKey, setRealRoutesByLegKey] = useState({});
   const [routingDayIdx, setRoutingDayIdx] = useState(null);
+  const [visibleMapDayIndices, setVisibleMapDayIndices] = useState(null);
   const [pwaNeedRefresh, setPwaNeedRefresh] = useState(false);
   const updateSwRef = useRef(null);
   const userEditedRef = useRef(false);
-  const firstRenderRef = useRef(true);
+  const skipNextSaveRef = useRef(true);
+  const realRoutesRef = useRef({});
+  const inFlightLegKeysRef = useRef(new Set());
+  realRoutesRef.current = realRoutesByLegKey;
 
   const [detailPayload, setDetailPayload] = useState(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
@@ -90,26 +100,26 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (firstRenderRef.current) {
-      firstRenderRef.current = false;
-      saveAppState(appState);
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
       return;
     }
     userEditedRef.current = true;
     saveAppState(appState);
   }, [appState]);
 
-  // Hydrate newer state from IndexedDB & load cached real road routes on startup
+  // Hydrate newer state from IndexedDB & load cached real road/rail routes on startup
   useEffect(() => {
     let active = true;
     hydrateAppStateFromIdb().then((newerState) => {
       if (active && newerState && !userEditedRef.current) {
+        skipNextSaveRef.current = true;
         setAppState(newerState);
       }
     });
     getAllCachedRoutes().then((routesMap) => {
       if (active && routesMap && Object.keys(routesMap).length > 0) {
-        setRealRoutesByLegKey(routesMap);
+        setRealRoutesByLegKey((prev) => ({ ...routesMap, ...prev }));
       }
     });
     const checkShareHash = () => {
@@ -181,9 +191,98 @@ export default function App() {
   );
 
   const allGourmet = useMemo(
-    () => [...(appState.customGourmet || []), ...CURATED_GOURMET],
+    () => appState.customGourmet || [],
     [appState.customGourmet],
   );
+
+  const validGourmetIdSet = useMemo(
+    () => new Set(allGourmet.map((g) => g.id)),
+    [allGourmet],
+  );
+
+  const validSavedGourmetIds = useMemo(
+    () => (appState.savedGourmetIds || []).filter((id) => validGourmetIdSet.has(id)),
+    [appState.savedGourmetIds, validGourmetIdSet],
+  );
+
+  const validVisitedGourmetIds = useMemo(
+    () => (appState.visitedGourmetIds || []).filter((id) => validGourmetIdSet.has(id)),
+    [appState.visitedGourmetIds, validGourmetIdSet],
+  );
+
+  // Auto-resolve real road/rail routes for currently visible days (OSRM + local OSM rail tracks)
+  useEffect(() => {
+    const days = activeTrip?.days || [];
+    if (!days.length) return undefined;
+
+    const targetIndices = Array.isArray(visibleMapDayIndices)
+      ? visibleMapDayIndices
+      : activeDayIndex >= 0
+        ? [activeDayIndex]
+        : days.map((_, idx) => idx);
+
+    const pendingLegs = [];
+    for (const dIdx of targetIndices) {
+      const stops = days[dIdx]?.stops || [];
+      for (let i = 1; i < stops.length; i += 1) {
+        const a = stops[i - 1];
+        const b = stops[i];
+        const mode = b?.modeFromPrev || 'rail';
+        if (!isRoutableMode(mode)) continue;
+        const aLat = Number(a?.lat);
+        const aLng = Number(a?.lng);
+        const bLat = Number(b?.lat);
+        const bLng = Number(b?.lng);
+        if (
+          !Number.isFinite(aLat) ||
+          !Number.isFinite(aLng) ||
+          !Number.isFinite(bLat) ||
+          !Number.isFinite(bLng)
+        ) {
+          continue;
+        }
+        const straightKm = haversineKm([aLat, aLng], [bLat, bLng]);
+        if (straightKm < 0.05 || straightKm > 900) continue;
+        const key = buildLegCacheKey(mode, a, b);
+        if (!key || realRoutesRef.current[key] || inFlightLegKeysRef.current.has(key)) continue;
+        pendingLegs.push({ key, mode, a, b });
+      }
+    }
+
+    if (pendingLegs.length === 0) return undefined;
+
+    const ctrl = new AbortController();
+    let cancelled = false;
+    pendingLegs.forEach((leg) => inFlightLegKeysRef.current.add(leg.key));
+
+    (async () => {
+      let networkCalls = 0;
+      for (const leg of pendingLegs) {
+        if (cancelled || ctrl.signal.aborted) break;
+        try {
+          if (networkCalls > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 220));
+            if (cancelled || ctrl.signal.aborted) break;
+          }
+          const res = await fetchRealLegRoute(leg.mode, leg.a, leg.b, ctrl.signal);
+          if (res?.fromNetwork) networkCalls += 1;
+          if (!cancelled && res?.record) {
+            setRealRoutesByLegKey((prev) => ({ ...prev, [leg.key]: res.record }));
+          }
+        } catch {
+          // Non-fatal; fallback straight/dashed line remains visible
+        } finally {
+          inFlightLegKeysRef.current.delete(leg.key);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+      pendingLegs.forEach((leg) => inFlightLegKeysRef.current.delete(leg.key));
+    };
+  }, [activeTrip, visibleMapDayIndices, activeDayIndex]);
 
   const notify = (msg) => {
     setToast(msg);
@@ -369,7 +468,16 @@ export default function App() {
         notify(t(lang, 'trip.restoreInvalid'));
         return;
       }
-      setAppState(imported);
+      setAppState((prev) => ({
+        ...imported,
+        customGourmet: mergeGourmetLists(imported.customGourmet, prev.customGourmet),
+        savedGourmetIds: Array.from(
+          new Set([...(imported.savedGourmetIds || []), ...(prev.savedGourmetIds || [])]),
+        ),
+        visitedGourmetIds: Array.from(
+          new Set([...(imported.visitedGourmetIds || []), ...(prev.visitedGourmetIds || [])]),
+        ),
+      }));
       notify(t(lang, 'trip.restoreSuccess'));
     };
     reader.readAsText(file);
@@ -477,12 +585,18 @@ export default function App() {
     if (!targetDay || (targetDay.stops || []).length < 2) return;
     setRoutingDayIdx(dayIndex);
     try {
-      const { routesMap, roadLegCount, fetchedCount, fallbackCount } =
-        await fetchDayRealRoutes(targetDay.stops || []);
-      if (Object.keys(routesMap).length > 0) {
-        setRealRoutesByLegKey((prev) => ({ ...prev, ...routesMap }));
-      }
-      if (roadLegCount === 0) {
+      const { totalLegCount, fetchedCount, fallbackCount } = await fetchDayRealRoutes(
+        targetDay.stops || [],
+        null,
+        {
+          existingRoutesMap: realRoutesRef.current,
+          forceRefresh: true,
+          onLegResolved: (key, rec) => {
+            setRealRoutesByLegKey((prev) => ({ ...prev, [key]: rec }));
+          },
+        },
+      );
+      if (totalLegCount === 0) {
         notify(t(lang, 'routing.noRoadLegs'));
       } else if (fetchedCount > 0) {
         notify(t(lang, 'routing.success', { n: fetchedCount }));
@@ -492,6 +606,26 @@ export default function App() {
     } finally {
       setRoutingDayIdx(null);
     }
+  };
+
+  const handleUpdateCustomGourmet = (updatedItem) => {
+    if (!updatedItem?.id) return;
+    setAppState((prev) => ({
+      ...prev,
+      customGourmet: (prev.customGourmet || []).map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    }));
+  };
+
+  const handleDeleteCustomGourmet = (id) => {
+    if (!id) return;
+    setAppState((prev) => ({
+      ...prev,
+      customGourmet: (prev.customGourmet || []).filter((item) => item.id !== id),
+      savedGourmetIds: (prev.savedGourmetIds || []).filter((x) => x !== id),
+      visitedGourmetIds: (prev.visitedGourmetIds || []).filter((x) => x !== id),
+    }));
   };
 
   const handleDeleteStop = (dayIdx, stopId) => {
@@ -591,8 +725,8 @@ export default function App() {
           expenseSummary={expenseSummary}
           effectiveRates={effectiveRates}
           weather={weather}
-          savedCount={appState.savedGourmetIds.length}
-          visitedCount={appState.visitedGourmetIds.length}
+          savedCount={validSavedGourmetIds.length}
+          visitedCount={validVisitedGourmetIds.length}
         />
 
         <main className="workspace-split">
@@ -734,8 +868,8 @@ export default function App() {
                 lang={lang}
                 gourmetList={allGourmet}
                 days={activeTrip?.days || []}
-                savedIds={appState.savedGourmetIds}
-                visitedIds={appState.visitedGourmetIds}
+                savedIds={validSavedGourmetIds}
+                visitedIds={validVisitedGourmetIds}
                 ratesFromHkd={effectiveRates}
                 onToggleBookmark={(id) =>
                   setAppState((prev) => ({
@@ -762,12 +896,17 @@ export default function App() {
                 onAddCustomGourmet={(itemOrItems) => {
                   const batch = Array.isArray(itemOrItems) ? itemOrItems : [itemOrItems];
                   if (!batch.length) return;
-                  setAppState((prev) => ({
-                    ...prev,
-                    customGourmet: [...batch, ...(prev.customGourmet || [])],
-                    savedGourmetIds: [...new Set([...prev.savedGourmetIds, ...batch.map((x) => x.id)])],
-                  }));
+                  setAppState((prev) => {
+                    const merged = mergeGourmetLists(batch, prev.customGourmet || []);
+                    return {
+                      ...prev,
+                      customGourmet: merged,
+                      savedGourmetIds: [...new Set([...(prev.savedGourmetIds || []), ...batch.map((x) => x.id)])],
+                    };
+                  });
                 }}
+                onUpdateCustomGourmet={handleUpdateCustomGourmet}
+                onDeleteCustomGourmet={handleDeleteCustomGourmet}
                 onNotify={notify}
               />
             )}
@@ -843,8 +982,8 @@ export default function App() {
                 expenseSummary={expenseSummary}
                 ratesFromHkd={effectiveRates}
                 gourmetList={allGourmet}
-                savedGourmetIds={appState.savedGourmetIds}
-                visitedGourmetIds={appState.visitedGourmetIds}
+                savedGourmetIds={validSavedGourmetIds}
+                visitedGourmetIds={validVisitedGourmetIds}
                 onExportJson={() => exportStateAsJson(appState)}
                 onImportJsonFile={handleImportJsonFile}
                 onOpenGeoImport={() => setGeoImportOpen(true)}
@@ -904,6 +1043,7 @@ export default function App() {
               }
               selectedRailHighlight={selectedRailHighlight}
               realRoutesByLegKey={realRoutesByLegKey}
+              onVisibleDayIndicesChange={setVisibleMapDayIndices}
               onOpenRailTab={() => {
                 setActiveTab('rail');
                 setMobileView('panel');
@@ -961,8 +1101,8 @@ export default function App() {
               photoFootprints: (tr.photoFootprints || []).filter((p) => p.id !== photo.id),
             }));
           }}
-          savedGourmetIds={appState.savedGourmetIds}
-          visitedGourmetIds={appState.visitedGourmetIds}
+          savedGourmetIds={validSavedGourmetIds}
+          visitedGourmetIds={validVisitedGourmetIds}
         />
 
         <TripVersionDrawer
@@ -1021,10 +1161,43 @@ export default function App() {
           onClose={() => setSyncOpen(false)}
           onApplyPullResult={(res) => {
             if (res.mode === 'full_state' && res.state) {
-              setAppState((prev) => ({ ...prev, ...res.state }));
+              setAppState((prev) => ({
+                ...prev,
+                ...res.state,
+                customGourmet: mergeGourmetLists(
+                  mergeGourmetLists(res.customGourmet || [], res.state.customGourmet || []),
+                  prev.customGourmet || [],
+                ),
+                savedGourmetIds: Array.from(
+                  new Set([
+                    ...(res.savedGourmetIds || []),
+                    ...(res.state.savedGourmetIds || []),
+                    ...(prev.savedGourmetIds || []),
+                  ]),
+                ),
+                visitedGourmetIds: Array.from(
+                  new Set([
+                    ...(res.visitedGourmetIds || []),
+                    ...(res.state.visitedGourmetIds || []),
+                    ...(prev.visitedGourmetIds || []),
+                  ]),
+                ),
+              }));
               setActiveDayIndex(-1);
             } else if (res.mode === 'merge_trips') {
               mergeImportedTrips(res.trips);
+              if (Array.isArray(res.customGourmet) && res.customGourmet.length > 0) {
+                setAppState((prev) => ({
+                  ...prev,
+                  customGourmet: mergeGourmetLists(res.customGourmet, prev.customGourmet || []),
+                  savedGourmetIds: Array.from(
+                    new Set([...(res.savedGourmetIds || []), ...(prev.savedGourmetIds || [])]),
+                  ),
+                  visitedGourmetIds: Array.from(
+                    new Set([...(res.visitedGourmetIds || []), ...(prev.visitedGourmetIds || [])]),
+                  ),
+                }));
+              }
             }
             setSyncOpen(false);
           }}

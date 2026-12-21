@@ -136,7 +136,6 @@ export function buildItineraryRoutesGeoJson(
 ) {
   const {
     getDayColor = () => '#0b5cab',
-    isRoadRoutableMode = () => false,
     buildLegCacheKey = () => '',
     haversineKm = () => 0,
     formatModeLabel = (m) => m,
@@ -156,7 +155,7 @@ export function buildItineraryRoutesGeoJson(
       const a = stops[i - 1];
       const b = stops[i];
       const mode = b.modeFromPrev || 'rail';
-      const legKey = isRoadRoutableMode(mode) ? buildLegCacheKey(mode, a, b) : '';
+      const legKey = buildLegCacheKey ? buildLegCacheKey(mode, a, b) : '';
       const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
       const km = realRoute
         ? Number(realRoute.distanceKm)
@@ -172,7 +171,8 @@ export function buildItineraryRoutesGeoJson(
       if (coords.length < 2) continue;
 
       const isDashed = !realRoute && (mode === 'walk' || mode === 'shinkansen');
-      const suffix = realRoute ? ` · ${realRoute.durationMin}m (${realBadge})` : '';
+      const badgeLabel = realRoute?.lineName || realBadge;
+      const suffix = realRoute ? ` · ${realRoute.durationMin}m (${badgeLabel})` : '';
       const feature = {
         type: 'Feature',
         properties: {

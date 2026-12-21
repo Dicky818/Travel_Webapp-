@@ -15,10 +15,61 @@ export function buildDefaultState() {
     trips,
     activeTripId: trips[0].id,
     customGourmet: [],
-    savedGourmetIds: ['gm_tyo_2', 'gm_tyo_8', 'gm_tyo_10', 'gm_kyo_2'],
-    visitedGourmetIds: ['gm_tyo_3'],
+    savedGourmetIds: [],
+    visitedGourmetIds: [],
     packingTemplates: [],
   };
+}
+
+export function mergeGourmetLists(primary = [], secondary = []) {
+  const result = [];
+  const seenIds = new Set();
+  const seenFingerprints = new Set();
+
+  const addItem = (item) => {
+    if (!item || typeof item !== 'object') return;
+    const id = item.id ? String(item.id) : '';
+    const rawName =
+      typeof item.jpName === 'string' && item.jpName.trim()
+        ? item.jpName
+        : typeof item.name === 'string'
+          ? item.name
+          : item.name?.['zh-HK'] || item.name?.ja || item.name?.en || '';
+    const lat = Number(item.lat);
+    const lng = Number(item.lng);
+    const fp =
+      rawName.trim() && Number.isFinite(lat) && Number.isFinite(lng)
+        ? `${rawName.trim().toLowerCase()}|${lat.toFixed(4)}|${lng.toFixed(4)}`
+        : '';
+
+    if (id && seenIds.has(id)) return;
+    if (fp && seenFingerprints.has(fp)) return;
+    if (id) seenIds.add(id);
+    if (fp) seenFingerprints.add(fp);
+    result.push(item);
+  };
+
+  for (const item of Array.isArray(primary) ? primary : []) addItem(item);
+  for (const item of Array.isArray(secondary) ? secondary : []) addItem(item);
+  return result;
+}
+
+export function hasStoredLocalState() {
+  try {
+    return Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export function syncLocalStorageMirror(state, updatedAt = Date.now()) {
+  if (!state) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(SAVED_AT_KEY, String(updatedAt));
+  } catch {
+    // Ignore localStorage quota errors gracefully; IndexedDB keeps the full copy
+  }
 }
 
 function normalizeLoadedState(parsed) {
@@ -54,12 +105,7 @@ export function saveAppState(state) {
   const now = Date.now();
   // Fire-and-forget write to IndexedDB (bypasses ~5MB localStorage quota limit)
   saveStateToIdb(state, now);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    localStorage.setItem(SAVED_AT_KEY, String(now));
-  } catch {
-    // Ignore localStorage quota errors gracefully; IndexedDB keeps the full copy
-  }
+  syncLocalStorageMirror(state, now);
 }
 
 export async function hydrateAppStateFromIdb() {
@@ -67,6 +113,7 @@ export async function hydrateAppStateFromIdb() {
   const idbRec = await loadStateFromIdb();
   if (!idbRec?.value) return null;
 
+  const hasLocal = hasStoredLocalState();
   let localTs = 0;
   try {
     localTs = Number(localStorage.getItem(SAVED_AT_KEY) || 0);
@@ -74,8 +121,12 @@ export async function hydrateAppStateFromIdb() {
     localTs = 0;
   }
 
-  if (idbRec.updatedAt > localTs) {
-    return normalizeLoadedState(idbRec.value);
+  if (!hasLocal || idbRec.updatedAt > localTs) {
+    const normalized = normalizeLoadedState(idbRec.value);
+    if (normalized) {
+      syncLocalStorageMirror(normalized, idbRec.updatedAt || Date.now());
+      return normalized;
+    }
   }
   return null;
 }

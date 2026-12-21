@@ -257,6 +257,29 @@ export async function syncWithGitHubCrdt({ owner, repo, branch = 'main', token, 
           seedState = null;
         }
       }
+      // Best-effort seed customGourmet from dedicated gourmet.json
+      try {
+        const gRes = await ghApiFetch(`${base}/gourmet.json?ref=${encodeURIComponent(branch)}`, token);
+        if (gRes.ok) {
+          const gJson = await gRes.json();
+          const parsedG = JSON.parse(decodeBase64Utf8(gJson.content));
+          const gItems = Array.isArray(parsedG)
+            ? parsedG
+            : Array.isArray(parsedG?.items)
+              ? parsedG.items
+              : Array.isArray(parsedG?.customGourmet)
+                ? parsedG.customGourmet
+                : [];
+          if (gItems.length > 0) {
+            seedState = {
+              ...(seedState || { trips: [] }),
+              customGourmet: [...(seedState?.customGourmet || []), ...gItems],
+            };
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
     } else {
       const errText = await getRes.text().catch(() => '');
       throw new Error(`GitHub API ${getRes.status}: ${errText.slice(0, 140)}`);
@@ -314,6 +337,42 @@ export async function syncWithGitHubCrdt({ owner, repo, branch = 'main', token, 
         });
       } catch {
         // Non-fatal; CRDT file is authoritative
+      }
+
+      // Best-effort update of dedicated gourmet.json backup
+      try {
+        const gourmetUrl = `${base}/gourmet.json`;
+        let gSha = undefined;
+        const gGet = await ghApiFetch(`${gourmetUrl}?ref=${encodeURIComponent(branch)}`, token);
+        if (gGet.ok) {
+          const gJson = await gGet.json();
+          gSha = gJson.sha;
+        }
+        await ghApiFetch(gourmetUrl, token, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `sync: update gourmet.json (${(mergedState.customGourmet || []).length} items)`,
+            branch,
+            content: encodeBase64Utf8(
+              JSON.stringify(
+                {
+                  app: 'JP Travel Pro',
+                  updatedAt: new Date().toISOString(),
+                  schemaVersion: 1,
+                  items: mergedState.customGourmet || [],
+                  savedGourmetIds: mergedState.savedGourmetIds || [],
+                  visitedGourmetIds: mergedState.visitedGourmetIds || [],
+                },
+                null,
+                2,
+              ),
+            ),
+            ...(gSha ? { sha: gSha } : {}),
+          }),
+        });
+      } catch {
+        // Non-fatal
       }
 
       return { mergedState, stats, retries: attempt };

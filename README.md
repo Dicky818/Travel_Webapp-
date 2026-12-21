@@ -2,11 +2,16 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v2.0.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v2.1.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v2.0.0` · 2026-12-20)
+## 最新版本更新 (`v2.1.0` · 2026-12-21)
+
+- **(`v2.1.0`) 純個人美食清單＋遺失修復**：修復啟動時 IndexedDB 覆寫競態 Bug；移除內建美食推介，只顯示用戶新增／JSON 匯入餐廳，並支援編輯／刪除、`.json` 匯入匯出、合併去重與私人倉庫 `gourmet.json` 備份同步。
+- **(`v2.1.0`) 每日獨立圖層自動真實路線**：開啟 Day 圖層自動解析並快取真實路線（道路走 OSRM、鐵道／新幹線自動對齊全國 OSM 軌道 `jp-all-railways.json`），匯入行程時自動推斷交通模式。
+- **(`v2.1.0`) 新增 7 大 OSM 設施圖層（共 12 類 SVG 圖釘）**：商場／百貨、景點／地標、神社／寺廟／城堡、超市、停車場、餐廳／居酒屋、行李儲物櫃，於圖層選單分組顯示。
+- **(`v2.1.0`) 分段 Emoji 備註與獨立「必拍亮點」編輯器**：新增 `src/utils/noteFormatter.js`（保留換行、語意 Emoji、可點擊 URL），升級 `StopEditorModal` 為多行 textarea＋一鍵 Emoji 插入按鈕。
 
 - **(`v2.0.0`) 方案 C 全面重寫為 MapLibre GL JS 單引擎**：正式移除 Leaflet 1.9.4，改用按需載入的 **MapLibre GL JS** WebGL 向量引擎（主包更輕量）。
 - **(`v2.0.0`) OpenFreeMap 3D 向量底圖 & `3D 視角 / 2D 平面` 切換**：預設 3D 向量樣式（離線自動回退 OSM），保留國土地理院（GSI 淡色／標準）與 OSM 柵格底圖隨時切換。

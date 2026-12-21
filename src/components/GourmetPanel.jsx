@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bookmark,
   CheckCircle2,
   Code,
   Copy,
+  Download,
   ExternalLink,
   MapPin,
+  Pencil,
   Plus,
   Search,
+  Trash2,
+  Upload,
   Utensils,
   X,
 } from 'lucide-react';
@@ -78,7 +82,16 @@ function parseGourmetJsonInput(rawText) {
   } catch (err) {
     return { items: [], error: err?.message || 'Invalid JSON' };
   }
-  const list = Array.isArray(parsed) ? parsed : [parsed];
+  let list;
+  if (Array.isArray(parsed)) {
+    list = parsed;
+  } else if (Array.isArray(parsed?.items)) {
+    list = parsed.items;
+  } else if (Array.isArray(parsed?.customGourmet)) {
+    list = parsed.customGourmet;
+  } else {
+    list = [parsed];
+  }
   const validCityIds = new Set(JAPAN_CITIES.map((c) => c.id));
   const validCuisineIds = new Set(GOURMET_CUISINES);
   const now = Date.now();
@@ -122,9 +135,11 @@ function parseGourmetJsonInput(rawText) {
 
     const score = Number(row.tabelogScore);
     const price = Number(row.priceJpy);
+    const preservedId =
+      typeof row.id === 'string' && row.id.trim() ? row.id.trim() : `gm_custom_${now}_${i}`;
 
     normalized.push({
-      id: `gm_custom_${now}_${i}`,
+      id: preservedId,
       city: safeCity,
       cuisine: safeCuisine,
       jpName: rawJp || displayName,
@@ -161,6 +176,8 @@ export default function GourmetPanel({
   onAddGourmetToDay,
   onLocateGourmet,
   onAddCustomGourmet,
+  onUpdateCustomGourmet,
+  onDeleteCustomGourmet,
   onNotify,
 }) {
   const [city, setCity] = useState('all');
@@ -172,8 +189,10 @@ export default function GourmetPanel({
   const [targetDayById, setTargetDayById] = useState({});
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [customInputMode, setCustomInputMode] = useState('form');
+  const [editingId, setEditingId] = useState(null);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState('');
+  const jsonFileRef = useRef(null);
 
   // Custom restaurant form state
   const [cName, setCName] = useState('');
@@ -212,15 +231,57 @@ export default function GourmetPanel({
     });
   }, [gourmetList, city, cuisine, minScore, onlySaved, onlyVisited, query, savedIds, visitedIds, lang]);
 
-  const openCustomModal = (prefillName = '') => {
-    const cityObj = JAPAN_CITIES.find((c) => c.id === (city !== 'all' ? city : cCity)) || JAPAN_CITIES[0];
-    if (prefillName) setCName(prefillName);
-    if (city !== 'all') setCCity(city);
+  const resetFormFields = (cityObj) => {
+    setCName('');
+    setCArea('');
+    setCCuisine('ramen');
+    setCPrice(2000);
+    setCScore(3.7);
+    setCDish('');
+    setCHours('');
+    setCReservation(false);
+    setCGmapsUrl('');
+    setCTabelogUrl('');
     setCLat(cityObj.lat);
     setCLng(cityObj.lng);
     setHasCustomCoords(false);
-    setPlaceSearch(prefillName);
+    setPlaceSearch('');
     setPlaceResults([]);
+  };
+
+  const openCustomModal = (prefillName = '', mode = 'form') => {
+    const cityObj = JAPAN_CITIES.find((c) => c.id === (city !== 'all' ? city : cCity)) || JAPAN_CITIES[0];
+    setEditingId(null);
+    resetFormFields(cityObj);
+    if (prefillName) setCName(prefillName);
+    if (city !== 'all') setCCity(city);
+    setPlaceSearch(prefillName);
+    setCustomInputMode(mode);
+    setJsonError('');
+    setCustomModalOpen(true);
+  };
+
+  const openEditModal = (item) => {
+    const fallbackCity = JAPAN_CITIES.find((c) => c.id === item.city) || JAPAN_CITIES[0];
+    setEditingId(item.id);
+    setCName(pickLocalized(item.name, lang) || item.jpName || '');
+    setCCity(item.city || 'tokyo');
+    setCArea(item.area || '');
+    setCCuisine(item.cuisine || 'regional');
+    setCPrice(Number(item.priceJpy) || 2000);
+    setCScore(Number(item.tabelogScore) || 3.6);
+    const dish = pickLocalized(item.mustOrder, lang);
+    setCDish(dish && dish !== '-' ? dish : '');
+    setCHours(item.hours && item.hours !== '-' ? item.hours : '');
+    setCReservation(Boolean(item.reservation));
+    setCGmapsUrl('');
+    setCTabelogUrl(item.tabelogUrl || '');
+    setCLat(Number.isFinite(Number(item.lat)) ? Number(item.lat) : fallbackCity.lat);
+    setCLng(Number.isFinite(Number(item.lng)) ? Number(item.lng) : fallbackCity.lng);
+    setHasCustomCoords(true);
+    setPlaceSearch('');
+    setPlaceResults([]);
+    setCustomInputMode('form');
     setJsonError('');
     setCustomModalOpen(true);
   };
@@ -317,8 +378,8 @@ export default function GourmetPanel({
     const safeLng =
       Number.isFinite(parsedLng) && Math.abs(parsedLng) <= 180 ? parsedLng : fallbackCity.lng;
 
-    onAddCustomGourmet({
-      id: `gm_custom_${Date.now()}`,
+    const payload = {
+      id: editingId || `gm_custom_${Date.now()}`,
       city: cCity,
       cuisine: cCuisine,
       jpName: trimmedName,
@@ -346,26 +407,25 @@ export default function GourmetPanel({
       },
       tags: ['Custom'],
       tabelogUrl: cTabelogUrl.trim(),
-    });
-    // Clear filters that could hide the newly added restaurant
-    setCity('all');
-    setCuisine('all');
-    setMinScore(0);
-    setOnlyVisited(false);
-    setQuery('');
+    };
+
+    if (editingId) {
+      onUpdateCustomGourmet?.(payload);
+      onNotify?.(t(lang, 'gourmet.customUpdatedToast', { name: trimmedName }));
+    } else {
+      onAddCustomGourmet(payload);
+      // Clear filters that could hide the newly added restaurant
+      setCity('all');
+      setCuisine('all');
+      setMinScore(0);
+      setOnlyVisited(false);
+      setQuery('');
+      onNotify?.(t(lang, 'gourmet.customAddedToast', { name: trimmedName }));
+    }
 
     setCustomModalOpen(false);
-    setCName('');
-    setCArea('');
-    setCDish('');
-    setCHours('');
-    setCReservation(false);
-    setCGmapsUrl('');
-    setCTabelogUrl('');
-    setHasCustomCoords(false);
-    setPlaceSearch('');
-    setPlaceResults([]);
-    onNotify?.(t(lang, 'gourmet.customAddedToast', { name: trimmedName }));
+    setEditingId(null);
+    resetFormFields(fallbackCity);
   };
 
   const handleImportJson = (e) => {
@@ -387,6 +447,40 @@ export default function GourmetPanel({
     onNotify?.(t(lang, 'gourmet.jsonImportedToast', { count: res.items.length }));
   };
 
+  const handleExportJson = () => {
+    const items = gourmetList || [];
+    if (!items.length) return;
+    const payload = {
+      app: 'JP Travel Pro',
+      exportedAt: new Date().toISOString(),
+      schemaVersion: 1,
+      items,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jp-travel-pro-gourmet-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onNotify?.(t(lang, 'gourmet.exportedToast', { count: items.length }));
+  };
+
+  const handleJsonFilePick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setJsonInput(text);
+      setJsonError('');
+    } catch {
+      setJsonError(t(lang, 'gourmet.jsonEmptyError'));
+    }
+  };
+
   const handleCopyJsonSample = async () => {
     try {
       await navigator.clipboard.writeText(GOURMET_JSON_SAMPLE);
@@ -401,20 +495,32 @@ export default function GourmetPanel({
   return (
     <div className="pane-scroll">
       <div className="panel-card">
-        <div className="panel-header">
+        <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
           <div>
             <h2 className="panel-title">{t(lang, 'gourmet.title')}</h2>
             <p className="panel-subtitle">{t(lang, 'gourmet.subtitle')}</p>
           </div>
-          <button
-            type="button"
-            id="gourmet-add-custom-btn"
-            className="btn btn-sm btn-primary"
-            onClick={() => openCustomModal(query.trim())}
-          >
-            <Plus size={13} />
-            <span>{t(lang, 'gourmet.addCustom')}</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              id="gourmet-export-json-btn"
+              className="btn btn-sm"
+              disabled={(gourmetList || []).length === 0}
+              onClick={handleExportJson}
+            >
+              <Download size={13} />
+              <span>{t(lang, 'gourmet.exportJson')}</span>
+            </button>
+            <button
+              type="button"
+              id="gourmet-add-custom-btn"
+              className="btn btn-sm btn-primary"
+              onClick={() => openCustomModal(query.trim(), 'form')}
+            >
+              <Plus size={13} />
+              <span>{t(lang, 'gourmet.addCustom')}</span>
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -572,6 +678,29 @@ export default function GourmetPanel({
                   <MapPin size={11} />
                   <span>{t(lang, 'itinerary.locateMap')}</span>
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  title={t(lang, 'common.edit')}
+                  onClick={() => openEditModal(item)}
+                >
+                  <Pencil size={11} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-danger"
+                  title={t(lang, 'common.delete')}
+                  onClick={() => {
+                    const displayName = pickLocalized(item.name, lang) || item.jpName || '';
+                    if (!window.confirm(t(lang, 'gourmet.deleteConfirm', { name: displayName }))) {
+                      return;
+                    }
+                    onDeleteCustomGourmet?.(item.id);
+                    onNotify?.(t(lang, 'gourmet.deletedToast', { name: displayName }));
+                  }}
+                >
+                  <Trash2 size={11} />
+                </button>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -602,8 +731,9 @@ export default function GourmetPanel({
         );
       })}
 
-      {filtered.length === 0 && (
+      {(gourmetList || []).length === 0 ? (
         <div
+          id="gourmet-empty-user-state"
           className="panel-card"
           style={{
             display: 'flex',
@@ -611,30 +741,72 @@ export default function GourmetPanel({
             alignItems: 'center',
             textAlign: 'center',
             gap: 10,
-            padding: '22px 16px',
+            padding: '28px 18px',
           }}
         >
-          <Utensils size={24} color="#64748b" />
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
-            {t(lang, 'gourmet.emptyTitle')}
+          <Utensils size={28} color="#0b5cab" />
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
+            {t(lang, 'gourmet.emptyUserTitle')}
           </div>
+          <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', maxWidth: 340, lineHeight: 1.5 }}>
+            {t(lang, 'gourmet.emptyUserDesc')}
+          </p>
           <div className="pill-row" style={{ justifyContent: 'center' }}>
-            {query.trim() && (
-              <button
-                type="button"
-                id="gourmet-quick-add-btn"
-                className="btn btn-sm btn-primary"
-                onClick={() => openCustomModal(query.trim())}
-              >
-                <Plus size={13} />
-                <span>{t(lang, 'gourmet.quickAddTyped', { name: query.trim() })}</span>
-              </button>
-            )}
-            <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
-              {t(lang, 'common.reset')}
+            <button
+              type="button"
+              id="gourmet-empty-add-form-btn"
+              className="btn btn-sm btn-primary"
+              onClick={() => openCustomModal('', 'form')}
+            >
+              <Plus size={13} />
+              <span>{t(lang, 'gourmet.emptyAddForm')}</span>
+            </button>
+            <button
+              type="button"
+              id="gourmet-empty-import-json-btn"
+              className="btn btn-sm"
+              onClick={() => openCustomModal('', 'json')}
+            >
+              <Code size={13} />
+              <span>{t(lang, 'gourmet.emptyImportJson')}</span>
             </button>
           </div>
         </div>
+      ) : (
+        filtered.length === 0 && (
+          <div
+            className="panel-card"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: 10,
+              padding: '22px 16px',
+            }}
+          >
+            <Utensils size={24} color="#64748b" />
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+              {t(lang, 'gourmet.emptyTitle')}
+            </div>
+            <div className="pill-row" style={{ justifyContent: 'center' }}>
+              {query.trim() && (
+                <button
+                  type="button"
+                  id="gourmet-quick-add-btn"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => openCustomModal(query.trim(), 'form')}
+                >
+                  <Plus size={13} />
+                  <span>{t(lang, 'gourmet.quickAddTyped', { name: query.trim() })}</span>
+                </button>
+              )}
+              <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
+                {t(lang, 'common.reset')}
+              </button>
+            </div>
+          </div>
+        )
       )}
 
       {customModalOpen &&
@@ -642,42 +814,44 @@ export default function GourmetPanel({
           <div className="modal-backdrop" onClick={() => setCustomModalOpen(false)}>
             <div className="modal-card narrow" id="gourmet-custom-modal" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
-                <strong>{t(lang, 'gourmet.customTitle')}</strong>
+                <strong>{editingId ? t(lang, 'gourmet.editTitle') : t(lang, 'gourmet.customTitle')}</strong>
                 <button type="button" className="btn btn-icon" onClick={() => setCustomModalOpen(false)}>
                   <X size={16} />
                 </button>
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  padding: '8px 16px 0',
-                  borderBottom: '1px solid #e2e8f0',
-                  background: '#f8fafc',
-                }}
-              >
-                <button
-                  type="button"
-                  id="gourmet-mode-form-btn"
-                  className={`btn btn-sm ${customInputMode === 'form' ? 'btn-primary' : ''}`}
-                  style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
-                  onClick={() => setCustomInputMode('form')}
+              {!editingId && (
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    padding: '8px 16px 0',
+                    borderBottom: '1px solid #e2e8f0',
+                    background: '#f8fafc',
+                  }}
                 >
-                  <Plus size={13} />
-                  <span>{t(lang, 'gourmet.modeForm')}</span>
-                </button>
-                <button
-                  type="button"
-                  id="gourmet-mode-json-btn"
-                  className={`btn btn-sm ${customInputMode === 'json' ? 'btn-primary' : ''}`}
-                  style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
-                  onClick={() => setCustomInputMode('json')}
-                >
-                  <Code size={13} />
-                  <span>{t(lang, 'gourmet.modeJson')}</span>
-                </button>
-              </div>
-              {customInputMode === 'json' ? (
+                  <button
+                    type="button"
+                    id="gourmet-mode-form-btn"
+                    className={`btn btn-sm ${customInputMode === 'form' ? 'btn-primary' : ''}`}
+                    style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
+                    onClick={() => setCustomInputMode('form')}
+                  >
+                    <Plus size={13} />
+                    <span>{t(lang, 'gourmet.modeForm')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="gourmet-mode-json-btn"
+                    className={`btn btn-sm ${customInputMode === 'json' ? 'btn-primary' : ''}`}
+                    style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
+                    onClick={() => setCustomInputMode('json')}
+                  >
+                    <Code size={13} />
+                    <span>{t(lang, 'gourmet.modeJson')}</span>
+                  </button>
+                </div>
+              )}
+              {customInputMode === 'json' && !editingId ? (
                 <form onSubmit={handleImportJson}>
                   <div className="modal-body">
                     <div
@@ -718,6 +892,22 @@ export default function GourmetPanel({
                           <Copy size={12} />
                           <span>{t(lang, 'gourmet.jsonCopySample')}</span>
                         </button>
+                        <button
+                          type="button"
+                          id="gourmet-json-pick-file-btn"
+                          className="btn btn-sm"
+                          onClick={() => jsonFileRef.current?.click()}
+                        >
+                          <Upload size={12} />
+                          <span>{t(lang, 'gourmet.importJsonFile')}</span>
+                        </button>
+                        <input
+                          ref={jsonFileRef}
+                          type="file"
+                          accept=".json,application/json"
+                          style={{ display: 'none' }}
+                          onChange={handleJsonFilePick}
+                        />
                       </div>
                     </div>
 

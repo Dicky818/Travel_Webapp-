@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Crosshair, Search, X } from 'lucide-react';
 import { POPULAR_JAPAN_PRESETS } from '../data/japanCities';
 import { searchJapanPlace } from '../services/osmPoiApi';
 import { pickLocalized, t } from '../utils/i18n';
+import { QUICK_NOTE_EMOJIS } from '../utils/noteFormatter';
 
 const STOP_CATEGORIES = ['sight', 'food', 'hotel', 'transit', 'shopping', 'onsen'];
 
@@ -26,8 +28,10 @@ export default function StopEditorModal({
   const [estJpy, setEstJpy] = useState(0);
   const [bookingCode, setBookingCode] = useState('');
   const [notes, setNotes] = useState('');
+  const [highlights, setHighlights] = useState('');
   const [lat, setLat] = useState(35.6812);
   const [lng, setLng] = useState(139.7671);
+  const activeFieldRef = useRef('notes');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -44,6 +48,7 @@ export default function StopEditorModal({
       setEstJpy(initialStop.estJpy ?? 0);
       setBookingCode(initialStop.bookingCode || '');
       setNotes(initialStop.notes || '');
+      setHighlights(initialStop.highlights || '');
       setLat(initialStop.lat ?? 35.6812);
       setLng(initialStop.lng ?? 139.7671);
     } else {
@@ -54,11 +59,13 @@ export default function StopEditorModal({
       setEstJpy(0);
       setBookingCode('');
       setNotes('');
+      setHighlights('');
       setLat(35.6812);
       setLng(139.7671);
     }
     setSearchResults([]);
     setSearchQuery('');
+    activeFieldRef.current = 'notes';
   }, [isOpen, initialDayIndex, initialStop]);
 
   useEffect(() => {
@@ -119,6 +126,14 @@ export default function StopEditorModal({
     }
   };
 
+  const handleInsertEmoji = (emoji) => {
+    if (activeFieldRef.current === 'highlights') {
+      setHighlights((prev) => (prev ? `${prev}${prev.endsWith('\n') || prev.endsWith(' ') ? '' : ' '}${emoji} ` : `${emoji} `));
+    } else {
+      setNotes((prev) => (prev ? `${prev}${prev.endsWith('\n') || prev.endsWith(' ') ? '' : ' '}${emoji} ` : `${emoji} `));
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSave(targetDayIndex, {
@@ -130,15 +145,16 @@ export default function StopEditorModal({
       estJpy: Math.max(0, Number(estJpy) || 0),
       bookingCode: bookingCode.trim(),
       notes: notes.trim(),
+      highlights: highlights.trim(),
       lat: Number(lat),
       lng: Number(lng),
       modeFromPrev: initialStop?.modeFromPrev || 'rail',
     });
   };
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card" id="stop-editor-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <strong>{initialStop ? t(lang, 'itinerary.editStop') : t(lang, 'itinerary.addStop')}</strong>
           <button type="button" className="btn btn-icon" onClick={onClose}>
@@ -312,24 +328,67 @@ export default function StopEditorModal({
               </button>
             </div>
 
-            <div className="grid-2">
-              <div>
-                <label className="form-label">{t(lang, 'itinerary.editor.booking')}</label>
-                <input
-                  className="input"
-                  value={bookingCode}
-                  onChange={(e) => setBookingCode(e.target.value)}
-                  placeholder="SKY-44820"
-                />
+            <div>
+              <label className="form-label">{t(lang, 'itinerary.editor.booking')}</label>
+              <input
+                className="input"
+                value={bookingCode}
+                onChange={(e) => setBookingCode(e.target.value)}
+                placeholder="SKY-44820"
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 }}>
+                <label className="form-label" style={{ marginBottom: 0 }}>
+                  {t(lang, 'itinerary.editor.notesOnly')}
+                </label>
+                <span style={{ fontSize: 10.5, color: '#64748b' }}>
+                  {t(lang, 'itinerary.editor.quickEmoji')}
+                </span>
               </div>
-              <div>
-                <label className="form-label">{t(lang, 'itinerary.editor.notes')}</label>
-                <input
-                  className="input"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
+              <div className="emoji-bar">
+                {QUICK_NOTE_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    className="emoji-chip-btn"
+                    onClick={() => handleInsertEmoji(em)}
+                  >
+                    {em}
+                  </button>
+                ))}
               </div>
+              <textarea
+                id="stop-notes-textarea"
+                className="input"
+                rows={3}
+                style={{ resize: 'vertical', lineHeight: 1.5 }}
+                value={notes}
+                onFocus={() => {
+                  activeFieldRef.current = 'notes';
+                }}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t(lang, 'itinerary.editor.notesPlaceholder')}
+              />
+            </div>
+
+            <div>
+              <label className="form-label">
+                📸 {t(lang, 'itinerary.editor.highlights')}
+              </label>
+              <textarea
+                id="stop-highlights-textarea"
+                className="input"
+                rows={2}
+                style={{ resize: 'vertical', lineHeight: 1.5, background: '#fffbeb', borderColor: '#fde68a' }}
+                value={highlights}
+                onFocus={() => {
+                  activeFieldRef.current = 'highlights';
+                }}
+                onChange={(e) => setHighlights(e.target.value)}
+                placeholder={t(lang, 'itinerary.editor.highlightsPlaceholder')}
+              />
             </div>
           </div>
 
@@ -343,6 +402,7 @@ export default function StopEditorModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -85,6 +85,9 @@ def classify_categories(props):
     cats = []
     shop = props.get("shop", "")
     amenity = props.get("amenity", "")
+    tourism = props.get("tourism", "")
+    historic = props.get("historic", "")
+    vending = props.get("vending", "")
 
     if shop == "convenience":
         cats.append("konbini")
@@ -94,6 +97,20 @@ def classify_categories(props):
         cats.append("cafe")
     if amenity == "toilets":
         cats.append("toilet")
+    if shop in ("mall", "department_store"):
+        cats.append("mall")
+    if tourism in ("attraction", "viewpoint", "museum", "theme_park"):
+        cats.append("attraction")
+    if amenity == "place_of_worship" or historic == "castle":
+        cats.append("shrine")
+    if shop == "supermarket":
+        cats.append("supermarket")
+    if amenity == "parking":
+        cats.append("parking")
+    if amenity in ("restaurant", "fast_food"):
+        cats.append("restaurant")
+    if amenity in ("luggage_locker", "locker", "left_luggage") or vending == "luggage_locker":
+        cats.append("locker")
     return cats
 
 
@@ -140,7 +157,7 @@ def extract_pois(pbf_path, region_label):
 
     with tempfile.TemporaryDirectory(prefix="jp_poi_extract_") as tmpdir:
         filtered_pbf = os.path.join(tmpdir, "filtered.osm.pbf")
-        print(f"[osmium] Filtering 4 POI categories from {pbf_path} ...")
+        print(f"[osmium] Filtering 11 POI categories from {pbf_path} ...")
         subprocess.run(
             [
                 "osmium",
@@ -154,6 +171,16 @@ def extract_pois(pbf_path, region_label):
                 "nwr/amenity=pharmacy",
                 "nwr/amenity=cafe",
                 "nwr/amenity=toilets",
+                "nwr/shop=mall",
+                "nwr/shop=department_store",
+                "nwr/tourism=attraction,viewpoint,museum,theme_park",
+                "nwr/amenity=place_of_worship",
+                "nwr/historic=castle",
+                "nwr/shop=supermarket",
+                "nwr/amenity=parking",
+                "nwr/amenity=restaurant,fast_food",
+                "nwr/amenity=luggage_locker,locker,left_luggage",
+                "nwr/vending=luggage_locker",
             ],
             check=True,
         )
@@ -180,6 +207,13 @@ def extract_pois(pbf_path, region_label):
             "drugstore": [],
             "cafe": [],
             "toilet": [],
+            "mall": [],
+            "attraction": [],
+            "shrine": [],
+            "supermarket": [],
+            "parking": [],
+            "restaurant": [],
+            "locker": [],
         }
         seen = {k: set() for k in buckets}
 

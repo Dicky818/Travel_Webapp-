@@ -22,6 +22,7 @@ import { formatMoney } from '../utils/currency';
 import { getMediaBlob } from '../utils/db';
 import { pickLocalized, t } from '../utils/i18n';
 import { getKonbiniBrandTheme } from '../utils/mapPinIcons';
+import { parseFormattedNoteLines } from '../utils/noteFormatter';
 
 function formatNearbyDistance(km) {
   const val = Number(km || 0);
@@ -233,12 +234,61 @@ export default function DetailDrawer({
                 </div>
               )}
 
+              {detail.stop.highlights && (
+                <div className="stop-highlights" style={{ padding: '10px 12px' }}>
+                  <div className="stop-highlights-title">📸 {t(lang, 'itinerary.highlightsTitle')}</div>
+                  {parseFormattedNoteLines(detail.stop.highlights).map((ln, idx) => (
+                    <div key={idx} className="stop-note-line">
+                      {ln.emoji ? <span className="stop-note-emoji">{ln.emoji}</span> : null}
+                      <span>
+                        {ln.parts.map((part, pIdx) =>
+                          part.type === 'url' ? (
+                            <a
+                              key={pIdx}
+                              href={part.value}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="stop-note-link"
+                            >
+                              {part.value}
+                            </a>
+                          ) : (
+                            <span key={pIdx}>{part.value}</span>
+                          ),
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {detail.stop.notes && (
                 <div className="panel-card">
                   <div className="stat-label">{t(lang, 'detail.notes')}</div>
-                  <p style={{ margin: '4px 0 0', fontSize: 12.5, lineHeight: 1.5 }}>
-                    {detail.stop.notes}
-                  </p>
+                  <div className="stop-notes" style={{ marginTop: 5 }}>
+                    {parseFormattedNoteLines(detail.stop.notes).map((ln, idx) => (
+                      <div key={idx} className="stop-note-line">
+                        {ln.emoji ? <span className="stop-note-emoji">{ln.emoji}</span> : null}
+                        <span>
+                          {ln.parts.map((part, pIdx) =>
+                            part.type === 'url' ? (
+                              <a
+                                key={pIdx}
+                                href={part.value}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="stop-note-link"
+                              >
+                                {part.value}
+                              </a>
+                            ) : (
+                              <span key={pIdx}>{part.value}</span>
+                            ),
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -639,7 +689,17 @@ export default function DetailDrawer({
                               name: poi.name,
                               lat: poi.lat,
                               lng: poi.lng,
-                              category: poi.category === 'station' ? 'transit' : 'shopping',
+                              category:
+                                poi.category === 'station' ||
+                                poi.category === 'parking' ||
+                                poi.category === 'locker' ||
+                                poi.category === 'toilet'
+                                  ? 'transit'
+                                  : poi.category === 'restaurant' || poi.category === 'cafe'
+                                    ? 'food'
+                                    : poi.category === 'attraction' || poi.category === 'shrine'
+                                      ? 'sight'
+                                      : 'shopping',
                               priceJpy: 0,
                               area: poi.operator || poi.brand || 'OSM POI',
                               mustOrder: poi.hours || '',

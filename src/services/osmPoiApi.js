@@ -60,6 +60,13 @@ export function buildOverpassQuery(category, south, west, north, east) {
     cafe: `nwr["amenity"="cafe"](${bbox});`,
     station: `nwr["railway"~"^(station|halt)$"](${bbox});`,
     toilet: `nwr["amenity"="toilets"](${bbox});`,
+    mall: `nwr["shop"="mall"](${bbox});nwr["shop"="department_store"](${bbox});`,
+    attraction: `nwr["tourism"~"^(attraction|viewpoint|museum|theme_park)$"](${bbox});`,
+    shrine: `nwr["amenity"="place_of_worship"](${bbox});nwr["historic"="castle"](${bbox});`,
+    supermarket: `nwr["shop"="supermarket"](${bbox});`,
+    parking: `nwr["amenity"="parking"](${bbox});`,
+    restaurant: `nwr["amenity"~"^(restaurant|fast_food)$"](${bbox});`,
+    locker: `nwr["amenity"~"^(luggage_locker|locker|left_luggage)$"](${bbox});nwr["vending"="luggage_locker"](${bbox});`,
   };
   const body = filters[category] || filters.konbini;
   return `[out:json][timeout:12];(${body});out center 80;`;

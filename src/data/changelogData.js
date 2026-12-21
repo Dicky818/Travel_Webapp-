@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.0.0';
-export const APP_RELEASE_DATE = '2026-12-20';
+export const APP_VERSION = 'v2.1.0';
+export const APP_RELEASE_DATE = '2026-12-21';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.1.0',
+    date: '2026-12-21',
+    title: {
+      'zh-HK': '純個人美食清單＋遺失修復、每日圖層自動真實路線、7 大新設施圖層與分段 Emoji 備註',
+      en: 'User-Only Gourmet + Persistence Fix, Auto Real Routes, 7 New Facility Layers & Emoji Notes',
+      ja: 'マイグルメ専用化＋消失修正、日別レイヤー自動実ルート、7施設レイヤー追加・改行絵文字メモ',
+      'zh-CN': '纯个人美食清单＋丢失修复、每日图层自动真实路线、7 大新设施图层与分段 Emoji 备注',
+      ko: '개인 맛집 전용화+유실 수정, 일별 레이어 자동 실제 경로, 7개 신규 시설 레이어 및 이모지 메모',
+    },
+    items: [
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '修復冷啟動時首屏覆寫 **IndexedDB** 導致 JSON 匯入美食遺失的競態 Bug；改為僅顯示用戶自行輸入/匯入的餐廳（移除內建推介名單），並新增編輯／刪除、`.json` 檔案匯入匯出、合併去重與私人倉庫 **`gourmet.json`** 獨立備份同步',
+          en: 'Fixed the startup **IndexedDB** overwrite race that lost JSON-imported gourmet items; switched to **user-only** gourmet list (removed built-in picks) with edit/delete, `.json` file import/export, dedup merge, and dedicated **`gourmet.json`** private-repo sync',
+          ja: '起動時の **IndexedDB** 上書き競合で JSON 取込グルメが消失する不具合を修正。**ユーザー入力のみ**の表示に統一し、編集／削除、`.json` ファイル入出力、重複排除マージ、プライベートリポジトリ **`gourmet.json`** 同期を追加',
+          'zh-CN': '修复冷启动时首屏覆写 **IndexedDB** 导致 JSON 导入美食丢失的竞态 Bug；改为仅显示用户自行输入/导入的餐厅（移除内置推荐列表），并新增编辑／删除、`.json` 文件导入导出、合并去重与私人仓库 **`gourmet.json`** 独立备份同步',
+          ko: '시작 시 **IndexedDB** 덮어쓰기 경합으로 JSON 맛집 데이터가 유실되던 버그를 수정했습니다. **사용자 입력 전용** 목록으로 전환하고 수정/삭제, `.json` 파일 입출력, 중복 제거 병합 및 **`gourmet.json`** 비공개 저장소 동기화를 추가했습니다',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '開啟**行程每日獨立圖層**即**自動計算並快取真實路線**（免手動逐日點擊）：道路模式自動經 OSRM 規劃，鐵道／新幹線自動對齊全國 OSM 真實軌道（`jp-all-railways.json`），匯入行程時亦會自動推斷步行／自駕／新幹線／鐵道模式',
+          en: '**Automatic real routes** on visible Day layers (no manual per-day click): road legs resolve via cached OSRM geometry, rail/shinkansen legs snap to local nationwide OSM railway tracks (`jp-all-railways.json`), and imported trips smartly infer walk/drive/rail/shinkansen modes',
+          ja: '表示中の**日別レイヤー**で**実ルートを自動計算・キャッシュ**（手動クリック不要）：道路区間は OSRM、鉄道／新幹線区間は国内 OSM 実軌道（`jp-all-railways.json`）に自動吸着し、取込時に移動手段を自動推定',
+          'zh-CN': '开启**行程每日独立图层**即**自动计算并缓存真实路线**（免手动逐日点击）：道路模式自动经 OSRM 规划，铁道／新干线自动对齐全国 OSM 真实轨道（`jp-all-railways.json`），导入行程时亦会自动推断步行／自驾／新干线／铁道模式',
+          ko: '표시된 **일별 레이어**의 **실제 경로를 자동 계산·캐시**합니다(수동 클릭 불필요): 도로 구간은 OSRM, 철도/신칸센 구간은 일본 전역 OSM 실제 선로(`jp-all-railways.json`)에 스냅하며 가져오기 시 이동 수단을 자동 추론합니다',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '地圖新增 **7 大 OSM 設施圖層**（共 **12 類**，全 SVG 圖釘並分組顯示）：商場／百貨、景點／地標、神社／寺廟／城堡、超市、停車場、餐廳／居酒屋與行李儲物櫃',
+          en: 'Added **7 new OSM facility layers** (**12 total**, SVG pins only, grouped in the Layers popover): malls/department stores, attractions/landmarks, shrines/temples/castles, supermarkets, parking, restaurants, and luggage lockers',
+          ja: '地図に **7 種類の新規 OSM 施設レイヤー**（計 **12 種**・すべて SVG ピン・グループ表示）を追加：モール／百貨店、観光地／展望台、神社／寺院／城、スーパー、駐車場、レストラン／居酒屋、コインロッカー',
+          'zh-CN': '地图新增 **7 大 OSM 设施图层**（共 **12 类**，全 SVG 图钉并分组显示）：商场／百货、景点／地标、神社／寺庙／城堡、超市、停车场、餐厅／居酒屋与行李储物柜',
+          ko: '지도에 **7개 신규 OSM 시설 레이어**(총 **12종**, 전체 SVG 핀 및 그룹 표시) 추가: 쇼핑몰/백화점, 명소/전망대, 신사/사찰/성, 슈퍼마켓, 주차장, 식당/이자카야, 물품보관함',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '升級**行程備註與必拍亮點**：匯入行程保留分段換行，自動標註語意 Emoji（`⏰`/`🎫`/`📸`/`🍽️`/`🚃`/`🚗`/`📍`/`🔗` 可點擊連結）；`StopEditorModal` 拆分獨立多行「**必拍亮點**」欄位與一鍵 Emoji 插入按鈕',
+          en: 'Upgraded **itinerary notes & highlights**: imported trips preserve line breaks, auto-annotate semantic emojis (`⏰`/`🎫`/`📸`/`🍽️`/`🚃`/`🚗`/`📍`/`🔗` clickable URLs), and `StopEditorModal` adds dedicated multi-line **Must-Shoot Highlights** + quick emoji insert buttons',
+          ja: '**メモと撮影スポット**を刷新：取込時の改行を保持し、意味別絵文字（`⏰`/`🎫`/`📸`/`🍽️`/`🚃`/`🚗`/`📍`/`🔗` クリック可能リンク）を自動付与。`StopEditorModal` に複数行の「**撮影スポット**」専用欄とワンタップ絵文字ボタンを追加',
+          'zh-CN': '升级**行程备注与必拍亮点**：导入行程保留分段换行，自动标注语义 Emoji（`⏰`/`🎫`/`📸`/`🍽️`/`🚃`/`🚗`/`📍`/`🔗` 可点击链接）；`StopEditorModal` 拆分独立多行「**必拍亮点**」字段与一键 Emoji 插入按钮',
+          ko: '**일정 메모 및 포토 스팟** 개선: 가져오기 줄바꿈 유지, 의미별 이모지(`⏰`/`🎫`/`📸`/`🍽️`/`🚃`/`🚗`/`📍`/`🔗` 클릭 링크) 자동 표시, `StopEditorModal`에 다중 행 **필수 포토 스팟** 전용 칸과 이모지 빠른 삽입 버튼 추가',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.0.0',
     date: '2026-12-20',

@@ -1,3 +1,4 @@
+import { haversineKm } from './geo.js';
 import { generateSmartPackingList } from './packingEngine.js';
 
 export const COUNTRY_CURRENCY_MAP = {
@@ -169,7 +170,7 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
     const loc = cleanText(item.Location);
     const combinedNotes = [activity, note, loc && !name.includes(loc) ? `📍 ${loc}` : '']
       .filter(Boolean)
-      .join(' | ');
+      .join('\n');
 
     let lat = item.Lat !== '' && item.Lat != null ? Number(item.Lat) : NaN;
     let lng = item.Lng !== '' && item.Lng != null ? Number(item.Lng) : NaN;
@@ -205,6 +206,10 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
     fallbackFileName.replace(/\.json$/i, '') ||
     'Imported Trip';
 
+  const isSelfDrive = /自駕|租車|drive|car rental/i.test(
+    `${title} ${normalizedStops.map((s) => s.name).join(' ')}`,
+  );
+
   // Determine day range and fill missing intermediate days (e.g. Day 5 in 10-day Kansai)
   const dayNumbers = normalizedStops.map((s) => s.dayNumber);
   const maxDay = dayNumbers.length ? Math.max(...dayNumbers) : 1;
@@ -222,6 +227,28 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
       if (!allZeroSort && a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
       return (a.time || '').localeCompare(b.time || '');
     });
+    const cleanedStops = dayStops.map(({ dayNumber: _dn, date: _dt, sortOrder: _so, ...rest }) => rest);
+    for (let sIdx = 1; sIdx < cleanedStops.length; sIdx += 1) {
+      const prev = cleanedStops[sIdx - 1];
+      const curr = cleanedStops[sIdx];
+      if (
+        Number.isFinite(prev.lat) &&
+        Number.isFinite(prev.lng) &&
+        Number.isFinite(curr.lat) &&
+        Number.isFinite(curr.lng)
+      ) {
+        const km = haversineKm([prev.lat, prev.lng], [curr.lat, curr.lng]);
+        if (km < 1.2) {
+          curr.modeFromPrev = 'walk';
+        } else if (isSelfDrive) {
+          curr.modeFromPrev = 'drive';
+        } else if (km > 120) {
+          curr.modeFromPrev = 'shinkansen';
+        } else {
+          curr.modeFromPrev = 'rail';
+        }
+      }
+    }
     const dayDate = dayStops.find((s) => s.date)?.date || '';
     const sampleHead = dayStops
       .slice(0, 2)
@@ -233,7 +260,7 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
       title: sampleHead
         ? `Day ${dNum}${dayDate ? ` (${dayDate.slice(5)})` : ''} · ${sampleHead}`
         : `Day ${dNum}${dayDate ? ` (${dayDate.slice(5)})` : ''}`,
-      stops: dayStops.map(({ dayNumber: _dn, date: _dt, sortOrder: _so, ...rest }) => rest),
+      stops: cleanedStops,
     });
   }
 
@@ -248,7 +275,7 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
     }
     const notes = [cleanText(alt.Activity), cleanText(alt.Note), cleanText(alt.Location)]
       .filter(Boolean)
-      .join(' | ');
+      .join('\n');
     return {
       id: alt.Alt_ID || `ext_wl_${idx}_${Date.now()}`,
       name,

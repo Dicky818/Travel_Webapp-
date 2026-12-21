@@ -29,6 +29,20 @@ const SVG_GLYPHS = {
     '<path d="M4 8.5a2 2 0 0 1 2-2h2l1.4-2h5.2l1.4 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/>',
   notice:
     '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="10.5" x2="12" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/>',
+  mall:
+    '<path d="M5 9h14l-1.2 10.5a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 9V6.8a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  attraction:
+    '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.5l-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  shrine:
+    '<path d="M3.5 6.5c5.2 1.2 11.8 1.2 17 0M5 10.5h14M7.5 10.5V20M16.5 10.5V20M12 6.8v3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  supermarket:
+    '<path d="M3.5 5.5h2.5l2 9.5h9.5l2-6.5H7.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="18.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="18.5" r="1.5" fill="currentColor"/>',
+  parking:
+    '<path d="M8.5 18.5V5.5h5a4 4 0 0 1 0 8h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  restaurant:
+    '<path d="M7 4v7.5a2.5 2.5 0 0 0 2.5 2.5H10v6M10 4v6M13 4v6M17 4v16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  locker:
+    '<rect x="4.5" y="4" width="15" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.6"/><line x1="4.5" y1="12" x2="19.5" y2="12" stroke="currentColor" stroke-width="1.6"/><circle cx="9.2" cy="8.2" r="1" fill="currentColor"/><circle cx="14.8" cy="8.2" r="1" fill="currentColor"/><circle cx="9.2" cy="15.8" r="1" fill="currentColor"/><circle cx="14.8" cy="15.8" r="1" fill="currentColor"/>',
 };
 
 export function renderSvgGlyph(type = 'notice', size = 14) {
@@ -170,7 +184,77 @@ export function buildOsmPoiPinSpec(poi = {}) {
     return { html, iconSize: [estWidth, 26], iconAnchor: [Math.round(estWidth / 2), 13] };
   }
 
-  // 5. Public Toilet: Sky-blue rotated diamond with crisp white restroom figure
+  // 5. Shopping Mall / Department Store: Deep purple rounded badge
+  if (cat === 'mall') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:26px;height:26px;border-radius:8px;background:#9333ea;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(147,51,234,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('mall', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+  }
+
+  // 6. Attraction / Viewpoint / Museum: Teal star circle badge
+  if (cat === 'attraction') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:26px;height:26px;border-radius:999px;background:#0d9488;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(13,148,136,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('attraction', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+  }
+
+  // 7. Shrine / Temple / Castle: Vermilion circle with crisp Torii gate SVG
+  if (cat === 'shrine') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:26px;height:26px;border-radius:999px;background:#b91c1c;color:#fef2f2;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(185,28,28,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('shrine', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+  }
+
+  // 8. Supermarket: Fresh green rounded square with shopping cart
+  if (cat === 'supermarket') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:25px;height:25px;border-radius:6px;background:#16a34a;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(22,163,74,0.32);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('supermarket', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [27, 27], iconAnchor: [13, 13] };
+  }
+
+  // 9. Parking: Classic blue square P sign
+  if (cat === 'parking') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:24px;height:24px;border-radius:5px;background:#2563eb;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(37,99,235,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('parking', 15)}
+      </div>
+    </div>`;
+    return { html, iconSize: [26, 26], iconAnchor: [13, 13] };
+  }
+
+  // 10. Restaurant / Fast Food: Warm coral-orange circle with fork & knife
+  if (cat === 'restaurant') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:25px;height:25px;border-radius:999px;background:#ea580c;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(234,88,12,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('restaurant', 13)}
+      </div>
+    </div>`;
+    return { html, iconSize: [27, 27], iconAnchor: [13, 13] };
+  }
+
+  // 11. Luggage Locker: Slate-indigo rounded square with locker cabinet
+  if (cat === 'locker') {
+    const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+      <div style="width:25px;height:25px;border-radius:6px;background:#4f46e5;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(79,70,229,0.34);display:flex;align-items:center;justify-content:center;">
+        ${renderSvgGlyph('locker', 14)}
+      </div>
+    </div>`;
+    return { html, iconSize: [27, 27], iconAnchor: [13, 13] };
+  }
+
+  // 12. Public Toilet: Sky-blue rotated diamond with crisp white restroom figure
   const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
     <div style="width:22px;height:22px;border-radius:5px;transform:rotate(45deg);background:#0284c7;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 9px rgba(2,132,199,0.32);display:flex;align-items:center;justify-content:center;">
       <span style="transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;">${renderSvgGlyph('toilet', 13)}</span>

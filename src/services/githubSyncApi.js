@@ -57,8 +57,59 @@ async function ghFetch(url, token, options = {}) {
   return res.json();
 }
 
+async function pullGourmetFile(base, branch, token) {
+  try {
+    const fileRes = await ghFetch(`${base}/gourmet.json?ref=${encodeURIComponent(branch)}`, token);
+    const parsed = JSON.parse(decodeBase64Utf8(fileRes.content));
+    const items = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.items)
+        ? parsed.items
+        : Array.isArray(parsed?.customGourmet)
+          ? parsed.customGourmet
+          : [];
+    return {
+      items,
+      savedGourmetIds: Array.isArray(parsed?.savedGourmetIds) ? parsed.savedGourmetIds : [],
+      visitedGourmetIds: Array.isArray(parsed?.visitedGourmetIds) ? parsed.visitedGourmetIds : [],
+    };
+  } catch {
+    return { items: [], savedGourmetIds: [], visitedGourmetIds: [] };
+  }
+}
+
+async function pushGourmetFile({ base, branch, token, state }) {
+  const url = `${base}/gourmet.json`;
+  let existingSha = undefined;
+  try {
+    const existing = await ghFetch(`${url}?ref=${encodeURIComponent(branch)}`, token);
+    existingSha = existing.sha;
+  } catch {
+    // File does not exist yet
+  }
+  const payload = {
+    app: 'JP Travel Pro',
+    updatedAt: new Date().toISOString(),
+    schemaVersion: 1,
+    items: Array.isArray(state?.customGourmet) ? state.customGourmet : [],
+    savedGourmetIds: Array.isArray(state?.savedGourmetIds) ? state.savedGourmetIds : [],
+    visitedGourmetIds: Array.isArray(state?.visitedGourmetIds) ? state.visitedGourmetIds : [],
+  };
+  return ghFetch(url, token, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: `sync: update gourmet.json (${payload.items.length} items)`,
+      branch,
+      content: encodeBase64Utf8(JSON.stringify(payload, null, 2)),
+      ...(existingSha ? { sha: existingSha } : {}),
+    }),
+  });
+}
+
 export async function pullTripsFromPrivateRepo({ owner, repo, branch = 'main', token }) {
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents`;
+  const gourmetPromise = pullGourmetFile(base, branch, token);
 
   // 1. Try native backup trips-data.json first
   try {
@@ -66,7 +117,15 @@ export async function pullTripsFromPrivateRepo({ owner, repo, branch = 'main', t
     const parsed = JSON.parse(decodeBase64Utf8(dataFile.content));
     const payload = parsed?.data?.trips ? parsed.data : parsed;
     if (Array.isArray(payload?.trips) && payload.trips.length > 0) {
-      return { mode: 'full_state', state: payload, count: payload.trips.length };
+      const gourmet = await gourmetPromise;
+      return {
+        mode: 'full_state',
+        state: payload,
+        count: payload.trips.length,
+        customGourmet: gourmet.items,
+        savedGourmetIds: gourmet.savedGourmetIds,
+        visitedGourmetIds: gourmet.visitedGourmetIds,
+      };
     }
   } catch {
     // Fall through to manifest.json
@@ -93,12 +152,21 @@ export async function pullTripsFromPrivateRepo({ owner, repo, branch = 'main', t
       trips.push(rawTrip);
     }
   }
-  return { mode: 'merge_trips', trips, count: trips.length };
+  const gourmet = await gourmetPromise;
+  return {
+    mode: 'merge_trips',
+    trips,
+    count: trips.length,
+    customGourmet: gourmet.items,
+    savedGourmetIds: gourmet.savedGourmetIds,
+    visitedGourmetIds: gourmet.visitedGourmetIds,
+  };
 }
 
 export async function pushStateToPrivateRepo({ owner, repo, branch = 'main', token, state }) {
+  const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents`;
   const path = 'trips-data.json';
-  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+  const url = `${base}/${path}`;
 
   let existingSha = undefined;
   try {
@@ -115,7 +183,7 @@ export async function pushStateToPrivateRepo({ owner, repo, branch = 'main', tok
     data: state,
   };
 
-  return ghFetch(url, token, {
+  const res = await ghFetch(url, token, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -125,4 +193,13 @@ export async function pushStateToPrivateRepo({ owner, repo, branch = 'main', tok
       ...(existingSha ? { sha: existingSha } : {}),
     }),
   });
+
+  // Always back up user's custom gourmet list to dedicated gourmet.json
+  try {
+    await pushGourmetFile({ base, branch, token, state });
+  } catch {
+    // Non-fatal; trips-data.json already includes customGourmet
+  }
+
+  return res;
 }
