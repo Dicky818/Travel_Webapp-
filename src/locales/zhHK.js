@@ -564,4 +564,13 @@ export default {
   'itinerary.editor.highlights': '必拍亮點 / 打卡位',
   'itinerary.editor.highlightsPlaceholder': '例如：\n千本鳥居朱紅光影隧道\n日落藍調東京鐵塔遠景',
   'itinerary.editor.quickEmoji': '點選插入 Emoji：',
+  'map.gourmetResShort': '需預約',
+  'map.gourmetWalkInShort': '現場排',
+  'kpi.weatherLive': '即時',
+  'kpi.weatherCache': '快取',
+  'kpi.weatherOffline': '離線預設',
+  'kpi.weatherSourceTitle': '天氣預報來源',
+  'kpi.weatherCityLabel': '查詢城市',
+  'kpi.weatherStatusLabel': '資料狀態',
+  'kpi.weatherUpdatedLabel': '更新時間',
 };

@@ -34,7 +34,7 @@ export default defineConfig({
             options: {
               cacheName: 'jp-nationwide-data-v1',
               expiration: {
-                maxEntries: 12,
+                maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: { statuses: [0, 200] },

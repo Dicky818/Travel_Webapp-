@@ -564,4 +564,13 @@ export default {
   'itinerary.editor.highlights': '撮影スポット / 見どころ',
   'itinerary.editor.highlightsPlaceholder': '例：\n千本鳥居の朱色トンネル\n夕景の東京タワー',
   'itinerary.editor.quickEmoji': 'タップで絵文字を挿入：',
+  'map.gourmetResShort': '要予約',
+  'map.gourmetWalkInShort': '並べOK',
+  'kpi.weatherLive': '最新',
+  'kpi.weatherCache': 'キャッシュ',
+  'kpi.weatherOffline': 'オフライン既定',
+  'kpi.weatherSourceTitle': '天気予報ソース',
+  'kpi.weatherCityLabel': '対象都市',
+  'kpi.weatherStatusLabel': '状態',
+  'kpi.weatherUpdatedLabel': '更新時刻',
 };

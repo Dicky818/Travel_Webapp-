@@ -4,7 +4,7 @@ import { Crosshair, Search, X } from 'lucide-react';
 import { POPULAR_JAPAN_PRESETS } from '../data/japanCities';
 import { searchJapanPlace } from '../services/osmPoiApi';
 import { pickLocalized, t } from '../utils/i18n';
-import { QUICK_NOTE_EMOJIS } from '../utils/noteFormatter';
+import { QUICK_NOTE_EMOJIS, formatNoteToMultilineText } from '../utils/noteFormatter';
 
 const STOP_CATEGORIES = ['sight', 'food', 'hotel', 'transit', 'shopping', 'onsen'];
 
@@ -47,7 +47,8 @@ export default function StopEditorModal({
       setStayMin(initialStop.stayMin ?? 60);
       setEstJpy(initialStop.estJpy ?? 0);
       setBookingCode(initialStop.bookingCode || '');
-      setNotes(initialStop.notes || '');
+      const rawNotes = initialStop.notes || '';
+      setNotes(rawNotes ? formatNoteToMultilineText(rawNotes) : '');
       setHighlights(initialStop.highlights || '');
       setLat(initialStop.lat ?? 35.6812);
       setLng(initialStop.lng ?? 139.7671);

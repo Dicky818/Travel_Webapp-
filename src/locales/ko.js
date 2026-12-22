@@ -564,4 +564,13 @@ export default {
   'itinerary.editor.highlights': '필수 포토 스팟 / 하이라이트',
   'itinerary.editor.highlightsPlaceholder': '예:\n센본 도리이 붉은 터널\n노을녘 도쿄 타워',
   'itinerary.editor.quickEmoji': '탭하여 이모지 삽입:',
+  'map.gourmetResShort': '예약필수',
+  'map.gourmetWalkInShort': '현장대기',
+  'kpi.weatherLive': '실시간',
+  'kpi.weatherCache': '캐시',
+  'kpi.weatherOffline': '오프라인 기본값',
+  'kpi.weatherSourceTitle': '날씨 예보 출처',
+  'kpi.weatherCityLabel': '조회 도시',
+  'kpi.weatherStatusLabel': '상태',
+  'kpi.weatherUpdatedLabel': '업데이트',
 };

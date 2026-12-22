@@ -188,6 +188,20 @@ export function isWithinJapanBounds(south, west, north, east) {
   return north >= 20.0 && south <= 46.5 && east >= 122.0 && west <= 154.5;
 }
 
+const LOCAL_POI_CATEGORIES = new Set([
+  'konbini',
+  'drugstore',
+  'cafe',
+  'toilet',
+  'mall',
+  'attraction',
+  'shrine',
+  'supermarket',
+  'parking',
+  'restaurant',
+  'locker',
+]);
+
 function loadLocalJapanPoiDataset(category) {
   if (!localPoiPromises[category]) {
     const loaders = {
@@ -195,6 +209,13 @@ function loadLocalJapanPoiDataset(category) {
       drugstore: () => import('../data/nationwide/jp-poi-drugstore.json'),
       cafe: () => import('../data/nationwide/jp-poi-cafe.json'),
       toilet: () => import('../data/nationwide/jp-poi-toilet.json'),
+      mall: () => import('../data/nationwide/jp-poi-mall.json'),
+      attraction: () => import('../data/nationwide/jp-poi-attraction.json'),
+      shrine: () => import('../data/nationwide/jp-poi-shrine.json'),
+      supermarket: () => import('../data/nationwide/jp-poi-supermarket.json'),
+      parking: () => import('../data/nationwide/jp-poi-parking.json'),
+      restaurant: () => import('../data/nationwide/jp-poi-restaurant.json'),
+      locker: () => import('../data/nationwide/jp-poi-locker.json'),
     };
     const loader = loaders[category];
     if (!loader) return Promise.resolve(null);
@@ -289,7 +310,7 @@ export async function fetchOsmNearbyPoisWithStatus(category, bounds, externalSig
   }
 
   // Local-first real OSM Japan POIs extracted from Geofabrik japan-latest.osm.pbf
-  if (inJapan && (category === 'konbini' || category === 'drugstore' || category === 'cafe' || category === 'toilet')) {
+  if (inJapan && LOCAL_POI_CATEGORIES.has(category)) {
     const localPois = await fetchLocalJapanPois(category, bounds);
     if (localPois !== null) {
       return { pois: localPois, failed: false, source: 'local' };

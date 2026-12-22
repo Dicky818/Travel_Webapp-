@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.1.0';
+export const APP_VERSION = 'v2.2.0';
 export const APP_RELEASE_DATE = '2026-12-21';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.2.0',
+    date: '2026-12-21',
+    title: {
+      'zh-HK': '11 類全日本離線 OSM 設施秒開、備註智慧分段升級、美食地圖標籤與天氣來源',
+      en: '11 Offline Japan OSM POI Layers, Smart Note Segmentation, Rich Gourmet Pins & Weather Source',
+      ja: '全国11種オフラインOSM施設即時表示・メモ自動段落化・グルメピン刷新・天気ソース表示',
+      'zh-CN': '11 类全日本离线 OSM 设施秒开、备注智能分段升级、美食地图标签与天气来源',
+      ko: '일본 전역 11종 오프라인 OSM 시설 즉시 표시, 메모 자동 단락화, 맛집 핀 및 날씨 출처 표시',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '將新增 7 類 OSM 設施（**商場／百貨、景點／地標、神社／寺廟／城堡、超市、停車場、餐廳／居酒屋、行李儲物櫃**）全面升級為**全日本離線 PBF 資料集**（`jp-poi-*.json`），與便利店／藥妝同級 0ms 秒開零逾時重試；日本以外自動回退 Overpass API',
+          en: 'Upgraded all 7 added OSM facility layers (**malls, attractions, shrines/temples/castles, supermarkets, parking, restaurants, luggage lockers**) to **all-Japan offline PBF datasets** (`jp-poi-*.json`) for 0ms zero-retry loading (with Overpass fallback outside Japan)',
+          ja: '追加7種の OSM 施設（**モール／百貨店・観光地・神社／寺院／城・スーパー・駐車場・レストラン・コインロッカー**）を**全国オフライン PBF データセット**（`jp-poi-*.json`）へ移行し、0ms・リトライゼロで表示（日本国外は Overpass にフォールバック）',
+          'zh-CN': '将新增 7 类 OSM 设施（**商场／百货、景点／地标、神社／寺庙／城堡、超市、停车场、餐厅／居酒屋、行李储物柜**）全面升级为**全日本离线 PBF 数据集**（`jp-poi-*.json`），与便利店／药妆同级 0ms 秒开零超时重试；日本以外自动回退 Overpass API',
+          ko: '추가된 7종 OSM 시설(**쇼핑몰, 명소, 신사/사찰/성, 슈퍼마켓, 주차장, 식당, 물품보관함**)을 **일본 전역 오프라인 PBF 데이터셋**(`jp-poi-*.json`)으로 업그레이드하여 0ms 즉시 로딩을 지원합니다(일본 외 지역은 Overpass 폴백)',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '升級**行程備註智慧分段**（`src/utils/noteFormatter.js`）：自動拆開無空白 `|`（保留括號內如 `(交通 15分鐘|停留 2小時)`）、`。` 後的標籤段落（`食甚麼:`/`預算:`/`參考:`/`Tabelog:` 等）並於匯入及編輯彈窗同步呈現多行格式',
+          en: 'Upgraded **smart note segmentation** (`src/utils/noteFormatter.js`): splits unspaced `|` outside parentheses, breaks at `。` before section labels (`食甚麼:`/`預算:`/`參考:`/`Tabelog:`, etc.), and applies multi-line formatting on import and in `StopEditorModal`',
+          ja: '**メモの自動段落化**（`src/utils/noteFormatter.js`）を強化：括弧外の空白なし `|` や `。` 後の見出し（`食甚麼:`/`預算:`/`參考:`/`Tabelog:` 等）を自動改行し、取込時および編集モーダルでも複数行整形を反映',
+          'zh-CN': '升级**行程备注智能分段**（`src/utils/noteFormatter.js`）：自动拆开无空白 `|`（保留括号内如 `(交通 15分钟|停留 2小时)`）、`。` 后的标签段落（`食甚麼:`/`预算:`/`参考:`/`Tabelog:` 等）并于导入及编辑弹窗同步呈现多行格式',
+          ko: '**메모 스마트 단락화**(`src/utils/noteFormatter.js`) 개선: 괄호 밖의 공백 없는 `|` 및 `。` 뒤 항목 라벨을 자동 줄바꿈하며, 가져오기 및 `StopEditorModal`에서 다중 행 형식으로 표시합니다',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '地圖「**個人美食標記**」直接顯示**店名（縮寫）、Tabelog 評分**與**紅「需預約」／綠「現場排」徽章**（彈窗內亦同步顯示完整預約狀態）',
+          en: 'Map **My Gourmet Pins** now show **shortened store name, Tabelog score**, and a **red Reserve / green Walk-in badge** directly on the pin (plus full status in the popup)',
+          ja: '地図の**マイグルメピン**に**店名（短縮）・食べログスコア・赤「要予約」／緑「並べOK」バッジ**を直接表示（ポップアップでも詳細表示）',
+          'zh-CN': '地图「**个人美食标记**」直接显示**店名（缩写）、Tabelog 评分**与**红「需预约」／绿「现场排」徽章**（弹窗内亦同步显示完整预约状态）',
+          ko: '지도 **내 맛집 핀**에 **식당명(축약), 타베로그 평점, 빨강「예약필수」/초록「현장대기」배지**를 직접 표시합니다(팝업에도 전체 상태 표시)',
+        },
+      },
+      {
+        type: 'fix',
+        text: {
+          'zh-HK': '頂部 KPI 天氣列明確顯示**預報來源（Open-Meteo）與狀態（即時／快取／離線預設）**，點選可查看查詢城市與更新時間；同時修復 `weatherApi.js` 的 `AbortSignal.timeout()` Safari 相容性問題',
+          en: 'KPI weather chip now displays **source (`Open-Meteo`) and status (`Live`/`Cached`/`Offline Fallback`)** with a clickable city & updated-time popover; also replaced `AbortSignal.timeout()` in `weatherApi.js` for iOS Safari compatibility',
+          ja: 'KPI 天気欄に**ソース（Open-Meteo）と状態（最新／キャッシュ／オフライン既定）**を表示し、タップで対象都市と更新時刻を確認可能に。`weatherApi.js` の `AbortSignal.timeout()` も Safari 互換へ修正',
+          'zh-CN': '顶部 KPI 天气栏明确显示**预报来源（Open-Meteo）与状态（实时／缓存／离线默认）**，点击可查看查询城市与更新时间；同时修复 `weatherApi.js` 的 `AbortSignal.timeout()` Safari 兼容性问题',
+          ko: 'KPI 날씨 칩에 **출처(`Open-Meteo`)와 상태(실시간/캐시/오프라인 기본값)**를 표시하고 탭하여 도시 및 업데이트 시간을 볼 수 있습니다. `weatherApi.js`의 `AbortSignal.timeout()` Safari 호환성도 수정했습니다',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.1.0',
     date: '2026-12-21',

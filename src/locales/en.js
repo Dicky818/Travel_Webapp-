@@ -564,4 +564,13 @@ export default {
   'itinerary.editor.highlights': 'Must-Shoot Highlights / Photo Spots',
   'itinerary.editor.highlightsPlaceholder': 'e.g.\nTorii tunnel morning light\nTokyo Tower blue-hour skyline',
   'itinerary.editor.quickEmoji': 'Tap to insert emoji:',
+  'map.gourmetResShort': 'Reserve',
+  'map.gourmetWalkInShort': 'Walk-in',
+  'kpi.weatherLive': 'Live',
+  'kpi.weatherCache': 'Cached',
+  'kpi.weatherOffline': 'Offline Fallback',
+  'kpi.weatherSourceTitle': 'Weather Forecast Source',
+  'kpi.weatherCityLabel': 'Location',
+  'kpi.weatherStatusLabel': 'Status',
+  'kpi.weatherUpdatedLabel': 'Updated',
 };

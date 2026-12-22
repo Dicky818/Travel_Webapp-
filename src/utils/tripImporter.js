@@ -1,4 +1,5 @@
 import { haversineKm } from './geo.js';
+import { formatNoteToMultilineText } from './noteFormatter.js';
 import { generateSmartPackingList } from './packingEngine.js';
 
 export const COUNTRY_CURRENCY_MAP = {
@@ -168,9 +169,11 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
     const activity = cleanText(item.Activity);
     const note = cleanText(item.Note);
     const loc = cleanText(item.Location);
-    const combinedNotes = [activity, note, loc && !name.includes(loc) ? `📍 ${loc}` : '']
-      .filter(Boolean)
-      .join('\n');
+    const combinedNotes = formatNoteToMultilineText(
+      [activity, note, loc && !name.includes(loc) ? `📍 ${loc}` : '']
+        .filter(Boolean)
+        .join('\n'),
+    );
 
     let lat = item.Lat !== '' && item.Lat != null ? Number(item.Lat) : NaN;
     let lng = item.Lng !== '' && item.Lng != null ? Number(item.Lng) : NaN;
@@ -273,9 +276,11 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
       const patched = KNOWN_GEO_PATCH[name];
       if (patched) [lat, lng] = patched;
     }
-    const notes = [cleanText(alt.Activity), cleanText(alt.Note), cleanText(alt.Location)]
-      .filter(Boolean)
-      .join('\n');
+    const notes = formatNoteToMultilineText(
+      [cleanText(alt.Activity), cleanText(alt.Note), cleanText(alt.Location)]
+        .filter(Boolean)
+        .join('\n'),
+    );
     return {
       id: alt.Alt_ID || `ext_wl_${idx}_${Date.now()}`,
       name,

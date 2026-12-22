@@ -152,12 +152,34 @@ def download_pbf(region, dest_path):
     )
 
 
-def extract_pois(pbf_path, region_label):
+CATEGORY_TAG_FILTERS = {
+    "konbini": ["nwr/shop=convenience"],
+    "drugstore": ["nwr/shop=chemist", "nwr/amenity=pharmacy"],
+    "cafe": ["nwr/amenity=cafe"],
+    "toilet": ["nwr/amenity=toilets"],
+    "mall": ["nwr/shop=mall", "nwr/shop=department_store"],
+    "attraction": ["nwr/tourism=attraction,viewpoint,museum,theme_park"],
+    "shrine": ["nwr/amenity=place_of_worship", "nwr/historic=castle"],
+    "supermarket": ["nwr/shop=supermarket"],
+    "parking": ["nwr/amenity=parking"],
+    "restaurant": ["nwr/amenity=restaurant,fast_food"],
+    "locker": ["nwr/amenity=luggage_locker,locker,left_luggage", "nwr/vending=luggage_locker"],
+}
+
+
+def extract_pois(pbf_path, region_label, only_cats=None):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    target_cats = [c for c in CATEGORY_TAG_FILTERS if not only_cats or c in only_cats]
+    if not target_cats:
+        sys.exit(f"Error: no valid categories selected from {list(CATEGORY_TAG_FILTERS)}")
+
+    tag_args = []
+    for cat in target_cats:
+        tag_args.extend(CATEGORY_TAG_FILTERS[cat])
 
     with tempfile.TemporaryDirectory(prefix="jp_poi_extract_") as tmpdir:
         filtered_pbf = os.path.join(tmpdir, "filtered.osm.pbf")
-        print(f"[osmium] Filtering 11 POI categories from {pbf_path} ...")
+        print(f"[osmium] Filtering {len(target_cats)} POI categories ({', '.join(target_cats)}) from {pbf_path} ...")
         subprocess.run(
             [
                 "osmium",
@@ -166,21 +188,7 @@ def extract_pois(pbf_path, region_label):
                 "-o",
                 filtered_pbf,
                 str(pbf_path),
-                "nwr/shop=convenience",
-                "nwr/shop=chemist",
-                "nwr/amenity=pharmacy",
-                "nwr/amenity=cafe",
-                "nwr/amenity=toilets",
-                "nwr/shop=mall",
-                "nwr/shop=department_store",
-                "nwr/tourism=attraction,viewpoint,museum,theme_park",
-                "nwr/amenity=place_of_worship",
-                "nwr/historic=castle",
-                "nwr/shop=supermarket",
-                "nwr/amenity=parking",
-                "nwr/amenity=restaurant,fast_food",
-                "nwr/amenity=luggage_locker,locker,left_luggage",
-                "nwr/vending=luggage_locker",
+                *tag_args,
             ],
             check=True,
         )
@@ -202,20 +210,9 @@ def extract_pois(pbf_path, region_label):
             errors="replace",
         )
 
-        buckets = {
-            "konbini": [],
-            "drugstore": [],
-            "cafe": [],
-            "toilet": [],
-            "mall": [],
-            "attraction": [],
-            "shrine": [],
-            "supermarket": [],
-            "parking": [],
-            "restaurant": [],
-            "locker": [],
-        }
-        seen = {k: set() for k in buckets}
+        target_set = set(target_cats)
+        buckets = {cat: [] for cat in target_cats}
+        seen = {cat: set() for cat in target_cats}
 
         for raw_line in proc.stdout:
             line = raw_line.lstrip("\x1e").strip()
@@ -227,7 +224,7 @@ def extract_pois(pbf_path, region_label):
                 continue
 
             props = feat.get("properties") or {}
-            cats = classify_categories(props)
+            cats = [c for c in classify_categories(props) if c in target_set]
             if not cats:
                 continue
 
@@ -285,18 +282,25 @@ def main():
         default="japan",
         help="Geofabrik region to download if --pbf is not specified (default: japan)",
     )
+    parser.add_argument(
+        "--only",
+        type=str,
+        default="",
+        help="Comma-separated subset of categories to extract (e.g. mall,attraction,shrine)",
+    )
     args = parser.parse_args()
+    only_cats = [x.strip() for x in args.only.split(",") if x.strip()] if args.only else None
 
     if args.pbf:
         pbf_path = Path(args.pbf)
         if not pbf_path.exists():
             sys.exit(f"Error: PBF file not found: {pbf_path}")
-        extract_pois(pbf_path, args.region.capitalize())
+        extract_pois(pbf_path, args.region.capitalize(), only_cats=only_cats)
     else:
         with tempfile.TemporaryDirectory(prefix="geofabrik_") as dl_dir:
             pbf_path = Path(dl_dir) / f"{args.region}-latest.osm.pbf"
             download_pbf(args.region, pbf_path)
-            extract_pois(pbf_path, args.region.capitalize())
+            extract_pois(pbf_path, args.region.capitalize(), only_cats=only_cats)
 
 
 if __name__ == "__main__":

@@ -31,28 +31,26 @@ Each curated or custom entry must provide:
   - Saving resets active filters (`city`, `cuisine`, `minScore`, `onlyVisited`, `query`) so newly added restaurants are immediately visible.
 
 ## 3. All-Japan Local OSM PBF POI Datasets & Overpass Fallback (12 Facility Layers)
-- **Bundled Local-First Japan OSM Tag Contract** (do not add extra unapproved tags to the bundled 4 PBF JSONs):
-  - `konbini`: `shop=convenience` (7-Eleven / FamilyMart / Lawson / Seicomart auto-colored in `mapPinIcons.js`)
-  - `drugstore`: `shop=chemist` + `amenity=pharmacy` (no `shop=medical_supply`)
-  - `cafe`: `amenity=cafe`
-  - `toilet`: `amenity=toilets` (plural)
-  - `station`: bundled 9,248 real OSM Japan stations from `src/data/nationwide/jp-all-stations.json`
-- **7 Additional Overpass-Backed Facility Layers (`v2.1.0`, SVG pins only)**:
-  - `mall`: `shop=mall` + `shop=department_store`
-  - `attraction`: `tourism~"^(attraction|viewpoint|museum|theme_park)$"`
-  - `shrine`: `amenity=place_of_worship` + `historic=castle`
-  - `supermarket`: `shop=supermarket`
-  - `parking`: `amenity=parking`
-  - `restaurant`: `amenity~"^(restaurant|fast_food)$"`
-  - `locker`: `amenity~"^(luggage_locker|locker|left_luggage)$"` + `vending=luggage_locker`
-  - All 7 are also registered in `scripts/extract_japan_pois.py` for future PBF extractions.
+- **Bundled Local-First Japan OSM Datasets (`v2.2.0`, 893,652 POIs & stations total)**:
+  - `konbini` (48,756): `shop=convenience` (7-Eleven / FamilyMart / Lawson / Seicomart auto-colored in `mapPinIcons.js`)
+  - `drugstore` (27,710): `shop=chemist` + `amenity=pharmacy` (no `shop=medical_supply`)
+  - `cafe` (29,551): `amenity=cafe`
+  - `toilet` (32,163): `amenity=toilets` (plural)
+  - `mall` (3,126): `shop=mall` + `shop=department_store`
+  - `attraction` (22,841): `tourism~"^(attraction|viewpoint|museum|theme_park)$"`
+  - `shrine` (80,171): `amenity=place_of_worship` + `historic=castle`
+  - `supermarket` (20,561): `shop=supermarket`
+  - `parking` (481,827): `amenity=parking`
+  - `restaurant` (137,235): `amenity~"^(restaurant|fast_food)$"`
+  - `locker` (463): `amenity~"^(luggage_locker|locker|left_luggage)$"` + `vending=luggage_locker`
+  - `station` (9,248): bundled real OSM Japan stations from `src/data/nationwide/jp-all-stations.json`
 - **Local-First Nationwide Datasets (`src/data/nationwide/jp-poi-*.json`)**:
-  - Extracted via `python3 scripts/extract_japan_pois.py` (uses `osmium-tool`; supports `--region japan` via fast `openstreetmap.fr` mirror, `--region japan-geofabrik`, `--region hokkaido`, or `--pbf <path>`). Never commit raw `.osm.pbf` files to Git.
+  - Extracted via `python3 scripts/extract_japan_pois.py` (uses `osmium-tool`; supports `--region japan` via fast `openstreetmap.fr` mirror, `--region japan-geofabrik`, `--region hokkaido`, `--pbf <path>`, and `--only cat1,cat2`). Never commit raw `.osm.pbf` files to Git.
   - Compact tuple format `[lat, lng, name, brand, hours, wheelchair]` (trailing empty strings stripped, 5-decimal coords, sorted by `lat` ascending).
-  - Loaded lazily per category via Vite dynamic `import()` in `src/services/osmPoiApi.js` and queried in `O(log N)` via `lowerBoundLat`, returning up to `85` nearest POIs within the viewport.
-- **Outside Japan & Extra-Category Overpass Fallback**:
+  - Loaded lazily per category via Vite dynamic `import()` in `src/services/osmPoiApi.js` (excluded from Workbox precache via `globIgnores` and cached runtime `CacheFirst`) and queried in `O(log N)` via `lowerBoundLat`, returning up to `85` nearest POIs within the viewport.
+- **Outside Japan Overpass Fallback**:
   - `isWithinJapanBounds(south, west, north, east)` checks `20°–46.5°N, 122°–154.5°E`.
-  - Inside Japan, the 4 PBF categories + `station` always serve instantaneously from local datasets (0ms, zero Overpass rate limits).
-  - Outside Japan (and for the 7 extra Overpass-backed categories), queries live Overpass API using simple CORS POST requests (`Content-Type: application/x-www-form-urlencoded`, no custom `Accept` header to avoid Safari/Firefox preflight issues), 6-mirror two-pass retry with pacing, and `getLastOverpassError()` surfaced in the retry tooltip.
+  - Inside Japan, all 12 categories serve instantaneously from local datasets (0ms, zero Overpass rate limits).
+  - Outside Japan, queries live Overpass API using simple CORS POST requests (`Content-Type: application/x-www-form-urlencoded`, no custom `Accept` header to avoid Safari/Firefox preflight issues), 6-mirror two-pass retry with pacing, and `getLastOverpassError()` surfaced in the retry tooltip.
 - **Place Search Autocomplete (`searchJapanPlace` in `src/services/osmPoiApi.js`)**:
   - Uses Komoot Photon (`photon.komoot.io`) as primary with coordinate bias, `lang` restricted to `'en' | 'default'` (Photon rejects `ja`/`zh-HK`), in-memory cache, and 300ms debounced `AbortController` cancellation in `StopEditorModal.jsx` and `GourmetPanel.jsx`. Automatically falls back to Nominatim on failure or empty results.

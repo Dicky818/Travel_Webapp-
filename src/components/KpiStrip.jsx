@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatMoney } from '../utils/currency';
 import { computeTripDistanceKm } from '../utils/geo';
 import { t } from '../utils/i18n';
@@ -11,6 +12,8 @@ export default function KpiStrip({
   savedCount,
   visitedCount,
 }) {
+  const [weatherInfoOpen, setWeatherInfoOpen] = useState(false);
+
   const days = trip?.days || [];
   const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
   const totalKm = computeTripDistanceKm(days);
@@ -24,6 +27,26 @@ export default function KpiStrip({
   const packPct = packing.length ? Math.round((packedCount / packing.length) * 100) : 0;
 
   const hkdPer100Jpy = 100 / (effectiveRates?.JPY || 19.65);
+
+  const weatherStatus = weather?.cacheStatus || (weather?.live ? 'live' : 'offline');
+  const weatherStatusLabel =
+    weatherStatus === 'live'
+      ? t(lang, 'kpi.weatherLive')
+      : weatherStatus === 'cache'
+        ? t(lang, 'kpi.weatherCache')
+        : t(lang, 'kpi.weatherOffline');
+  const weatherBadgeClass =
+    weatherStatus === 'live' ? 'good' : weatherStatus === 'cache' ? 'warn' : 'danger';
+  const weatherSource = weather?.source || 'Open-Meteo';
+  const weatherSourceUrl = weather?.sourceUrl || 'https://open-meteo.com/';
+  const weatherUpdatedText = weather?.fetchedAt
+    ? new Date(weather.fetchedAt).toLocaleString(lang === 'en' ? 'en-US' : 'zh-HK', {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '-';
 
   return (
     <div className="kpi-strip" aria-label="Trip KPI telemetry">
@@ -68,11 +91,83 @@ export default function KpiStrip({
       </div>
 
       {weather && (
-        <div className="kpi-chip">
+        <div
+          className="kpi-chip"
+          style={{ position: 'relative', cursor: 'pointer' }}
+          id="kpi-weather-chip"
+          role="button"
+          tabIndex={0}
+          title={`${weatherSource} · ${weatherStatusLabel} · ${weather.cityId || trip?.region || ''} · ${weatherUpdatedText}`}
+          onClick={() => setWeatherInfoOpen((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setWeatherInfoOpen((v) => !v);
+            }
+          }}
+        >
           <span className="kpi-label">{t(lang, 'kpi.weather')}</span>
           <span className="kpi-value num">
             {weather.minTemp}°–{weather.maxTemp}°C · {weather.rainProb}%
           </span>
+          <span className={`kpi-badge ${weatherBadgeClass}`} style={{ whiteSpace: 'nowrap' }}>
+            {weatherSource} · {weatherStatusLabel}
+          </span>
+          {weatherInfoOpen && (
+            <div
+              id="kpi-weather-popover"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'fixed',
+                top: 90,
+                right: 12,
+                zIndex: 2500,
+                background: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: 10,
+                boxShadow: '0 10px 28px rgba(15,23,42,0.18)',
+                padding: '10px 12px',
+                minWidth: 230,
+                fontSize: 12,
+                color: '#0f172a',
+                lineHeight: 1.5,
+                cursor: 'default',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <strong>{t(lang, 'kpi.weatherSourceTitle')}</strong>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  onClick={() => setWeatherInfoOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div>
+                {t(lang, 'kpi.weatherCityLabel')}：<strong>{(weather.cityId || trip?.region || 'Tokyo').toUpperCase()}</strong>
+              </div>
+              <div>
+                {t(lang, 'kpi.weatherStatusLabel')}：
+                <span className={`kpi-badge ${weatherBadgeClass}`} style={{ marginLeft: 4 }}>
+                  {weatherStatusLabel}
+                </span>
+              </div>
+              <div className="num">
+                {t(lang, 'kpi.weatherUpdatedLabel')}：{weatherUpdatedText}
+              </div>
+              <div style={{ marginTop: 6 }}>
+                <a
+                  href={weatherSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#0b5cab', fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  {weatherSource} ↗
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

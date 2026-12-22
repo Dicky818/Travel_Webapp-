@@ -1532,22 +1532,41 @@ export default function JapanMapCanvas({
 
     (gourmetList || []).forEach((item) => {
       if (!isValidLatLng(item.lat, item.lng)) return;
-      const name = pickLocalized(item.name, lang);
+      const name = pickLocalized(item.name, lang) || item.jpName || '';
+      const shortName = Array.from(name.trim()).slice(0, 8).join('') + (Array.from(name.trim()).length > 8 ? '…' : '');
       const links = buildGourmetLinks(item);
       const detailKey = `gourmet_${item.id}`;
       detailRegistryRef.current.set(detailKey, { kind: 'gourmet', item });
 
-      const html = buildVectorPinHtml({
-        type: 'gourmet',
-        bg: item.hyakumeiten ? '#c2410c' : '#d97706',
-        size: 24,
-        label: item.tabelogScore ? String(item.tabelogScore.toFixed(2)) : '',
-      });
-      const el = createMarkerElement(html, 64, 28, 22);
+      const needRes = Boolean(item.reservation);
+      const resBg = needRes ? '#dc2626' : '#059669';
+      const resLabel = needRes
+        ? t(lang, 'map.gourmetResShort')
+        : t(lang, 'map.gourmetWalkInShort');
+      const resFullLabel = needRes
+        ? t(lang, 'gourmet.reservationReq')
+        : t(lang, 'gourmet.walkInOk');
+      const pinBg = needRes ? '#b91c1c' : item.hyakumeiten ? '#c2410c' : '#d97706';
+      const scoreText = item.tabelogScore ? `★${item.tabelogScore.toFixed(2)}` : '';
+
+      const html = `<div class="jp-pin-hit" style="display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+        <div style="display:inline-flex;flex-direction:column;align-items:center;gap:1px;background:${pinBg};color:#ffffff;padding:3px 7px;border-radius:8px;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.34);font-family:Inter,'Noto Sans TC','Noto Sans JP',sans-serif;white-space:nowrap;line-height:1.15;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:-0.01em;">${escapeHtml(shortName || 'Gourmet')}</div>
+          <div style="display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;">
+            ${scoreText ? `<span class="num" style="opacity:0.95;">${escapeHtml(scoreText)}</span>` : ''}
+            <span style="background:${resBg};color:#ffffff;border:1px solid rgba(255,255,255,0.65);border-radius:999px;padding:0 5px;font-size:9px;font-weight:800;">${escapeHtml(resLabel)}</span>
+          </div>
+        </div>
+      </div>`;
+      const estW = Math.max(88, 36 + Array.from(shortName || 'Gourmet').length * 11);
+      const el = createMarkerElement(html, estW, 38, 22);
 
       const popupHtml = `
         <div>
           <div class="jp-popup-title">${escapeHtml(name)}</div>
+          <div style="margin:3px 0 5px;">
+            <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:${needRes ? '#fee2e2' : '#dcfce7'};color:${needRes ? '#b91c1c' : '#15803d'};font-size:10.5px;font-weight:800;">${escapeHtml(resFullLabel)}</span>
+          </div>
           <div class="jp-popup-sub">Tabelog ★ ${item.tabelogScore?.toFixed(2) || '-'} · ¥${Number(item.priceJpy || 0).toLocaleString()} · ${escapeHtml(item.area)}</div>
           <div style="font-size:11.5px;color:#334155;">${escapeHtml(pickLocalized(item.mustOrder, lang))}</div>
           <div class="jp-popup-detail-footer">

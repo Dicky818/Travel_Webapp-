@@ -2,11 +2,16 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v2.1.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**JP Travel Pro (`v2.2.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v2.1.0` · 2026-12-21)
+## 最新版本更新 (`v2.2.0` · 2026-12-21)
+
+- **(`v2.2.0`) 全日本離線 OSM PBF 擴充至 12 類共 893,652 筆（0ms 秒開零重試）**：新增抽取商場／百貨（3,126）、景點／地標（22,841）、神社／寺廟／城堡（80,171）、超市（20,561）、停車場（481,827）、餐廳／居酒屋（137,235）、行李儲物櫃（463）共 **746,224 筆**真實設施（加上原有 4 類與 9,248 座車站共 **893,652 筆**），按需動態分塊並自動排除出首屏預快取；日本以外自動回退 Overpass API。
+- **(`v2.2.0`) 行程備註智慧分段升級**：自動拆開無空白 `|`（保留括號內如 `(交通 15分鐘|停留 2小時)`）及 `。` 後的標籤段落（`食甚麼:`／`預算:`／`參考:`／`Tabelog:`），並於匯入及編輯彈窗同步呈現多行格式。
+- **(`v2.2.0`) 個人美食地圖圖釘升級**：地圖 pin 直接顯示**店名（縮寫）、Tabelog 評分**及**紅「需預約」／綠「現場排」徽章**。
+- **(`v2.2.0`) 天氣來源與 Safari 逾時修復**：頂部 KPI 列顯示 `Open-Meteo` 來源與狀態（即時／快取／離線預設），點選可查看查詢城市與更新時間；修復 `weatherApi.js` 的 `AbortSignal.timeout()`。
 
 - **(`v2.1.0`) 純個人美食清單＋遺失修復**：修復啟動時 IndexedDB 覆寫競態 Bug；移除內建美食推介，只顯示用戶新增／JSON 匯入餐廳，並支援編輯／刪除、`.json` 匯入匯出、合併去重與私人倉庫 `gourmet.json` 備份同步。
 - **(`v2.1.0`) 每日獨立圖層自動真實路線**：開啟 Day 圖層自動解析並快取真實路線（道路走 OSRM、鐵道／新幹線自動對齊全國 OSM 軌道 `jp-all-railways.json`），匯入行程時自動推斷交通模式。

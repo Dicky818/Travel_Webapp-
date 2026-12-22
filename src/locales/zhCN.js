@@ -564,4 +564,13 @@ export default {
   'itinerary.editor.highlights': '必拍亮点 / 打卡位',
   'itinerary.editor.highlightsPlaceholder': '例如：\n千本鸟居朱红光影隧道\n日落蓝调东京铁塔远景',
   'itinerary.editor.quickEmoji': '点击插入 Emoji：',
+  'map.gourmetResShort': '需预约',
+  'map.gourmetWalkInShort': '现场排',
+  'kpi.weatherLive': '实时',
+  'kpi.weatherCache': '缓存',
+  'kpi.weatherOffline': '离线默认',
+  'kpi.weatherSourceTitle': '天气预报来源',
+  'kpi.weatherCityLabel': '查询城市',
+  'kpi.weatherStatusLabel': '数据状态',
+  'kpi.weatherUpdatedLabel': '更新时间',
 };
