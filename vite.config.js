@@ -19,6 +19,8 @@ export default defineConfig({
           '**/jp-poi-*.js',
           '**/jp-all-railways-*.js',
           '**/jp-all-stations-*.js',
+          '**/global-*.js',
+          '**/culture-*.js',
           '**/react-pdf*.js',
           '**/pdfExporter-*.js',
           '**/exif-reader-*.js',
@@ -35,6 +37,18 @@ export default defineConfig({
               cacheName: 'jp-nationwide-data-v1',
               expiration: {
                 maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/assets\/(global|culture)-.*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'global-travel-data-v1',
+              expiration: {
+                maxEntries: 30,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: { statuses: [0, 200] },

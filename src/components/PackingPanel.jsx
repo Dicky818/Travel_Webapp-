@@ -60,6 +60,7 @@ export default function PackingPanel({
 
     const generated = generateSmartPackingList({
       days: genDays,
+      country: trip?.country || 'JP',
       weatherMode: mode,
       minTempC: minC,
       maxTempC: maxC,
@@ -109,6 +110,7 @@ export default function PackingPanel({
   );
 
   const visibleItems = items.filter((it) => bagFilter === 'all' || it.bag === bagFilter);
+  const tripCountry = String(trip?.country || 'JP').toUpperCase();
 
   return (
     <div className="pane-scroll">
@@ -116,7 +118,12 @@ export default function PackingPanel({
       <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         <div className="panel-header" style={{ marginBottom: 0 }}>
           <div>
-            <h2 className="panel-title">{t(lang, 'packing.title')}</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <h2 className="panel-title">{t(lang, 'packing.title')}</h2>
+              <span className={`tag ${tripCountry === 'JP' ? 'tag-blue' : 'tag-green'}`}>
+                {tripCountry === 'JP' ? t(lang, 'packing.modeJapan') : `${t(lang, 'packing.modeGlobal')} · ${tripCountry}`}
+              </span>
+            </div>
             <p className="panel-subtitle">{t(lang, 'packing.generatorTitle')}</p>
           </div>
           <div style={{ display: 'flex', gap: 5 }}>

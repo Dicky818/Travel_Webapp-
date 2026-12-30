@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.2.0';
-export const APP_RELEASE_DATE = '2026-12-21';
+export const APP_VERSION = 'v2.3.0';
+export const APP_RELEASE_DATE = '2026-12-30';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.3.0',
+    date: '2026-12-30',
+    title: {
+      'zh-HK': '全面升級 Global Travel Pro：頂部導覽重構、30 國 22 幣種、多國打包與航班／指南樞紐',
+      en: 'Global Travel Pro Phase 1: Clean Navigation, 30 Countries / 22 Currencies, Global Packing & Aviation/Guide Hubs',
+      ja: 'Global Travel Pro Phase 1：ナビ刷新・30カ国22通貨・多国パッキング・航空＆ガイドハブ',
+      'zh-CN': '全面升级 Global Travel Pro：顶部导航重构、30 国 22 币种、多国打包与航班/指南枢纽',
+      ko: 'Global Travel Pro Phase 1: 내비게이션 개편, 30개국 22통화, 글로벌 짐싸기 및 항공·가이드 허브',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '正式全面全球化升級為 **Global Travel Pro**（底層儲存鍵 100% 向下相容零遺失，日本行程自動保留全日本 89.3 萬離線 POI 與鐵道深度模式）',
+          en: 'Rebranded & expanded into **Global Travel Pro** with 100% backward-compatible storage keys while preserving Japan Super-Mode (893k offline OSM POIs & nationwide rail)',
+          ja: '**Global Travel Pro** へ全面グローバル化（既存ストレージキー100%互換、日本旅行時は全国89.3万オフラインPOI＆鉄道モードを自動維持）',
+          'zh-CN': '正式全面全球化升级为 **Global Travel Pro**（底层存储键 100% 向下兼容零丢失，日本行程自动保留全日本 89.3 万离线 POI 与铁道深度模式）',
+          ko: '**Global Travel Pro**로 전면 글로벌 확장(기존 저장 키 100% 하위 호환, 일본 여행 시 89.3만 오프라인 POI 및 철도 모드 자동 유지)',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '重構桌面 TopBar（5 主分頁＋「工具箱 ▾」下拉選單）與手機 5 格底部導覽（行程／地圖／航班／指南／更多），**徹底解決 `1280px` 寬度品牌與選單重疊問題**',
+          en: 'Refactored desktop TopBar (5 primary tabs + Toolbox dropdown) and mobile 5-tab bar (Itinerary / Map / Flights / Guide / More), **eliminating the `1280px` header overlap**',
+          ja: 'デスクトップ TopBar（主要5タブ＋ツールボックス）とモバイル下部5タブを再設計し、**`1280px` 幅でのヘッダー重なりを完全に解消**',
+          'zh-CN': '重构桌面 TopBar（5 主分页＋「工具箱 ▾」下拉菜单）与手机 5 格底部导航（行程/地图/航班/指南/更多），**彻底解决 `1280px` 宽度品牌与菜单重叠问题**',
+          ko: '데스크톱 TopBar(메인 5탭 + 도구함 드롭다운) 및 모바일 5탭 바 개편으로 **`1280px` 헤더 겹침 문제를 완전히 해결**',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**「✈️ 航班與機場」**（行程航班與快速航班號一鍵查 FR24 / FlightAware / Google 動態＋全球機場延誤取消總榜）與**「🌍 當地指南」**（支援多選 10 國籍護照 24H 海外求助熱線＋指點片語卡）',
+          en: 'Added **Flights & Airports Hub** (trip flights + instant flight/airport delay links to FR24/FlightAware/Google) and **Local Guide Hub** (multi-select 10-passport 24/7 overseas emergency hotlines + phrasebook)',
+          ja: '**「フライト・空港」ハブ**（便名・空港の遅延／欠航トラッカー即リンク）と**「現地ガイド」ハブ**（10カ国パスポート複数選択の24時間緊急連絡先＋指差し会話帳）を新設',
+          'zh-CN': '新增**「✈️ 航班与机场」**（行程航班与快速航班号一键查 FR24 / FlightAware / Google 动态＋全球机场延误取消总榜）与**「🌍 当地指南」**（支持多选 10 国籍护照 24H 海外求助热线＋指点短语卡）',
+          ko: '**항공·공항 허브**(편명·공항 지연/결항 공식 트래커 바로가기) 및 **현지 가이드 허브**(10개국 여권 복수 선택 24시간 해외 긴급 핫라인 + 회화 카드) 추가',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '擴充至 **30 個全球主要旅遊國家、22 種即時匯率貨幣與 32 座全球預設城市座標**，同步升級智慧打包引擎為**多國條件規則**（日本保留 VJW／Suica，海外自動切換簽證／保險／萬能轉插）及擴充 `.ics` 30 國時區',
+          en: 'Expanded to **30 global travel countries, 22 live FX currencies & 32 global city presets**, upgraded smart packing to **country-aware rules** (VJW/Suica for Japan; visa/insurance/universal adapter abroad) & 30-country `.ics` timezones',
+          ja: '**30カ国・22通貨のリアルタイム為替・世界32都市座標**へ拡張し、スマートパッキングを**渡航国連動ルール**（日本はVJW/Suica、海外はビザ・保険・マルチ変換プラグ）＆30カ国 `.ics` タイムゾーンへ進化',
+          'zh-CN': '扩充至 **30 个全球主要旅游国家、22 种实时汇率货币与 32 座全球预设城市坐标**，同步升级智能打包引擎为**多国条件规则**（日本保留 VJW/Suica，海外自动切换签证/保险/万能转插）及扩充 `.ics` 30 国时区',
+          ko: '**30개국·22종 실시간 환율 통화·세계 32개 도시 좌표**로 확장하고, 스마트 짐싸기를 **국가별 조건 규칙** 및 30개국 `.ics` 시간대로 업그레이드',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.2.0',
     date: '2026-12-21',

@@ -3,10 +3,12 @@ import {
   Briefcase,
   Calendar,
   Coins,
+  Compass,
   FileSpreadsheet,
   History,
   Map,
   MoreHorizontal,
+  Plane,
   Sparkles,
   TrainFront,
   Utensils,
@@ -14,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { t } from '../utils/i18n';
+
+const MORE_DRAWER_TABS = ['gourmet', 'expenses', 'packing', 'tools', 'rail', 'summary'];
 
 export default function MobileBottomNav({
   lang,
@@ -27,6 +31,12 @@ export default function MobileBottomNav({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const isTab = (tabId) => mobileView === 'panel' && activeTab === tabId;
+
+  const openPanelTab = (tabId) => {
+    onSelectTab(tabId);
+    onSelectMobileView('panel');
+    setMoreOpen(false);
+  };
 
   return (
     <>
@@ -43,52 +53,54 @@ export default function MobileBottomNav({
               <div className="grid-2">
                 <button
                   type="button"
-                  className="btn"
+                  className={`btn ${isTab('gourmet') ? 'btn-primary' : ''}`}
                   style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
-                  onClick={() => {
-                    onSelectTab('rail');
-                    onSelectMobileView('panel');
-                    setMoreOpen(false);
-                  }}
+                  onClick={() => openPanelTab('gourmet')}
                 >
-                  <TrainFront size={16} />
-                  <span>{t(lang, 'nav.rail')}</span>
+                  <Utensils size={16} />
+                  <span>{t(lang, 'nav.gourmet')}</span>
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className={`btn ${isTab('expenses') ? 'btn-primary' : ''}`}
                   style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
-                  onClick={() => {
-                    onSelectTab('packing');
-                    onSelectMobileView('panel');
-                    setMoreOpen(false);
-                  }}
+                  onClick={() => openPanelTab('expenses')}
+                >
+                  <Wallet size={16} />
+                  <span>{t(lang, 'nav.expenses')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${isTab('packing') ? 'btn-primary' : ''}`}
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => openPanelTab('packing')}
                 >
                   <Briefcase size={16} />
                   <span>{t(lang, 'nav.packing')}</span>
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className={`btn ${isTab('tools') ? 'btn-primary' : ''}`}
                   style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
-                  onClick={() => {
-                    onSelectTab('tools');
-                    onSelectMobileView('panel');
-                    setMoreOpen(false);
-                  }}
+                  onClick={() => openPanelTab('tools')}
                 >
                   <Coins size={16} />
                   <span>{t(lang, 'nav.tools')}</span>
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className={`btn ${isTab('rail') ? 'btn-primary' : ''}`}
                   style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
-                  onClick={() => {
-                    onSelectTab('summary');
-                    onSelectMobileView('panel');
-                    setMoreOpen(false);
-                  }}
+                  onClick={() => openPanelTab('rail')}
+                >
+                  <TrainFront size={16} />
+                  <span>{t(lang, 'nav.rail')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${isTab('summary') ? 'btn-primary' : ''}`}
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => openPanelTab('summary')}
                 >
                   <FileSpreadsheet size={16} />
                   <span>{t(lang, 'nav.summary')}</span>
@@ -148,31 +160,34 @@ export default function MobileBottomNav({
 
         <button
           type="button"
-          className={`mobile-nav-btn ${isTab('gourmet') ? 'active' : ''}`}
+          id="mobile-nav-aviation"
+          className={`mobile-nav-btn ${isTab('aviation') ? 'active' : ''}`}
           onClick={() => {
-            onSelectTab('gourmet');
+            onSelectTab('aviation');
             onSelectMobileView('panel');
           }}
         >
-          <Utensils size={18} />
-          <span>{t(lang, 'nav.gourmet')}</span>
+          <Plane size={18} />
+          <span>{t(lang, 'nav.aviationShort')}</span>
         </button>
 
         <button
           type="button"
-          className={`mobile-nav-btn ${isTab('expenses') ? 'active' : ''}`}
+          id="mobile-nav-guide"
+          className={`mobile-nav-btn ${isTab('guide') ? 'active' : ''}`}
           onClick={() => {
-            onSelectTab('expenses');
+            onSelectTab('guide');
             onSelectMobileView('panel');
           }}
         >
-          <Wallet size={18} />
-          <span>{t(lang, 'nav.expenses')}</span>
+          <Compass size={18} />
+          <span>{t(lang, 'nav.guideShort')}</span>
         </button>
 
         <button
           type="button"
-          className={`mobile-nav-btn ${moreOpen || (mobileView === 'panel' && ['rail', 'packing', 'tools', 'summary'].includes(activeTab)) ? 'active' : ''}`}
+          id="mobile-nav-more"
+          className={`mobile-nav-btn ${moreOpen || (mobileView === 'panel' && MORE_DRAWER_TABS.includes(activeTab)) ? 'active' : ''}`}
           onClick={() => setMoreOpen(true)}
         >
           <MoreHorizontal size={18} />

@@ -4,6 +4,7 @@ import { PHRASEBOOK_CARDS } from '../data/phrasebookData';
 import {
   CURRENCY_CODES,
   CURRENCY_META,
+  PRIMARY_CURRENCY_CODES,
   computeTaxFreeJapan,
   convertCurrency,
   formatMoney,
@@ -14,6 +15,7 @@ const QUICK_JPY = [500, 1000, 3000, 5000, 10000, 30000];
 
 export default function ToolsPanel({
   lang,
+  tripDefaultCurrency = 'JPY',
   fxState,
   effectiveRates,
   customJpyPerHkd,
@@ -21,7 +23,8 @@ export default function ToolsPanel({
   onRefreshFx,
 }) {
   const [fxAmount, setFxAmount] = useState(5000);
-  const [fxFrom, setFxFrom] = useState('JPY');
+  const [fxFrom, setFxFrom] = useState(tripDefaultCurrency || 'JPY');
+  const [showAllCurrencies, setShowAllCurrencies] = useState(false);
 
   // Tax-Free calculator
   const [taxPrice, setTaxPrice] = useState(11000);
@@ -44,6 +47,16 @@ export default function ToolsPanel({
   const filteredPhrases = PHRASEBOOK_CARDS.filter(
     (p) => phraseCat === 'all' || p.cat === phraseCat,
   );
+
+  const displayedCurrencies = showAllCurrencies
+    ? CURRENCY_CODES
+    : Array.from(
+        new Set([
+          ...PRIMARY_CURRENCY_CODES,
+          ...(CURRENCY_META[tripDefaultCurrency] ? [tripDefaultCurrency] : []),
+          ...(CURRENCY_META[fxFrom] ? [fxFrom] : []),
+        ]),
+      );
 
   return (
     <div className="pane-scroll">
@@ -72,7 +85,7 @@ export default function ToolsPanel({
           />
           <select
             className="select"
-            style={{ width: 120 }}
+            style={{ width: 130 }}
             value={fxFrom}
             onChange={(e) => setFxFrom(e.target.value)}
           >
@@ -101,13 +114,14 @@ export default function ToolsPanel({
         </div>
 
         <div className="grid-4">
-          {CURRENCY_CODES.map((code) => {
+          {displayedCurrencies.map((code) => {
             const val = convertCurrency(fxAmount, fxFrom, code, effectiveRates);
+            const highlight = code === 'HKD' || code === tripDefaultCurrency || code === fxFrom;
             return (
               <div
                 key={code}
                 className="stat-box"
-                style={code === 'HKD' || code === 'JPY' ? { borderColor: '#93c5fd', background: '#f8fbff' } : undefined}
+                style={highlight ? { borderColor: '#93c5fd', background: '#f8fbff' } : undefined}
               >
                 <div className="stat-label">{CURRENCY_META[code].label}</div>
                 <div className="stat-val num" style={{ fontSize: 13.5 }}>
@@ -118,24 +132,36 @@ export default function ToolsPanel({
           })}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>
-            {t(lang, 'tools.fxCustomRate')}
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            className="input num"
-            style={{ width: 110 }}
-            value={customJpyPerHkd}
-            placeholder={(fxState?.rates?.JPY || 19.65).toFixed(2)}
-            onChange={(e) => onSetCustomJpyRate(e.target.value)}
-          />
-          {customJpyPerHkd && (
-            <button type="button" className="btn btn-xs" onClick={() => onSetCustomJpyRate('')}>
-              {t(lang, 'tools.fxReset')}
-            </button>
-          )}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>
+              {t(lang, 'tools.fxCustomRate')}
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              className="input num"
+              style={{ width: 110 }}
+              value={customJpyPerHkd}
+              placeholder={(fxState?.rates?.JPY || 19.65).toFixed(2)}
+              onChange={(e) => onSetCustomJpyRate(e.target.value)}
+            />
+            {customJpyPerHkd && (
+              <button type="button" className="btn btn-xs" onClick={() => onSetCustomJpyRate('')}>
+                {t(lang, 'tools.fxReset')}
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            id="fx-toggle-all-btn"
+            className="btn btn-xs"
+            onClick={() => setShowAllCurrencies((v) => !v)}
+          >
+            {showAllCurrencies
+              ? t(lang, 'tools.fxShowLess')
+              : t(lang, 'tools.fxShowAll', { n: CURRENCY_CODES.length })}
+          </button>
         </div>
       </div>
 

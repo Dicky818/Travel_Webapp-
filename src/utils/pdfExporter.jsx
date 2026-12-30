@@ -213,13 +213,13 @@ export async function exportTripBookletPdf({
   const settlement = computeSettlements(expenses, members, ratesFromHkd);
 
   const bookletDoc = (
-    <Document title={trip.title || 'JP Travel Pro Booklet'} author="JP Travel Pro">
+    <Document title={trip.title || 'Global Travel Pro Booklet'} author="Global Travel Pro">
       {/* Cover Page */}
       <Page size="A4" style={styles.coverPage}>
         <View>
           <View style={styles.coverBanner}>
-            <Text style={styles.coverEyebrow}>JP TRAVEL PRO · v1.8.0</Text>
-            <Text style={styles.coverTitle}>{trip.title || 'Japan Trip'}</Text>
+            <Text style={styles.coverEyebrow}>GLOBAL TRAVEL PRO · v2.3.0</Text>
+            <Text style={styles.coverTitle}>{trip.title || 'Travel Booklet'}</Text>
             <Text style={styles.coverMeta}>
               {trip.region || ''} · {trip.startDate || ''}
             </Text>
@@ -306,7 +306,7 @@ export async function exportTripBookletPdf({
           )}
 
           <View style={styles.footer} fixed>
-            <Text>{trip.title || 'JP Travel Pro'}</Text>
+            <Text>{trip.title || 'Global Travel Pro'}</Text>
             <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
           </View>
         </Page>
@@ -354,7 +354,7 @@ export async function exportTripBookletPdf({
         ))}
 
         <View style={styles.footer} fixed>
-          <Text>{trip.title || 'JP Travel Pro'}</Text>
+          <Text>{trip.title || 'Global Travel Pro'}</Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>
@@ -421,7 +421,7 @@ export async function exportTripBookletPdf({
         </View>
 
         <View style={styles.footer} fixed>
-          <Text>{trip.title || 'JP Travel Pro'}</Text>
+          <Text>{trip.title || 'Global Travel Pro'}</Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

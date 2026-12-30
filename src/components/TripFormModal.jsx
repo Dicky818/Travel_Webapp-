@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { JAPAN_CITIES } from '../data/japanCities';
+import { GLOBAL_CITIES, JAPAN_CITIES } from '../data/japanCities';
 import { pickLocalized, t } from '../utils/i18n';
 import { COUNTRY_CURRENCY_MAP, getDefaultCurrencyForCountry } from '../utils/tripImporter';
 
@@ -72,7 +72,7 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
                 className="input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="北海道冬季自駕 8日 (2027-01)"
+                placeholder="London & Paris 8D / 北海道冬季自駕 8日"
                 required
               />
             </div>
@@ -95,7 +95,7 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
                   list="trip-region-presets"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  placeholder="Tokyo / Kyoto / Chongqing"
+                  placeholder="Tokyo / London / Seoul / Bangkok"
                 />
                 <datalist id="trip-region-presets">
                   {JAPAN_CITIES.map((c) => (
@@ -103,9 +103,11 @@ export default function TripFormModal({ lang, isOpen, initialTrip, onClose, onSa
                       {pickLocalized(c.names, lang)}
                     </option>
                   ))}
-                  <option value="Chongqing">重慶</option>
-                  <option value="Taipei">台北</option>
-                  <option value="Seoul">首爾</option>
+                  {GLOBAL_CITIES.map((c) => (
+                    <option key={c.id} value={c.names.en}>
+                      {pickLocalized(c.names, lang)}
+                    </option>
+                  ))}
                 </datalist>
               </div>
             </div>

@@ -4,6 +4,7 @@ import {
   Calendar,
   ChevronDown,
   Coins,
+  Compass,
   Copy,
   Download,
   FileSpreadsheet,
@@ -13,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   Pencil,
+  Plane,
   Plus,
   Sparkles,
   TrainFront,
@@ -20,17 +22,23 @@ import {
   Upload,
   Utensils,
   Wallet,
+  Wrench,
 } from 'lucide-react';
 import { APP_VERSION } from '../data/changelogData';
 import { LANG_LABELS, LANG_SHORT, SUPPORTED_LANGS, t } from '../utils/i18n';
 
-const DESKTOP_TABS = [
+const PRIMARY_DESKTOP_TABS = [
   { id: 'itinerary', icon: Calendar, key: 'nav.itinerary' },
-  { id: 'rail', icon: TrainFront, key: 'nav.rail' },
+  { id: 'aviation', icon: Plane, key: 'nav.aviation' },
+  { id: 'guide', icon: Compass, key: 'nav.guide' },
   { id: 'gourmet', icon: Utensils, key: 'nav.gourmet' },
   { id: 'expenses', icon: Wallet, key: 'nav.expenses' },
+];
+
+const TOOLBOX_TABS = [
   { id: 'packing', icon: Briefcase, key: 'nav.packing' },
   { id: 'tools', icon: Coins, key: 'nav.tools' },
+  { id: 'rail', icon: TrainFront, key: 'nav.rail', jpBadge: true },
   { id: 'summary', icon: FileSpreadsheet, key: 'nav.summary' },
 ];
 
@@ -55,15 +63,23 @@ export default function TopBar({
   onOpenChangelog,
 }) {
   const [tripMenuOpen, setTripMenuOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const tripMenuRef = useRef(null);
+  const toolsMenuRef = useRef(null);
   const langMenuRef = useRef(null);
   const fileInputRef = useRef(null);
+
+  const activeToolboxTab = TOOLBOX_TABS.find((item) => item.id === activeTab) || null;
+  const isJapanTrip = String(activeTrip?.country || 'JP').toUpperCase() === 'JP';
 
   useEffect(() => {
     const onDocClick = (e) => {
       if (tripMenuRef.current && !tripMenuRef.current.contains(e.target)) {
         setTripMenuOpen(false);
+      }
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) {
+        setToolsMenuOpen(false);
       }
       if (langMenuRef.current && !langMenuRef.current.contains(e.target)) {
         setLangMenuOpen(false);
@@ -77,8 +93,10 @@ export default function TopBar({
     <header className="topbar">
       <div className="brand-group">
         <div className="brand">
-          <div className="brand-mark">JP</div>
-          <div style={{ minWidth: 0 }}>
+          <div className="brand-mark" aria-hidden="true">
+            <Globe size={17} />
+          </div>
+          <div style={{ minWidth: 0, overflow: 'hidden' }}>
             <h1 className="brand-title">{t(lang, 'app.title')}</h1>
             <div className="brand-subtitle">{t(lang, 'app.subtitle')}</div>
           </div>
@@ -92,7 +110,7 @@ export default function TopBar({
             title={t(lang, 'trip.switchTrip')}
             id="trip-switcher-btn"
           >
-            <span style={{ maxWidth: 155, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span className="trip-switcher-label">
               {activeTrip?.title || t(lang, 'trip.switchTrip')}
             </span>
             <ChevronDown size={13} />
@@ -111,7 +129,9 @@ export default function TopBar({
                   }}
                 >
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr.title}</span>
-                  <span className="tag tag-blue num">{tr.days?.length || 0}D</span>
+                  <span className="tag tag-blue num">
+                    {(tr.country || 'JP').toUpperCase()} · {tr.days?.length || 0}D
+                  </span>
                 </button>
               ))}
               <div className="dropdown-divider" />
@@ -226,7 +246,7 @@ export default function TopBar({
       </div>
 
       <nav className="nav-tabs desktop-only" aria-label="Main navigation">
-        {DESKTOP_TABS.map((item) => {
+        {PRIMARY_DESKTOP_TABS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -242,6 +262,47 @@ export default function TopBar({
             </button>
           );
         })}
+
+        <div className="dropdown-wrap" ref={toolsMenuRef}>
+          <button
+            type="button"
+            id="nav-tab-toolbox"
+            className={`nav-tab ${activeToolboxTab ? 'active' : ''}`}
+            onClick={() => setToolsMenuOpen((v) => !v)}
+            aria-expanded={toolsMenuOpen}
+          >
+            {activeToolboxTab ? <activeToolboxTab.icon size={14} /> : <Wrench size={14} />}
+            <span>{activeToolboxTab ? t(lang, activeToolboxTab.key) : t(lang, 'nav.toolbox')}</span>
+            <ChevronDown size={12} />
+          </button>
+
+          {toolsMenuOpen && (
+            <div className="dropdown-menu right" style={{ minWidth: 190 }}>
+              {TOOLBOX_TABS.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    id={`nav-tab-${item.id}`}
+                    className={`dropdown-item ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      onSelectTab(item.id);
+                      setToolsMenuOpen(false);
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                      <Icon size={14} />
+                      <span>{t(lang, item.key)}</span>
+                    </span>
+                    {item.jpBadge && isJapanTrip && <span className="tag tag-blue">JP</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </nav>
 
       <div className="topbar-actions">
@@ -252,7 +313,9 @@ export default function TopBar({
           title={panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}
         >
           {panelExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-          <span>{panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}</span>
+          <span className="wide-desktop-only">
+            {panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}
+          </span>
         </button>
 
         <button
@@ -263,7 +326,7 @@ export default function TopBar({
           title={t(lang, 'nav.snapshots')}
         >
           <History size={13} />
-          <span className="desktop-only">{t(lang, 'nav.snapshots')}</span>
+          <span className="wide-desktop-only">{t(lang, 'nav.snapshots')}</span>
           <span className="tag tag-blue num">{activeTrip?.snapshots?.length || 0}</span>
         </button>
 

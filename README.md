@@ -1,12 +1,16 @@
-# JP Travel Pro — 日本全能旅遊規劃、互動地圖、美食與記賬平台
+# Global Travel Pro — 全球旅遊規劃、互動地圖、航班指南與記賬平台
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**JP Travel Pro (`v2.2.0`)** 是一款專精日本旅遊（並支援輕量跨區旅程）、純前端 **Local-First** 的全能旅遊規劃 Web App，結合 Funliday、去趣 chicTrip、PackPoint、Splitwise、Japan Travel by NAVITIME 與 JP InfoMap Pro 的設計精華：
+**Global Travel Pro (`v2.3.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v2.2.0` · 2026-12-21)
+## 最新版本更新 (`v2.3.0` · 2026-12-30)
+
+- **(`v2.3.0`) Phase 1 全面升級 Global Travel Pro**：正式更名並全球化（底層 `localStorage` / IndexedDB 鍵值 100% 向下相容零遺失），擴充至 **30 個旅遊國家、22 種即時匯率貨幣、32 座全球預設城市座標與 30 國 `.ics` 時區**，Workbox 預先排除 `**/global-*.js` / `**/culture-*.js` 並配置 `global-travel-data-v1` 按需快取。
+- **(`v2.3.0`) TopBar 與手機導覽重構**：桌面改為 5 主分頁＋「工具箱 ▾」下拉選單，徹底修復 `1280px` 寬度標題重疊；手機底部 5 格導覽改為「行程／地圖／航班／指南／更多」。
+- **(`v2.3.0`) 航班機場與當地指南樞紐（Phase 1）**：新增 `AviationHubPanel`（旅程航班＋航班號／全球機場一鍵直達 FR24 / FlightAware 延誤取消總榜）與 `DestinationGuidePanel`（多選 10 國籍護照 24H 海外領保熱線＋指點片語卡），並將智慧打包升級為多國條件規則（日本自動保留 VJW／Suica，海外切換簽證／旅遊保險／萬能轉插）。
 
 - **(`v2.2.0`) 全日本離線 OSM PBF 擴充至 12 類共 893,652 筆（0ms 秒開零重試）**：新增抽取商場／百貨（3,126）、景點／地標（22,841）、神社／寺廟／城堡（80,171）、超市（20,561）、停車場（481,827）、餐廳／居酒屋（137,235）、行李儲物櫃（463）共 **746,224 筆**真實設施（加上原有 4 類與 9,248 座車站共 **893,652 筆**），按需動態分塊並自動排除出首屏預快取；日本以外自動回退 Overpass API。
 - **(`v2.2.0`) 行程備註智慧分段升級**：自動拆開無空白 `|`（保留括號內如 `(交通 15分鐘|停留 2小時)`）及 `。` 後的標籤段落（`食甚麼:`／`預算:`／`參考:`／`Tabelog:`），並於匯入及編輯彈窗同步呈現多行格式。

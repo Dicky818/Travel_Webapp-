@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
+import AviationHubPanel from './components/AviationHubPanel';
 import ChangelogModal from './components/ChangelogModal';
+import DestinationGuidePanel from './components/DestinationGuidePanel';
 import DetailDrawer from './components/DetailDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
 import ExpensesPanel from './components/ExpensesPanel';
@@ -346,7 +348,10 @@ export default function App() {
         days,
         wishlist: [],
         expenses: [],
-        packing: generateSmartPackingList({ days: payload.daysCount }),
+        packing: generateSmartPackingList({
+          days: payload.daysCount,
+          country: payload.country || 'JP',
+        }),
         snapshots: [],
       };
       setAppState((prev) => ({
@@ -840,6 +845,27 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'aviation' && (
+              <AviationHubPanel lang={lang} trip={activeTrip} />
+            )}
+
+            {activeTab === 'guide' && (
+              <DestinationGuidePanel
+                lang={lang}
+                trip={activeTrip}
+                homePassports={appState.userProfile?.homePassports || []}
+                onUpdateHomePassports={(nextPassports) =>
+                  setAppState((prev) => ({
+                    ...prev,
+                    userProfile: {
+                      ...(prev.userProfile || {}),
+                      homePassports: nextPassports,
+                    },
+                  }))
+                }
+              />
+            )}
+
             {activeTab === 'rail' && (
               <JapanRailPanel
                 lang={lang}
@@ -965,6 +991,9 @@ export default function App() {
             {activeTab === 'tools' && (
               <ToolsPanel
                 lang={lang}
+                tripDefaultCurrency={
+                  activeTrip?.defaultCurrency || getDefaultCurrencyForCountry(activeTrip?.country || 'JP')
+                }
                 fxState={fxState}
                 effectiveRates={effectiveRates}
                 customJpyPerHkd={appState.customJpyPerHkd}

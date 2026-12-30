@@ -3,18 +3,39 @@ import { formatNoteToMultilineText } from './noteFormatter.js';
 import { generateSmartPackingList } from './packingEngine.js';
 
 export const COUNTRY_CURRENCY_MAP = {
-  JP: { code: 'JPY', label: 'Japan (JPY)' },
-  CN: { code: 'CNY', label: 'China (CNY)' },
-  TW: { code: 'TWD', label: 'Taiwan (TWD)' },
-  KR: { code: 'KRW', label: 'South Korea (KRW)' },
-  HK: { code: 'HKD', label: 'Hong Kong (HKD)' },
-  US: { code: 'USD', label: 'United States (USD)' },
-  EU: { code: 'EUR', label: 'Europe (EUR)' },
-  GB: { code: 'GBP', label: 'United Kingdom (GBP)' },
+  JP: { code: 'JPY', label: 'Japan / 日本 (JPY)' },
+  KR: { code: 'KRW', label: 'South Korea / 韓國 (KRW)' },
+  TW: { code: 'TWD', label: 'Taiwan / 台灣 (TWD)' },
+  CN: { code: 'CNY', label: 'China / 中國內地 (CNY)' },
+  HK: { code: 'HKD', label: 'Hong Kong / 香港 (HKD)' },
+  MO: { code: 'MOP', label: 'Macau / 澳門 (MOP)' },
+  TH: { code: 'THB', label: 'Thailand / 泰國 (THB)' },
+  SG: { code: 'SGD', label: 'Singapore / 新加坡 (SGD)' },
+  MY: { code: 'MYR', label: 'Malaysia / 馬來西亞 (MYR)' },
+  VN: { code: 'VND', label: 'Vietnam / 越南 (VND)' },
+  ID: { code: 'IDR', label: 'Indonesia / 印尼 (IDR)' },
+  PH: { code: 'PHP', label: 'Philippines / 菲律賓 (PHP)' },
+  GB: { code: 'GBP', label: 'United Kingdom / 英國 (GBP)' },
+  FR: { code: 'EUR', label: 'France / 法國 (EUR)' },
+  IT: { code: 'EUR', label: 'Italy / 義大利 (EUR)' },
+  CH: { code: 'CHF', label: 'Switzerland / 瑞士 (CHF)' },
+  DE: { code: 'EUR', label: 'Germany / 德國 (EUR)' },
+  ES: { code: 'EUR', label: 'Spain / 西班牙 (EUR)' },
+  NL: { code: 'EUR', label: 'Netherlands / 荷蘭 (EUR)' },
+  GR: { code: 'EUR', label: 'Greece / 希臘 (EUR)' },
+  IS: { code: 'ISK', label: 'Iceland / 冰島 (ISK)' },
+  AT: { code: 'EUR', label: 'Austria / 奧地利 (EUR)' },
+  EU: { code: 'EUR', label: 'Europe / 歐元區 (EUR)' },
+  US: { code: 'USD', label: 'United States / 美國 (USD)' },
+  CA: { code: 'CAD', label: 'Canada / 加拿大 (CAD)' },
+  AU: { code: 'AUD', label: 'Australia / 澳洲 (AUD)' },
+  NZ: { code: 'NZD', label: 'New Zealand / 紐西蘭 (NZD)' },
+  AE: { code: 'AED', label: 'UAE / 阿聯酋 (AED)' },
+  TR: { code: 'TRY', label: 'Türkiye / 土耳其 (TRY)' },
 };
 
 export function getDefaultCurrencyForCountry(country = 'JP') {
-  return COUNTRY_CURRENCY_MAP[country]?.code || 'JPY';
+  return COUNTRY_CURRENCY_MAP[String(country || 'JP').toUpperCase()]?.code || 'USD';
 }
 
 const KNOWN_GEO_PATCH = {
@@ -421,6 +442,7 @@ export function convertExternalTrip(raw, fallbackFileName = '') {
   const isWinter = startDate.includes('-01-') || startDate.includes('-12-') || startDate.includes('-02-');
   const packing = generateSmartPackingList({
     days: maxDay,
+    country: meta.country || 'JP',
     weatherMode: isWinter && meta.region === 'Sapporo' ? 'cold' : 'cool',
     activities: meta.region === 'Sapporo' ? ['cityWalk', 'snow', 'photo'] : ['cityWalk', 'shopping'],
   });

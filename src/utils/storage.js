@@ -12,6 +12,9 @@ export function buildDefaultState() {
     lang: 'zh-HK',
     baseCurrency: 'HKD',
     customJpyPerHkd: '',
+    userProfile: {
+      homePassports: [],
+    },
     trips,
     activeTripId: trips[0].id,
     customGourmet: [],
@@ -72,6 +75,15 @@ export function syncLocalStorageMirror(state, updatedAt = Date.now()) {
   }
 }
 
+function normalizeUserProfile(rawProfile) {
+  const passports = Array.isArray(rawProfile?.homePassports)
+    ? rawProfile.homePassports.map((c) => String(c || '').toUpperCase()).filter(Boolean)
+    : [];
+  return {
+    homePassports: Array.from(new Set(passports)),
+  };
+}
+
 function normalizeLoadedState(parsed) {
   if (!parsed || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
     return null;
@@ -82,6 +94,7 @@ function normalizeLoadedState(parsed) {
     ...parsed,
     lang: normalizeLang(parsed.lang),
     baseCurrency: parsed.baseCurrency || 'HKD',
+    userProfile: normalizeUserProfile(parsed.userProfile),
     activeTripId: activeExists ? parsed.activeTripId : parsed.trips[0].id,
     customGourmet: Array.isArray(parsed.customGourmet) ? parsed.customGourmet : [],
     savedGourmetIds: Array.isArray(parsed.savedGourmetIds) ? parsed.savedGourmetIds : [],
@@ -133,16 +146,16 @@ export async function hydrateAppStateFromIdb() {
 
 export function exportStateAsJson(state) {
   const payload = {
-    app: 'JP Travel Pro',
+    app: 'Global Travel Pro',
     exportedAt: new Date().toISOString(),
-    schemaVersion: 1,
+    schemaVersion: 2,
     data: state,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `jp-travel-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `global-travel-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -160,6 +173,7 @@ export function parseImportedBackupJson(rawText) {
       ...buildDefaultState(),
       ...data,
       lang: normalizeLang(data.lang),
+      userProfile: normalizeUserProfile(data.userProfile),
       activeTripId: data.trips.some((t) => t.id === data.activeTripId)
         ? data.activeTripId
         : data.trips[0].id,

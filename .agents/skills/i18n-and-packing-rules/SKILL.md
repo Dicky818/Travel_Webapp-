@@ -2,7 +2,7 @@
 name: i18n-and-packing-rules
 description: >-
   Maintains strict 5-language parity (zh-HK, en, ja, zh-CN, ko) and PackPoint-style
-  smart packing heuristics in JP Travel Pro. Use whenever adding UI strings,
+  country-aware smart packing heuristics in Global Travel Pro. Use whenever adding UI strings,
   modifying src/locales/*, or tuning src/utils/packingEngine.js.
 ---
 
@@ -16,14 +16,21 @@ description: >-
   ```bash
   npm run check:i18n
   ```
-- Dynamic data objects (gourmet dishes, packing items, phrases, changelog items) use `pickLocalized(obj, lang)` from `src/utils/i18n.js`.
+- Dynamic data objects (gourmet dishes, packing items, phrases, destination guides, changelog items) use `pickLocalized(obj, lang)` from `src/utils/i18n.js` with safe `zh-HK` / `en` fallback.
 
-## 2. Smart Packing Rule Engine (`src/utils/packingEngine.js`)
-- Inputs: `days`, `weatherMode` (`auto`/`cool`/`hot`/`cold`), `minTempC`, `maxTempC`, `rainProbPct`, `activities`, `laundry`.
+## 2. Country-Aware Smart Packing Rule Engine (`src/utils/packingEngine.js`)
+- Inputs: `days`, `country` (ISO2, defaults to `'JP'`), `weatherMode` (`auto`/`cool`/`hot`/`cold`), `minTempC`, `maxTempC`, `rainProbPct`, `activities`, `laundry`.
 - `laundry: true` caps clothing quantities to `Math.min(days, Math.ceil(days / 2) + 1)`.
-- Japan-specific essentials always preserved:
+- **Japan (`country === 'JP'`) essentials always preserved**:
   - Visit Japan Web QR screenshot
   - Suica / ICOCA card & JPY Coin Pouch
-  - Power bank tagged `carry_on` (aviation rule)
-  - Foldable eco shopping bag when `shopping` activity is active (paid plastic bags in Japan)
+  - Japan 2-pin GaN charger & Japan eSIM / Pocket Wi-Fi
+  - Foldable eco shopping bag noting paid plastic bags in Japan when `shopping` activity is active
+- **Global (`country !== 'JP'`) essentials automatically substituted**:
+  - Visa / ETA / Digital Arrival Card check (`pk_visa`)
+  - Travel Insurance Policy & 24/7 Emergency Hotline (`pk_insurance`)
+  - Local Transit / Contactless Bank Card (`pk_transit_card`) & Local Cash + No-FX Card (`pk_cash_global`)
+  - Travel eSIM / Roaming (`pk_esim_global`) & Universal Travel Power Adapter (`pk_adapter`)
+- **Universal safety & weather rules**:
+  - Power bank always tagged `carry_on` (aviation rule)
   - Rain gear auto-included when `rainProbPct >= 35`.

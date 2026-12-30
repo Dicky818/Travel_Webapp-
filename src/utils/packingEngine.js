@@ -25,6 +25,7 @@ function mkItem(id, names, category, qty, bag, weightKg) {
 
 export function generateSmartPackingList({
   days = 5,
+  country = 'JP',
   weatherMode = 'cool',
   minTempC = 11,
   maxTempC = 19,
@@ -35,19 +36,32 @@ export function generateSmartPackingList({
   const d = Math.max(1, Math.min(30, Number(days) || 5));
   const clothesDays = laundry ? Math.min(d, Math.ceil(d / 2) + 1) : d;
   const actSet = new Set(activities || []);
+  const isJapan = String(country || 'JP').toUpperCase() === 'JP';
 
   const isCold = weatherMode === 'cold' || minTempC <= 8;
   const isHot = weatherMode === 'hot' || maxTempC >= 25;
   const isRainy = Number(rainProbPct) >= 35;
 
+  const docsAndMoneyItems = isJapan
+    ? [
+        mkItem('pk_passport', { 'zh-HK': '護照（效期6個月以上）', en: 'Passport (6m+ validity)', ja: 'パスポート', 'zh-CN': '护照（有效期6个月以上）', ko: '여권 (유효기간 6개월+)' }, 'docs', 1, 'carry_on', 0.1),
+        mkItem('pk_vjw', { 'zh-HK': 'Visit Japan Web 入境 QR 截圖', en: 'Visit Japan Web QR Screenshot', ja: 'Visit Japan Web QRコード', 'zh-CN': 'Visit Japan Web 入境码截图', ko: 'Visit Japan Web QR 스크린샷' }, 'docs', 1, 'carry_on', 0),
+        mkItem('pk_ic', { 'zh-HK': 'Suica / ICOCA / 交通卡', en: 'Suica / ICOCA / Apple Pay IC', ja: 'Suica・ICOCAカード', 'zh-CN': 'Suica / ICOCA 交通卡', ko: '스이카 / 이코카 교통카드' }, 'docs', 1, 'carry_on', 0.02),
+        mkItem('pk_cash', { 'zh-HK': '日圓現金＋免海外費信用卡', en: 'JPY Cash & No-FX Credit Cards', ja: '日本円現金・クレジットカード', 'zh-CN': '日元现金＋信用卡', ko: '엔화 현금 & 해외결제 카드' }, 'docs', 1, 'carry_on', 0.1),
+        mkItem('pk_esim', { 'zh-HK': '日本 eSIM / 漫遊 / Wi-Fi 蛋', en: 'Japan eSIM / Pocket Wi-Fi', ja: '日本用 eSIM・Wi-Fiルーター', 'zh-CN': '日本 eSIM / 随身 Wi-Fi', ko: '일본 eSIM / 포켓 와이파이' }, 'docs', 1, 'carry_on', 0.15),
+        mkItem('pk_coin', { 'zh-HK': '日本硬幣收納小銀包', en: 'JPY Coin Pouch', ja: '小銭入れ', 'zh-CN': '日元硬币零钱包', ko: '일본 동전 지갑' }, 'docs', 1, 'carry_on', 0.05),
+      ]
+    : [
+        mkItem('pk_passport', { 'zh-HK': '護照（效期6個月以上）', en: 'Passport (6m+ validity)', ja: 'パスポート（残存6ヶ月以上）', 'zh-CN': '护照（有效期6个月以上）', ko: '여권 (유효기간 6개월+)' }, 'docs', 1, 'carry_on', 0.1),
+        mkItem('pk_visa', { 'zh-HK': '簽證 / 電子旅行授權 (ETA / e-Arrival)', en: 'Visa / ETA / Digital Arrival Card', ja: 'ビザ・電子渡航認証（ETA等）', 'zh-CN': '签证 / 电子旅行授权 (ETA)', ko: '비자 / 전자여행허가 (ETA)' }, 'docs', 1, 'carry_on', 0),
+        mkItem('pk_insurance', { 'zh-HK': '旅遊保險保單與 24H 緊急求助電話', en: 'Travel Insurance Policy & 24/7 Hotline', ja: '海外旅行保険証・緊急連絡先', 'zh-CN': '旅游保险单与 24H 紧急求助电话', ko: '여행자 보험 증서 & 24시간 긴급연락처' }, 'docs', 1, 'carry_on', 0),
+        mkItem('pk_transit_card', { 'zh-HK': '當地交通卡 / 感應式信用卡 (Apple Pay)', en: 'Local Transit Card / Contactless Card', ja: '現地交通ICカード・タッチ決済カード', 'zh-CN': '当地交通卡 / 感应式银行卡', ko: '현지 교통카드 / 컨택리스 카드' }, 'docs', 1, 'carry_on', 0.02),
+        mkItem('pk_cash_global', { 'zh-HK': '當地貨幣現金＋免海外手續費信用卡', en: 'Local Cash & No-FX Credit Cards', ja: '現地通貨現金・クレジットカード', 'zh-CN': '当地货币现金＋免外币费信用卡', ko: '현지 현금 & 해외수수료 면제 카드' }, 'docs', 1, 'carry_on', 0.1),
+        mkItem('pk_esim_global', { 'zh-HK': '旅遊 eSIM / 國際數據漫遊卡', en: 'Travel eSIM / International Roaming', ja: '海外用 eSIM・ローミング設定', 'zh-CN': '旅游 eSIM / 国际漫游流量卡', ko: '해외 eSIM / 로밍 유심' }, 'docs', 1, 'carry_on', 0.05),
+      ];
+
   const items = [
-    // Docs & Money
-    mkItem('pk_passport', { 'zh-HK': '護照（效期6個月以上）', en: 'Passport (6m+ validity)', ja: 'パスポート', 'zh-CN': '护照（有效期6个月以上）', ko: '여권 (유효기간 6개월+)' }, 'docs', 1, 'carry_on', 0.1),
-    mkItem('pk_vjw', { 'zh-HK': 'Visit Japan Web 入境 QR 截圖', en: 'Visit Japan Web QR Screenshot', ja: 'Visit Japan Web QRコード', 'zh-CN': 'Visit Japan Web 入境码截图', ko: 'Visit Japan Web QR 스크린샷' }, 'docs', 1, 'carry_on', 0),
-    mkItem('pk_ic', { 'zh-HK': 'Suica / ICOCA / 交通卡', en: 'Suica / ICOCA / Apple Pay IC', ja: 'Suica・ICOCAカード', 'zh-CN': 'Suica / ICOCA 交通卡', ko: '스이카 / 이코카 교통카드' }, 'docs', 1, 'carry_on', 0.02),
-    mkItem('pk_cash', { 'zh-HK': '日圓現金＋免海外費信用卡', en: 'JPY Cash & No-FX Credit Cards', ja: '日本円現金・クレジットカード', 'zh-CN': '日元现金＋信用卡', ko: '엔화 현금 & 해외결제 카드' }, 'docs', 1, 'carry_on', 0.1),
-    mkItem('pk_esim', { 'zh-HK': '日本 eSIM / 漫遊 / Wi-Fi 蛋', en: 'Japan eSIM / Pocket Wi-Fi', ja: '日本用 eSIM・Wi-Fiルーター', 'zh-CN': '日本 eSIM / 随身 Wi-Fi', ko: '일본 eSIM / 포켓 와이파이' }, 'docs', 1, 'carry_on', 0.15),
-    mkItem('pk_coin', { 'zh-HK': '日本硬幣收納小銀包', en: 'JPY Coin Pouch', ja: '小銭入れ', 'zh-CN': '日元硬币零钱包', ko: '일본 동전 지갑' }, 'docs', 1, 'carry_on', 0.05),
+    ...docsAndMoneyItems,
 
     // Clothes
     mkItem('pk_tops', { 'zh-HK': isHot ? '透氣短袖上衣' : '舒適長袖／T恤上衣', en: isHot ? 'Breathable T-Shirts' : 'Long-Sleeve Tops / Layers', ja: isHot ? '半袖Tシャツ' : '長袖トップス', 'zh-CN': isHot ? '透气短袖上衣' : '舒适长袖/打底衫', ko: isHot ? '반팔 티셔츠' : '긴팔 상의/레이어드' }, 'clothes', clothesDays + 1, 'checked', 0.2),
@@ -58,7 +72,9 @@ export function generateSmartPackingList({
 
     // Tech
     mkItem('pk_powerbank', { 'zh-HK': '行動電源（須放手提行李）', en: 'Power Bank (Carry-on only)', ja: 'モバイルバッテリー（機内持込）', 'zh-CN': '充电宝（需随身手提）', ko: '보조배터리 (기내 반입 필수)' }, 'tech', 1, 'carry_on', 0.25),
-    mkItem('pk_cables', { 'zh-HK': '多孔快充頭＋日本兩腳轉接／充電線', en: 'Multi-Port GaN Charger & Cables', ja: '急速充電器・USBケーブル', 'zh-CN': '多孔快充头＋数据线', ko: '멀티 고속충전기 & 케이블' }, 'tech', 1, 'carry_on', 0.25),
+    isJapan
+      ? mkItem('pk_cables', { 'zh-HK': '多孔快充頭＋日本兩腳轉接／充電線', en: 'Multi-Port GaN Charger & Cables', ja: '急速充電器・USBケーブル', 'zh-CN': '多孔快充头＋数据线', ko: '멀티 고속충전기 & 케이블' }, 'tech', 1, 'carry_on', 0.25)
+      : mkItem('pk_adapter', { 'zh-HK': '萬能旅行電源轉插頭＋多孔快充線', en: 'Universal Travel Power Adapter & Cables', ja: 'マルチ変換プラグ・急速充電器', 'zh-CN': '万能旅行电源转换插头＋快充线', ko: '멀티 여행용 어댑터 & 고속충전기' }, 'tech', 1, 'carry_on', 0.28),
     mkItem('pk_earphones', { 'zh-HK': '降噪耳機', en: 'Noise-Cancelling Earbuds', ja: 'イヤホン', 'zh-CN': '降噪耳机', ko: '노이즈 캔슬링 이어폰' }, 'tech', 1, 'carry_on', 0.08),
 
     // Toiletries
@@ -92,7 +108,16 @@ export function generateSmartPackingList({
 
   if (actSet.has('shopping')) {
     items.push(
-      mkItem('pk_tote', { 'zh-HK': '大容量可折疊購物袋（日本膠袋收費）', en: 'Foldable Shopping Tote Bag', ja: 'エコバッグ（大きめ）', 'zh-CN': '大容量折叠购物袋', ko: '대용량 접이식 에코백' }, 'gear', 2, 'carry_on', 0.1),
+      mkItem(
+        'pk_tote',
+        isJapan
+          ? { 'zh-HK': '大容量可折疊購物袋（日本膠袋收費）', en: 'Foldable Shopping Tote Bag (Paid bags in Japan)', ja: 'エコバッグ（大きめ）', 'zh-CN': '大容量折叠购物袋（日本塑料袋收费）', ko: '대용량 접이식 에코백' }
+          : { 'zh-HK': '大容量可折疊環保購物袋', en: 'Foldable Eco Shopping Tote Bag', ja: 'エコバッグ（大きめ）', 'zh-CN': '大容量折叠环保购物袋', ko: '대용량 접이식 에코백' },
+        'gear',
+        2,
+        'carry_on',
+        0.1,
+      ),
       mkItem('pk_zipbag', { 'zh-HK': '行李壓縮袋 / 真空袋＋電子行李秤', en: 'Compression Bags & Luggage Scale', ja: '圧縮袋・ラゲッジスケール', 'zh-CN': '行李压缩袋＋手提行李秤', ko: '압축팩 & 수하물 저울' }, 'gear', 1, 'checked', 0.25),
     );
   }

@@ -2,16 +2,37 @@ const COUNTRY_TIMEZONE_MAP = {
   JP: 'Asia/Tokyo',
   KR: 'Asia/Seoul',
   HK: 'Asia/Hong_Kong',
+  MO: 'Asia/Macau',
   TW: 'Asia/Taipei',
   CN: 'Asia/Shanghai',
   SG: 'Asia/Singapore',
   TH: 'Asia/Bangkok',
+  MY: 'Asia/Kuala_Lumpur',
+  VN: 'Asia/Ho_Chi_Minh',
+  ID: 'Asia/Makassar',
+  PH: 'Asia/Manila',
   GB: 'Europe/London',
+  FR: 'Europe/Paris',
+  IT: 'Europe/Rome',
+  CH: 'Europe/Zurich',
+  DE: 'Europe/Berlin',
+  ES: 'Europe/Madrid',
+  NL: 'Europe/Amsterdam',
+  GR: 'Europe/Athens',
+  IS: 'Atlantic/Reykjavik',
+  AT: 'Europe/Vienna',
+  EU: 'Europe/Paris',
+  US: 'America/New_York',
+  CA: 'America/Vancouver',
+  AU: 'Australia/Sydney',
+  NZ: 'Pacific/Auckland',
+  AE: 'Asia/Dubai',
+  TR: 'Europe/Istanbul',
 };
 
 export function getTripTimezone(country = 'JP') {
   const code = String(country || 'JP').toUpperCase();
-  return COUNTRY_TIMEZONE_MAP[code] || 'Asia/Tokyo';
+  return COUNTRY_TIMEZONE_MAP[code] || 'UTC';
 }
 
 export function escapeIcsText(value) {
@@ -146,10 +167,10 @@ export function buildTripIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//JP Travel Pro//v1.6.0//EN',
+    'PRODID:-//Global Travel Pro//v2.3.0//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeIcsText(trip?.title || 'JP Travel Pro Trip')}`,
+    `X-WR-CALNAME:${escapeIcsText(trip?.title || 'Global Travel Pro Trip')}`,
     `X-WR-TIMEZONE:${timezone}`,
   ];
 

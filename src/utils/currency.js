@@ -7,9 +7,24 @@ export const CURRENCY_META = {
   USD: { code: 'USD', symbol: 'US$', decimals: 2, label: '美元 USD' },
   EUR: { code: 'EUR', symbol: '€', decimals: 2, label: '歐元 EUR' },
   GBP: { code: 'GBP', symbol: '£', decimals: 2, label: '英鎊 GBP' },
+  MOP: { code: 'MOP', symbol: 'MOP$', decimals: 2, label: '澳門元 MOP' },
+  THB: { code: 'THB', symbol: '฿', decimals: 0, label: '泰銖 THB' },
+  SGD: { code: 'SGD', symbol: 'S$', decimals: 2, label: '新加坡元 SGD' },
+  MYR: { code: 'MYR', symbol: 'RM', decimals: 2, label: '馬幣 MYR' },
+  VND: { code: 'VND', symbol: '₫', decimals: 0, label: '越南盾 VND' },
+  IDR: { code: 'IDR', symbol: 'Rp', decimals: 0, label: '印尼盾 IDR' },
+  PHP: { code: 'PHP', symbol: '₱', decimals: 0, label: '披索 PHP' },
+  AUD: { code: 'AUD', symbol: 'A$', decimals: 2, label: '澳元 AUD' },
+  NZD: { code: 'NZD', symbol: 'NZ$', decimals: 2, label: '紐元 NZD' },
+  CAD: { code: 'CAD', symbol: 'C$', decimals: 2, label: '加元 CAD' },
+  CHF: { code: 'CHF', symbol: 'CHF ', decimals: 2, label: '瑞郎 CHF' },
+  AED: { code: 'AED', symbol: 'AED ', decimals: 2, label: '迪拉姆 AED' },
+  TRY: { code: 'TRY', symbol: '₺', decimals: 2, label: '里拉 TRY' },
+  ISK: { code: 'ISK', symbol: 'kr ', decimals: 0, label: '冰島克朗 ISK' },
 };
 
 export const CURRENCY_CODES = Object.keys(CURRENCY_META);
+export const PRIMARY_CURRENCY_CODES = ['HKD', 'JPY', 'TWD', 'CNY', 'KRW', 'USD', 'EUR', 'GBP'];
 
 export const DEFAULT_FX_FROM_HKD = {
   HKD: 1,
@@ -20,6 +35,20 @@ export const DEFAULT_FX_FROM_HKD = {
   USD: 0.1285,
   EUR: 0.119,
   GBP: 0.101,
+  MOP: 1.03,
+  THB: 4.42,
+  SGD: 0.172,
+  MYR: 0.57,
+  VND: 3250,
+  IDR: 2050,
+  PHP: 7.45,
+  AUD: 0.198,
+  NZD: 0.218,
+  CAD: 0.179,
+  CHF: 0.113,
+  AED: 0.472,
+  TRY: 4.55,
+  ISK: 17.8,
 };
 
 export function getEffectiveRates(ratesFromHkd, customJpyPerHkd = null) {
