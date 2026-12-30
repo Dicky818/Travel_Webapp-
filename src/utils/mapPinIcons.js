@@ -278,3 +278,27 @@ export function buildAirportPinSpec(airport = {}) {
   const estWidth = Math.max(46, 30 + iata.length * 8);
   return { html, iconSize: [estWidth, 24], iconAnchor: [Math.round(estWidth / 2), 12] };
 }
+
+export function buildLiveAircraftPinSpec(ac = {}) {
+  const heading = Number.isFinite(Number(ac.headingDeg)) ? Math.round(Number(ac.headingDeg)) : 0;
+  const label = String(ac.callsign || ac.icao24 || '').toUpperCase().slice(0, 8);
+  const bg =
+    ac.phase === 'climbing'
+      ? '#0284c7'
+      : ac.phase === 'descending'
+        ? '#ea580c'
+        : ac.phase === 'ground'
+          ? '#64748b'
+          : '#0f172a';
+  const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+    <div style="width:24px;height:24px;border-radius:999px;background:${bg};color:#f8fafc;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(15,23,42,0.36);display:flex;align-items:center;justify-content:center;">
+      <span style="display:flex;transform:rotate(${heading}deg);">${renderSvgGlyph('airport', 14)}</span>
+    </div>
+    ${
+      label
+        ? `<span style="margin-top:1px;padding:0 4px;border-radius:4px;background:rgba(15,23,42,0.84);color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;line-height:1.3;white-space:nowrap;">${escapeHtml(label)}</span>`
+        : ''
+    }
+  </div>`;
+  return { html, iconSize: [54, 38], iconAnchor: [27, 13] };
+}

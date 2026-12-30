@@ -273,6 +273,7 @@ export default function ItineraryPanel({
   onRemoveImportedTrack,
   onClearImportedTracks,
   onLocateTrack,
+  onOpenAviation,
 }) {
   const [subView, setSubView] = useState('timeline');
 
@@ -401,7 +402,7 @@ export default function ItineraryPanel({
 
       {subView === 'timeline' ? (
         <>
-          <FlightsHotelsCard lang={lang} trip={trip} />
+          <FlightsHotelsCard lang={lang} trip={trip} onOpenAviation={onOpenAviation} />
 
           <div style={{ fontSize: 11, color: '#64748b', padding: '0 2px' }}>
             {t(lang, 'itinerary.dragHint')}

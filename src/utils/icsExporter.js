@@ -167,7 +167,7 @@ export function buildTripIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Global Travel Pro//v2.3.0//EN',
+    'PRODID:-//Global Travel Pro//v3.0.0//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeIcsText(trip?.title || 'Global Travel Pro Trip')}`,
@@ -219,7 +219,15 @@ export function buildTripIcs(
       const flIdPart = String(fl.id || `fl${fIdx}`).replace(/[^a-zA-Z0-9_-]/g, '');
       const descParts = [];
       if (fl.airline) descParts.push(`Airline: ${fl.airline}`);
-      if (fl.status) descParts.push(`Status: ${fl.status}`);
+      if (fl.status) {
+        const delaySuffix = fl.status === 'delayed' && Number(fl.delayMin) > 0 ? ` (+${Number(fl.delayMin)}m)` : '';
+        descParts.push(`Status: ${fl.status}${delaySuffix}`);
+      }
+      if (fl.terminal) descParts.push(`Terminal: ${fl.terminal}`);
+      if (fl.gate) descParts.push(`Gate: ${fl.gate}`);
+      if (fl.aircraftType) descParts.push(`Aircraft: ${fl.aircraftType}`);
+      if (fl.bookingRef) descParts.push(`Ref: ${fl.bookingRef}`);
+      if (fl.notes) descParts.push(String(fl.notes).trim());
 
       const pushFlightEvent = (suffix, dateStr, depTime, arrTime, fromCode, toCode) => {
         const ymd = normalizeYmd(dateStr);

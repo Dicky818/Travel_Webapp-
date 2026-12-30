@@ -14,7 +14,13 @@ import { buildGourmetLinks } from '../data/gourmetData';
 import { matchCityCoords } from '../data/japanCities';
 import { RAIL_CATEGORIES } from '../data/japanRailData';
 import { getDayColor } from '../data/seedTrips';
-import { buildAirportBoardLinks, loadGlobalAirports, queryAirportsInBounds } from '../services/airportService';
+import {
+  buildAirportBoardLinks,
+  getAirportByCode,
+  loadGlobalAirports,
+  queryAirportsInBounds,
+} from '../services/airportService';
+import { fetchLiveAdsbAircraftInBounds } from '../services/aviationApi';
 import { loadNationwideRailways, loadNationwideStations } from '../services/japanRailService';
 import {
   buildStationTimetableLinks,
@@ -28,6 +34,7 @@ import { escapeHtml, haversineKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
 import {
   buildAirportPinSpec,
+  buildLiveAircraftPinSpec,
   buildNumberedStopPinHtml,
   buildOsmPoiPinSpec,
   buildVectorPinHtml,
@@ -36,6 +43,7 @@ import {
 import {
   BASEMAP_OPTIONS,
   EMPTY_FC,
+  buildFlightArcsGeoJson,
   buildImportedTracksGeoJson,
   buildItineraryRoutesGeoJson,
   buildMeasureGeoJson,
@@ -173,10 +181,18 @@ function createOsmCategoryMap(initialVal) {
   );
 }
 
+function extractAirportIata(raw) {
+  const m = String(raw || '')
+    .toUpperCase()
+    .match(/\b([A-Z]{3})\b/);
+  return m ? m[1] : '';
+}
+
 const VECTOR_SOURCE_IDS = [
   'jp-nationwide-rail-solid',
   'jp-nationwide-rail-shinkansen',
   'jp-imported-tracks',
+  'jp-flight-arcs',
   'jp-itinerary-routes-solid',
   'jp-itinerary-routes-dashed',
   'jp-rail-highlight',
@@ -232,6 +248,21 @@ function ensureCustomSourcesAndLayers(map) {
         'line-width': 4,
         'line-opacity': 0.9,
         'line-dasharray': [2.5, 1.5],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-flight-arcs')) {
+    map.addLayer({
+      id: 'jp-flight-arcs',
+      type: 'line',
+      source: 'jp-flight-arcs',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['get', 'opacity'],
+        'line-dasharray': [3, 2],
       },
     });
   }
@@ -578,6 +609,13 @@ export default function JapanMapCanvas({
   onOpenDetail,
   showGlobalAirports = false,
   onToggleGlobalAirports,
+  showAdsbRadar = false,
+  onToggleAdsbRadar,
+  adsbRefreshNonce = 0,
+  onAdsbStatusChange,
+  showFlightArcs = true,
+  onToggleFlightArcs,
+  previewFlightArc = null,
   nationwideRailToggles,
   onToggleNationwideRailLayer,
   onSetAllNationwideRailLayers,
@@ -602,6 +640,13 @@ export default function JapanMapCanvas({
   const airportStoreRef = useRef(null);
   const showGlobalAirportsRef = useRef(showGlobalAirports);
   showGlobalAirportsRef.current = showGlobalAirports;
+  const adsbMarkersRef = useRef([]);
+  const adsbControllerRef = useRef(null);
+  const showAdsbRadarRef = useRef(showAdsbRadar);
+  showAdsbRadarRef.current = showAdsbRadar;
+  const onAdsbStatusChangeRef = useRef(onAdsbStatusChange);
+  onAdsbStatusChangeRef.current = onAdsbStatusChange;
+  const flightArcsFcRef = useRef(EMPTY_FC);
   const railDotMarkersRef = useRef([]);
   const railLabelMarkersRef = useRef([]);
   const osmMarkersRef = useRef(createOsmCategoryMap(() => []));
@@ -637,6 +682,7 @@ export default function JapanMapCanvas({
   const [showGourmet, setShowGourmet] = useState(false);
   const [showPhotos, setShowPhotos] = useState(true);
   const [airportVisibleCount, setAirportVisibleCount] = useState(null);
+  const [adsbVisibleCount, setAdsbVisibleCount] = useState(null);
   const [clusterPois, setClusterPois] = useState(true);
   const clusterPoisRef = useRef(true);
   clusterPoisRef.current = clusterPois;
@@ -891,6 +937,7 @@ export default function JapanMapCanvas({
           const lineLayers = [
             'jp-nationwide-rail-solid',
             'jp-nationwide-rail-shinkansen',
+            'jp-flight-arcs',
             'jp-itinerary-routes-solid',
             'jp-itinerary-routes-dashed',
             'jp-imported-tracks',
@@ -1010,10 +1057,13 @@ export default function JapanMapCanvas({
         removeMarkerList({ current: osmMarkersRef.current[cat] });
         osmMarkersRef.current[cat] = [];
       });
+      adsbControllerRef.current?.abort();
+      adsbControllerRef.current = null;
       removeMarkerList(stopMarkersRef);
       removeMarkerList(gourmetMarkersRef);
       removeMarkerList(photoMarkersRef);
       removeMarkerList(airportMarkersRef);
+      removeMarkerList(adsbMarkersRef);
       removeMarkerList(railDotMarkersRef);
       removeMarkerList(railLabelMarkersRef);
       if (activePopupRef.current) {
@@ -1133,6 +1183,7 @@ export default function JapanMapCanvas({
   syncAllVectorSourcesRef.current = () => {
     syncNationwideRail();
     syncImportedTracks();
+    setGeoJsonSource(mapRef.current, 'jp-flight-arcs', flightArcsFcRef.current);
     syncItineraryRoutes();
     syncRailHighlight();
     syncMeasure();
@@ -1158,6 +1209,94 @@ export default function JapanMapCanvas({
   useEffect(() => {
     syncMeasure();
   }, [syncMeasure, mapReady]);
+
+  // Sync Great-Circle Flight Arcs (trip.flights + live adsbdb preview route)
+  useEffect(() => {
+    if (!mapReady) return undefined;
+    let active = true;
+
+    const applyArcs = (fc) => {
+      if (!active) return;
+      flightArcsFcRef.current = fc;
+      if (styleReadyRef.current) {
+        setGeoJsonSource(mapRef.current, 'jp-flight-arcs', fc);
+      }
+    };
+
+    if (!showFlightArcs) {
+      applyArcs(EMPTY_FC);
+      return () => {
+        active = false;
+      };
+    }
+
+    const flights = trip?.flights || [];
+    const flightPairs = flights
+      .map((fl) => ({
+        fl,
+        fromIata: extractAirportIata(fl.from),
+        toIata: extractAirportIata(fl.to),
+      }))
+      .filter((p) => p.fromIata && p.toIata && p.fromIata !== p.toIata);
+
+    const buildAndSet = (store) => {
+      const arcs = [];
+      if (
+        previewFlightArc &&
+        isValidLatLng(previewFlightArc.fromLat, previewFlightArc.fromLng) &&
+        isValidLatLng(previewFlightArc.toLat, previewFlightArc.toLng)
+      ) {
+        arcs.push(previewFlightArc);
+      }
+      if (store) {
+        flightPairs.forEach(({ fl, fromIata, toIata }) => {
+          const fromAp = getAirportByCode(fromIata, store);
+          const toAp = getAirportByCode(toIata, store);
+          if (!fromAp || !toAp) return;
+          const distKm = Math.round(haversineKm([fromAp.lat, fromAp.lng], [toAp.lat, toAp.lng]));
+          arcs.push({
+            id: fl.id || `${fromIata}_${toIata}`,
+            label: `✈ ${fl.flightNo || ''}: ${fromAp.iata} → ${toAp.iata} (${distKm.toLocaleString()} km)`.trim(),
+            fromLat: fromAp.lat,
+            fromLng: fromAp.lng,
+            toLat: toAp.lat,
+            toLng: toAp.lng,
+            color: '#0284c7',
+            isPreview: false,
+          });
+        });
+      }
+      applyArcs(arcs.length ? buildFlightArcsGeoJson(arcs) : EMPTY_FC);
+    };
+
+    if (flightPairs.length === 0) {
+      buildAndSet(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (airportStoreRef.current) {
+      buildAndSet(airportStoreRef.current);
+      return () => {
+        active = false;
+      };
+    }
+
+    loadGlobalAirports()
+      .then((store) => {
+        if (!active) return;
+        airportStoreRef.current = store;
+        buildAndSet(store);
+      })
+      .catch(() => {
+        buildAndSet(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [showFlightArcs, trip?.flights, previewFlightArc, mapReady]);
 
   // Fit bounds when trip / visibleDayIds changes
   useEffect(() => {
@@ -1273,11 +1412,17 @@ export default function JapanMapCanvas({
     });
   }, [selectedStopId]);
 
-  // Fly to explicit focusTarget
+  // Fly or fit bounds to explicit focusTarget
   useEffect(() => {
-    if (!mapReady || !focusTarget || !isValidLatLng(focusTarget.lat, focusTarget.lng)) return;
-    safeFlyTo(focusTarget.lat, focusTarget.lng, focusTarget.zoom || 15, { duration: 0.6 });
-  }, [focusTarget, mapReady, safeFlyTo]);
+    if (!mapReady || !focusTarget) return;
+    if (Array.isArray(focusTarget.bounds) && focusTarget.bounds.length >= 2) {
+      safeFitBounds(focusTarget.bounds, { padding: 60, maxZoom: 12, animate: true });
+      return;
+    }
+    if (isValidLatLng(focusTarget.lat, focusTarget.lng)) {
+      safeFlyTo(focusTarget.lat, focusTarget.lng, focusTarget.zoom || 15, { duration: 0.6 });
+    }
+  }, [focusTarget, mapReady, safeFlyTo, safeFitBounds]);
 
   // Lazy-load nationwide Japan railway geometries & stations on first enable
   useEffect(() => {
@@ -1941,6 +2086,117 @@ export default function JapanMapCanvas({
     refreshGlobalAirportsLayer();
   }, [showGlobalAirports, mapReady, refreshGlobalAirportsLayer]);
 
+  // Live OpenSky ADS-B Radar SVG Markers Layer (default OFF, zIndex 27, 30s throttled)
+  const refreshAdsbRadarLayer = useCallback(
+    async (force = false) => {
+      const map = mapRef.current;
+      const maplibregl = maplibreglRef.current;
+      const container = containerRef.current;
+      if (!map || !maplibregl || !container) return;
+
+      adsbControllerRef.current?.abort();
+      adsbControllerRef.current = null;
+
+      if (!showAdsbRadarRef.current) {
+        removeMarkerList(adsbMarkersRef);
+        setAdsbVisibleCount(null);
+        onAdsbStatusChangeRef.current?.({
+          loading: false,
+          count: 0,
+          rateLimited: false,
+          retryAfterSec: 0,
+          error: '',
+        });
+        return;
+      }
+
+      if (container.clientWidth < 40 || container.clientHeight < 40) return;
+
+      const controller = new AbortController();
+      adsbControllerRef.current = controller;
+      onAdsbStatusChangeRef.current?.({
+        loading: true,
+        count: adsbMarkersRef.current.length,
+        rateLimited: false,
+        retryAfterSec: 0,
+        error: '',
+      });
+
+      const b = map.getBounds();
+      const res = await fetchLiveAdsbAircraftInBounds(
+        {
+          south: b.getSouth(),
+          north: b.getNorth(),
+          west: b.getWest(),
+          east: b.getEast(),
+        },
+        { force, externalSignal: controller.signal },
+      );
+
+      if (controller.signal.aborted || !showAdsbRadarRef.current || mapRef.current !== map) return;
+
+      removeMarkerList(adsbMarkersRef);
+      const list = Array.isArray(res?.aircraft) ? res.aircraft : [];
+      setAdsbVisibleCount(list.length);
+      const activeLang = langRef.current;
+
+      list.forEach((ac) => {
+        if (!isValidLatLng(ac.lat, ac.lng)) return;
+        const spec = buildLiveAircraftPinSpec(ac);
+        const el = createMarkerElement(spec.html, spec.iconSize[0], spec.iconSize[1], 27);
+        const detailKey = `adsb_${ac.icao24}`;
+        detailRegistryRef.current.set(detailKey, { kind: 'radar_aircraft', aircraft: ac });
+
+        const title = ac.callsign || ac.icao24 || 'Aircraft';
+        const sub = [ac.originCountry, `ICAO24 ${ac.icao24}`, ac.phase].filter(Boolean).join(' · ');
+        const popupHtml = `
+          <div>
+            <div class="jp-popup-title">✈ ${escapeHtml(title)}</div>
+            <div class="jp-popup-sub">${escapeHtml(sub)}</div>
+            <div class="num" style="font-size:11.5px;color:#334155;margin-top:4px;">
+              ${escapeHtml(ac.altitudeFt.toLocaleString())} ft · ${escapeHtml(String(ac.speedKmh))} km/h · ${escapeHtml(String(ac.headingDeg))}°
+            </div>
+            <div class="jp-popup-detail-footer">
+              <span style="font-size:10px;color:#64748b;">OpenSky ADS-B</span>
+              <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(activeLang, 'map.radarInspectBtn'))}</button>
+            </div>
+          </div>
+        `;
+
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (pickModeRef.current || measureModeRef.current) return;
+          openDetailPopup([ac.lng, ac.lat], popupHtml, detailKey);
+        });
+
+        adsbMarkersRef.current.push(
+          new maplibregl.Marker({ element: el, anchor: 'center' })
+            .setLngLat([ac.lng, ac.lat])
+            .addTo(map),
+        );
+      });
+
+      onAdsbStatusChangeRef.current?.({
+        loading: false,
+        count: list.length,
+        rateLimited: Boolean(res?.rateLimited),
+        retryAfterSec: Number(res?.retryAfterSec) || 0,
+        error: res?.ok === false && !res?.rateLimited ? res?.error || 'Unavailable' : '',
+      });
+    },
+    [openDetailPopup],
+  );
+
+  useEffect(() => {
+    if (!mapReady) return;
+    refreshAdsbRadarLayer(false);
+  }, [showAdsbRadar, isVisible, mapReady, refreshAdsbRadarLayer]);
+
+  useEffect(() => {
+    if (!mapReady || !adsbRefreshNonce || !showAdsbRadarRef.current) return;
+    refreshAdsbRadarLayer(true);
+  }, [adsbRefreshNonce, mapReady, refreshAdsbRadarLayer]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return undefined;
@@ -1952,10 +2208,13 @@ export default function JapanMapCanvas({
       if (showGlobalAirportsRef.current) {
         refreshGlobalAirportsLayer();
       }
+      if (showAdsbRadarRef.current) {
+        refreshAdsbRadarLayer(false);
+      }
     };
     map.on('moveend', onMoveEnd);
     return () => map.off('moveend', onMoveEnd);
-  }, [mapReady, refreshSingleOsmCategory, refreshGlobalAirportsLayer]);
+  }, [mapReady, refreshSingleOsmCategory, refreshGlobalAirportsLayer, refreshAdsbRadarLayer]);
 
   const handleZoomForOsm = useCallback(() => {
     const map = mapRef.current;
@@ -2328,6 +2587,35 @@ export default function JapanMapCanvas({
               {showGlobalAirports && airportVisibleCount !== null && (
                 <span className="tag tag-blue num" style={{ fontSize: 10, padding: '0 6px' }}>
                   {airportVisibleCount}
+                </span>
+              )}
+            </label>
+          )}
+
+          {onToggleFlightArcs && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                id="flight-arcs-toggle"
+                checked={Boolean(showFlightArcs)}
+                onChange={(e) => onToggleFlightArcs(e.target.checked)}
+              />
+              <span style={{ flex: 1 }}>{t(lang, 'map.overlayFlightArcs')}</span>
+            </label>
+          )}
+
+          {onToggleAdsbRadar && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                id="adsb-radar-toggle"
+                checked={Boolean(showAdsbRadar)}
+                onChange={(e) => onToggleAdsbRadar(e.target.checked)}
+              />
+              <span style={{ flex: 1 }}>{t(lang, 'map.overlayAdsbRadar')}</span>
+              {showAdsbRadar && adsbVisibleCount !== null && (
+                <span className="tag tag-green num" style={{ fontSize: 10, padding: '0 6px' }}>
+                  {adsbVisibleCount}
                 </span>
               )}
             </label>

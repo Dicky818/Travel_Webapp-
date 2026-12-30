@@ -55,6 +55,12 @@ export default function App() {
   const [aviationSubTab, setAviationSubTab] = useState('flights');
   const [selectedAirportCode, setSelectedAirportCode] = useState('');
   const [showGlobalAirports, setShowGlobalAirports] = useState(false);
+  const [showAdsbRadar, setShowAdsbRadar] = useState(false);
+  const [adsbRefreshNonce, setAdsbRefreshNonce] = useState(0);
+  const [adsbStatus, setAdsbStatus] = useState({ loading: false, count: 0, rateLimited: false, error: '' });
+  const [selectedRadarAircraft, setSelectedRadarAircraft] = useState(null);
+  const [showFlightArcs, setShowFlightArcs] = useState(true);
+  const [previewFlightArc, setPreviewFlightArc] = useState(null);
   const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
@@ -846,6 +852,11 @@ export default function App() {
                     if (window.innerWidth <= 820) setMobileView('map');
                   }
                 }}
+                onOpenAviation={() => {
+                  setAviationSubTab('flights');
+                  setActiveTab('aviation');
+                  setMobileView('panel');
+                }}
               />
             )}
 
@@ -855,12 +866,38 @@ export default function App() {
                 trip={activeTrip}
                 initialSubTab={aviationSubTab}
                 selectedAirportCode={selectedAirportCode}
+                selectedRadarAircraft={selectedRadarAircraft}
+                onClearSelectedRadarAircraft={() => setSelectedRadarAircraft(null)}
                 showAirportsLayer={showGlobalAirports}
                 onToggleAirportsLayer={setShowGlobalAirports}
+                showAdsbRadar={showAdsbRadar}
+                onToggleAdsbRadar={setShowAdsbRadar}
+                adsbStatus={adsbStatus}
+                onRefreshAdsbRadar={() => setAdsbRefreshNonce((n) => n + 1)}
+                showFlightArcs={showFlightArcs}
+                onToggleFlightArcs={setShowFlightArcs}
+                previewFlightArc={previewFlightArc}
+                onSetPreviewFlightArc={setPreviewFlightArc}
                 onLocatePlace={({ lat, lng, zoom = 11.5 }) => {
                   setFocusTarget({ lat, lng, zoom });
                   if (window.innerWidth <= 820) setMobileView('map');
                 }}
+                onFitFlightArc={(arc) => {
+                  if (!arc) return;
+                  setShowFlightArcs(true);
+                  setFocusTarget({
+                    bounds: [
+                      [Number(arc.fromLat), Number(arc.fromLng)],
+                      [Number(arc.toLat), Number(arc.toLng)],
+                    ],
+                    nonce: Date.now(),
+                  });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onUpdateTripFlights={(nextFlights) =>
+                  updateActiveTrip((tr) => ({ ...tr, flights: nextFlights }))
+                }
+                onNotify={notify}
               />
             )}
 
@@ -1096,10 +1133,24 @@ export default function App() {
                   setMobileView('panel');
                   return;
                 }
+                if (payload?.kind === 'radar_aircraft' && payload.aircraft) {
+                  setSelectedRadarAircraft(payload.aircraft);
+                  setAviationSubTab('flights');
+                  setActiveTab('aviation');
+                  setMobileView('panel');
+                  return;
+                }
                 setDetailPayload(payload);
               }}
               showGlobalAirports={showGlobalAirports}
               onToggleGlobalAirports={setShowGlobalAirports}
+              showAdsbRadar={showAdsbRadar}
+              onToggleAdsbRadar={setShowAdsbRadar}
+              adsbRefreshNonce={adsbRefreshNonce}
+              onAdsbStatusChange={setAdsbStatus}
+              showFlightArcs={showFlightArcs}
+              onToggleFlightArcs={setShowFlightArcs}
+              previewFlightArc={previewFlightArc}
               nationwideRailToggles={nationwideRailToggles}
               onToggleNationwideRailLayer={(catId) =>
                 setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))

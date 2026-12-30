@@ -263,6 +263,97 @@ export function buildMeasureGeoJson(measurePoints = []) {
 }
 
 /**
+ * Antimeridian-safe spherical SLERP great-circle arc generator.
+ * Returns one or more [lng, lat] LineString coordinate arrays (split cleanly if crossing +/-180°).
+ */
+export function interpolateGreatCircleSegments(fromLat, fromLng, toLat, toLng, steps = 48) {
+  if (!isValidLatLng(fromLat, fromLng) || !isValidLatLng(toLat, toLng)) return [];
+  const toRad = Math.PI / 180;
+  const toDeg = 180 / Math.PI;
+  const lat1 = Number(fromLat) * toRad;
+  const lon1 = Number(fromLng) * toRad;
+  const lat2 = Number(toLat) * toRad;
+  const lon2 = Number(toLng) * toRad;
+
+  const x1 = Math.cos(lat1) * Math.cos(lon1);
+  const y1 = Math.cos(lat1) * Math.sin(lon1);
+  const z1 = Math.sin(lat1);
+  const x2 = Math.cos(lat2) * Math.cos(lon2);
+  const y2 = Math.cos(lat2) * Math.sin(lon2);
+  const z2 = Math.sin(lat2);
+
+  const dot = Math.max(-1, Math.min(1, x1 * x2 + y1 * y2 + z1 * z2));
+  const omega = Math.acos(dot);
+
+  const rawCoords = [];
+  const count = Math.max(8, Math.min(96, Number(steps) || 48));
+  for (let i = 0; i <= count; i += 1) {
+    const f = i / count;
+    let x;
+    let y;
+    let z;
+    if (omega < 1e-6) {
+      x = x1 + (x2 - x1) * f;
+      y = y1 + (y2 - y1) * f;
+      z = z1 + (z2 - z1) * f;
+    } else {
+      const sinO = Math.sin(omega);
+      const a = Math.sin((1 - f) * omega) / sinO;
+      const b = Math.sin(f * omega) / sinO;
+      x = a * x1 + b * x2;
+      y = a * y1 + b * y2;
+      z = a * z1 + b * z2;
+    }
+    const lat = Math.atan2(z, Math.sqrt(x * x + y * y)) * toDeg;
+    const lng = Math.atan2(y, x) * toDeg;
+    rawCoords.push([Number(lng.toFixed(4)), Number(lat.toFixed(4))]);
+  }
+
+  // Split segments if adjacent points jump across the antimeridian (+/-180°)
+  const segments = [];
+  let current = [rawCoords[0]];
+  for (let i = 1; i < rawCoords.length; i += 1) {
+    const prev = rawCoords[i - 1];
+    const curr = rawCoords[i];
+    if (Math.abs(curr[0] - prev[0]) > 180) {
+      if (current.length >= 2) segments.push(current);
+      current = [curr];
+    } else {
+      current.push(curr);
+    }
+  }
+  if (current.length >= 2) segments.push(current);
+  return segments;
+}
+
+export function buildFlightArcsGeoJson(arcs = []) {
+  const features = [];
+  for (const arc of arcs || []) {
+    const segments = interpolateGreatCircleSegments(
+      arc.fromLat,
+      arc.fromLng,
+      arc.toLat,
+      arc.toLng,
+      48,
+    );
+    for (const coords of segments) {
+      features.push({
+        type: 'Feature',
+        properties: {
+          id: arc.id || '',
+          label: arc.label || '',
+          color: arc.color || '#0284c7',
+          width: arc.isPreview ? 3.2 : 2.6,
+          opacity: arc.isPreview ? 0.95 : 0.82,
+        },
+        geometry: { type: 'LineString', coordinates: coords },
+      });
+    }
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/**
  * Lightweight extension hook for future PMTiles offline vector archives (`pmtiles://`).
  * Callers can dynamically import `pmtiles` and register its Protocol handler without
  * bloating the default MapLibre engine chunk.

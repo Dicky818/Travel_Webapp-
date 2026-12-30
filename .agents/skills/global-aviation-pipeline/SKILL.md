@@ -26,9 +26,13 @@ description: Zero-API-Key global aviation data pipeline for Global Travel Pro �
 - **SVG Pin & 2-Way Popup (`JapanMapCanvas.jsx`)**: Render airports exclusively with `buildAirportPinSpec()` in `src/utils/mapPinIcons.js` at `zIndex: 23` (above OSM POIs `10–18`, below itinerary stops `35`). Clicking `.jp-popup-detail-btn` emits `{ kind: 'airport', airport }` so `App.jsx` switches directly to `AviationHubPanel` pre-selected on that airport.
 - **IATA -> ICAO Flight Callsign Mapping (`decodeFlightCode`)**: Automatically maps `CX504` -> `CPA504` and `NH860` -> `ANA860` so FlightAware links (and Phase 4 ADS-B/adsbdb lookups) match real ATC callsigns accurately.
 
-## 4. Phase 4 (`v3.0.0`) CORS Live Radar Contract
-- **Approved Keyless CORS Endpoints**:
-  - `https://opensky-network.org/api/states/all` (live ADS-B aircraft positions; default layer OFF, bbox `<= 4°×4°`, 30s throttle + Dexie cache + graceful HTTP 429 cooldown).
-  - `https://api.adsbdb.com/v0/aircraft/{icao24}` & `/v0/callsign/{callsign}` (exact aircraft model, registration, airline, origin/destination route; 24h Dexie cache).
-  - `https://api.planespotters.net/pub/photos/reg/{reg}` (optional aircraft thumbnail with photographer credit).
-- **Forbidden Browser-Direct Endpoint**: Do NOT call `api.adsb.lol` directly from browser JS (lacks CORS headers).
+## 4. Phase 4 (`v3.0.0`) Live ADS-B Radar, `adsbdb.com`, Great-Circle Arcs & Trip Flights
+- **Implemented Service (`src/services/aviationApi.js`)**:
+  - `fetchLiveAdsbAircraftInBounds(bounds, { force, externalSignal })`: calls keyless CORS `https://opensky-network.org/api/states/all`, enforces `MAX_BBOX_SPAN_DEG = 4.5`, 30s client throttle, 90s HTTP 429 cooldown, Safari-safe `createTimeoutController`, and never throws. Radar layer is **OFF by default** and renders rotated color-coded SVG aircraft pins (`buildLiveAircraftPinSpec` in `src/utils/mapPinIcons.js`, `zIndex: 27`, emitting `{ kind: 'radar_aircraft', aircraft }`).
+  - `lookupFlightRouteByCallsign(callsign)` & `lookupAircraftByIcao24OrReg(id, airStore)`: calls keyless CORS `https://api.adsbdb.com/v0/callsign/{callsign}` and `/v0/aircraft/{id}` with 24h `localStorage` + memory cache, enriches aircraft with offline specs from `global-aircraft-airlines.json` and uses `adsbdb.com`'s own CORS-clean `url_photo` / `url_photo_thumbnail`.
+  - `searchAircraftEncyclopedia(query, airStore)`: 0ms offline search over 232 commercial aircraft types (`wide` / `narrow` / `regional`, seats, layout, cruise speed, range).
+- **Great-Circle Flight Arcs (`src/utils/mapStyleBuilder.js`)**:
+  - `interpolateGreatCircleSegments(fromLat, fromLng, toLat, toLng, steps)` uses antimeridian-safe spherical SLERP splitting across `±180°` and feeds GPU vector layer `jp-flight-arcs` (auto-rendering `trip.flights` IATA pairs + live `adsbdb` preview arcs).
+- **Editable Trip Flights & `.ics` Sync**:
+  - `trip.flights[]` items support `flightNo`, `airline`, `from`, `to`, `date`, `depTime`, `arrTime`, `status` (`scheduled` / `on_time` / `boarding` / `delayed` / `cancelled` / `landed`), `delayMin`, `terminal`, `gate`, `aircraftType`, `bookingRef` — editable inside `AviationHubPanel.jsx`, displayed in `FlightsHotelsCard.jsx`, and exported in `src/utils/icsExporter.js`.
+- **Forbidden Browser-Direct Endpoints**: Do NOT call `api.adsb.lol` or `api.planespotters.net` directly from browser JS (both lack CORS headers and trigger browser console errors).

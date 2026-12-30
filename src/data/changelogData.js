@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.5.0';
+export const APP_VERSION = 'v3.0.0';
 export const APP_RELEASE_DATE = '2026-12-30';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v3.0.0',
+    date: '2026-12-30',
+    title: {
+      'zh-HK': 'Global Travel Pro v3.0.0 正式版：免 Key 實時 ADS-B 雷達、adsbdb 機型／航線解析、可編輯行程航班與大圓航線',
+      en: 'Global Travel Pro v3.0.0: Keyless Live ADS-B Radar, adsbdb Aircraft & Route Inspector, Editable Trip Flights & Great-Circle Arcs',
+      ja: 'Global Travel Pro v3.0.0 正式版：無料 ADS-B レーダー・adsbdb 機材＆路線照会・旅程フライト編集・大圏航路',
+      'zh-CN': 'Global Travel Pro v3.0.0 正式版：免 Key 实时 ADS-B 雷达、adsbdb 机型／航线解析、可编辑行程航班与大圆航线',
+      ko: 'Global Travel Pro v3.0.0 정식 출시: 무료 ADS-B 레이더, adsbdb 기종·노선 분석, 여행 항공편 편집 및 대권 항로',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**免 API Key 實時 ADS-B 空域雷達**（OpenSky Network CORS 圖層，預設關閉以節省流量；地圖與航班頁同步開關，限距 4.5°×4.5°、30 秒節流＋HTTP 429 90 秒優雅冷卻，SVG 航向旋轉飛機圖釘按爬升／巡航／下降／地面著色），點擊高空飛機即時串接 **adsbdb.com** 顯示真機照片、機型、機身註冊號、所屬航司與實際執飛航線',
+          en: 'Added **Keyless Live ADS-B Airspace Radar** (OpenSky Network CORS layer, off by default, 4.5°×4.5° cap, 30s throttle + 90s HTTP 429 graceful cooldown, heading-rotated color-coded SVG aircraft pins); tapping any aircraft queries **adsbdb.com** for live photo, exact model, registration, owner & route',
+          ja: '**APIキー不要リアルタイム ADS-B 空域レーダー**（OpenSky Network、初期OFF・4.5°×4.5°制限・30秒スロットル・429時90秒クールダウン、方位回転SVGマーカー）を追加。航空機タップで **adsbdb.com** から実機写真・機材・レジ番・運航路線を即時取得',
+          'zh-CN': '新增**免 API Key 实时 ADS-B 空域雷达**（OpenSky Network CORS 图层，默认关闭以节省流量；地图与航班页同步开关，限距 4.5°×4.5°、30 秒节流＋HTTP 429 90 秒优雅冷却，SVG 航向旋转飞机图钉按爬升／巡航／下降／地面着色），点击高空飞机实时串接 **adsbdb.com** 显示真机照片、机型、机身注册号、所属航司与实际执飞航线',
+          ko: '**무료 실시간 ADS-B 공역 레이더**(OpenSky Network, 기본 꺼짐, 4.5°×4.5° 제한, 30초 스로틀·429 90초 쿨다운, 방위 회전 SVG 마커) 추가 — 항공기 탭 시 **adsbdb.com**으로 실기 사진·기종·등록번호·노선 즉시 조회',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**地圖大圓航線 GPU 圖層**（球面 SLERP 演算法支援跨國際換日線無縫分段，自動繪製旅程航班與 `adsbdb` 速查航線弧線，並支援一鍵縮放檢視完整航線）',
+          en: 'Added **GPU Great-Circle Flight Arcs layer** (antimeridian-safe spherical SLERP splitting across ±180°, automatically plotting trip flights and live `adsbdb` lookup routes with 1-tap fit-arc camera zoom)',
+          ja: '**GPU 大圏フライト航路レイヤー**を追加（日付変更線±180°を安全分割する球面 SLERP 補間により旅程便・`adsbdb` 照会路線を曲線描画し、ワンタップ全体表示に対応）',
+          'zh-CN': '新增**地图大圆航线 GPU 图层**（球面 SLERP 算法支持跨国际换日线无缝分段，自动绘制旅程航班与 `adsbdb` 速查航线弧线，并支持一键缩放查看完整航线）',
+          ko: '**GPU 대권 비행 항로 레이어** 추가(날짜변경선 ±180° 안전 분할 구면 SLERP 보간으로 여행 항공편과 `adsbdb` 조회 노선을 곡선 표시하고 원탭 전체 보기 지원)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '全面升級**可編輯旅程航班管理與 232 款商用客機百科**：支援新增／編輯／刪除航班狀態（預計準點／準點／登機中／延誤＋分鐘數／已取消／已降落）、客運大樓、閘口、執飛型號與訂位代號，同步呈現於行程卡片並寫入 `.ics` 行事曆匯出；另提供離線 232 機種座位／艙等佈局／巡航速度／航程檢索及 `adsbdb` 機身註冊號實時查詢',
+          en: 'Upgraded **Editable Trip Flights & 232-Aircraft Encyclopedia**: add/edit/delete trip flights with status badges (On Time / Boarding / Delayed +XXm / Cancelled / Landed), terminal, gate, aircraft model & PNR — synced to Itinerary card & `.ics` calendar export — plus offline 232-model specs and live `adsbdb` tail-registration lookup',
+          ja: '**旅程フライト編集機能＆232機種旅客機カタログ**を実装：運航ステータス（定刻・搭乗中・遅延＋分・欠航・到着済）・ターミナル・ゲート・機材・予約番号を編集でき、旅程カードおよび `.ics` カレンダー出力と自動連携。232機種の座席・配列・航続距離オフライン検索と `adsbdb` レジ番照会も搭載',
+          'zh-CN': '全面升级**可编辑旅程航班管理与 232 款商用客机百科**：支持新增／编辑／删除航班状态（预计准点／准点／登机中／延误＋分钟数／已取消／已降落）、航站楼、登机口、执飞型号与订位代号，同步呈现于行程卡片并写入 `.ics` 日历导出；另提供离线 232 机种座位／舱等布局／巡航速度／航程检索及 `adsbdb` 机身注册号实时查询',
+          ko: '**편집 가능한 여행 항공편 관리 및 232종 여객기 백과** 업그레이드: 운항 상태(정시·탑승 중·지연+분·결항·도착)·터미널·게이트·기종·예약번호를 추가/편집해 일정 카드 및 `.ics` 캘린더 내보내기에 동기화하고 232종 기종 오프라인 검색 및 `adsbdb` 등록번호 조회 제공',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '完成 Global Travel Pro 四階段全球化路線圖（`v2.3.0` → `v3.0.0`），並同步校準專案 Skills（`global-aviation-pipeline`、`travel-webapp-architecture`）與 5 語系完整 parity',
+          en: 'Completed the 4-phase Global Travel Pro roadmap (`v2.3.0` → `v3.0.0`) with synchronized workspace skills (`global-aviation-pipeline`, `travel-webapp-architecture`) and strict 5-locale parity',
+          ja: 'Global Travel Pro 全4フェーズのグローバル化ロードマップ（`v2.3.0` → `v3.0.0`）を完了し、ワークスペーススキルと5言語パリティを同期',
+          'zh-CN': '完成 Global Travel Pro 四阶段全球化路线图（`v2.3.0` → `v3.0.0`），并同步校准项目 Skills（`global-aviation-pipeline`、`travel-webapp-architecture`）与 5 语系完整 parity',
+          ko: 'Global Travel Pro 4단계 글로벌 로드맵(`v2.3.0` → `v3.0.0`) 완료 및 프로젝트 스킬·5개 언어 완전 동기화',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.5.0',
     date: '2026-12-30',

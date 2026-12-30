@@ -1,18 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CloudSun,
   Compass,
+  Edit3,
   ExternalLink,
   Globe,
   Layers,
   MapPin,
   Plane,
+  Plus,
   Radio,
   RefreshCw,
+  Route,
   Search,
   TowerControl,
+  Trash2,
   Wind,
+  X,
 } from 'lucide-react';
 import { matchCityCoords } from '../data/japanCities';
 import {
@@ -25,7 +31,14 @@ import {
   loadGlobalAirports,
   searchAirports,
 } from '../services/airportService';
+import {
+  estimateFlightDurationMin,
+  lookupAircraftByIcao24OrReg,
+  lookupFlightRouteByCallsign,
+  searchAircraftEncyclopedia,
+} from '../services/aviationApi';
 import { iso2ToFlag } from '../services/destinationGuideService';
+import { haversineKm } from '../utils/geo';
 import { t } from '../utils/i18n';
 
 const POPULAR_AIRPORT_CHIPS = [
@@ -45,6 +58,8 @@ const POPULAR_AIRPORT_CHIPS = [
   'DXB',
 ];
 
+const FLIGHT_STATUS_OPTIONS = ['scheduled', 'on_time', 'boarding', 'delayed', 'cancelled', 'landed'];
+
 function extractAirportIataFromString(raw) {
   const m = String(raw || '')
     .toUpperCase()
@@ -52,15 +67,63 @@ function extractAirportIataFromString(raw) {
   return m ? m[1] : '';
 }
 
+function formatDurationHm(totalMin) {
+  const m = Math.max(0, Math.round(Number(totalMin) || 0));
+  if (!m) return '';
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  return h > 0 ? `${h}h ${String(rem).padStart(2, '0')}m` : `${rem}m`;
+}
+
+function getStatusTagClass(status) {
+  if (status === 'cancelled') return 'tag tag-red';
+  if (status === 'delayed') return 'tag tag-amber';
+  if (status === 'boarding') return 'tag tag-blue';
+  return 'tag tag-green';
+}
+
+function emptyFlightDraft(defaultDate = '') {
+  return {
+    id: '',
+    flightNo: '',
+    airline: '',
+    from: '',
+    to: '',
+    date: defaultDate || '',
+    depTime: '09:00',
+    arrTime: '14:00',
+    status: 'scheduled',
+    delayMin: '',
+    terminal: '',
+    gate: '',
+    aircraftType: '',
+    bookingRef: '',
+  };
+}
+
 export default function AviationHubPanel({
   lang,
   trip,
   initialSubTab = 'flights',
   selectedAirportCode = '',
+  selectedRadarAircraft = null,
+  onClearSelectedRadarAircraft,
   showAirportsLayer = false,
   onToggleAirportsLayer,
+  showAdsbRadar = false,
+  onToggleAdsbRadar,
+  adsbStatus = {},
+  onRefreshAdsbRadar,
+  showFlightArcs = true,
+  onToggleFlightArcs,
+  previewFlightArc = null,
+  onSetPreviewFlightArc,
   onLocatePlace,
+  onFitFlightArc,
+  onUpdateTripFlights,
+  onNotify,
 }) {
+  const paneScrollRef = useRef(null);
   const [subTab, setSubTab] = useState(initialSubTab || 'flights');
   const [flightQuery, setFlightQuery] = useState('');
 
@@ -68,6 +131,17 @@ export default function AviationHubPanel({
   const [airportStore, setAirportStore] = useState(null);
   const [airStore, setAirStore] = useState(null);
   const [storeLoading, setStoreLoading] = useState(true);
+
+  // Live adsbdb route lookup state
+  const [routeLookup, setRouteLookup] = useState({ loading: false, data: null, error: false });
+
+  // Live adsbdb aircraft / radar inspector state
+  const [aircraftLookupQuery, setAircraftLookupQuery] = useState('');
+  const [liveAircraftInfo, setLiveAircraftInfo] = useState({ loading: false, data: null, route: null, error: false });
+
+  // Editable Trip Flights form state
+  const [flightFormOpen, setFlightFormOpen] = useState(false);
+  const [flightDraft, setFlightDraft] = useState(() => emptyFlightDraft(trip?.startDate));
 
   // Airports search & selection
   const [airportSearch, setAirportSearch] = useState('');
@@ -90,11 +164,15 @@ export default function AviationHubPanel({
   useEffect(() => {
     let active = true;
     setStoreLoading(true);
-    Promise.all([loadGlobalAirports(), loadAirlinesAndAircraft()])
-      .then(([apStore, alStore]) => {
+    loadAirlinesAndAircraft()
+      .then((alStore) => {
+        if (active) setAirStore(alStore);
+      })
+      .catch(() => {});
+    loadGlobalAirports()
+      .then((apStore) => {
         if (!active) return;
         setAirportStore(apStore);
-        setAirStore(alStore);
         setStoreLoading(false);
       })
       .catch(() => {
@@ -104,6 +182,40 @@ export default function AviationHubPanel({
       active = false;
     };
   }, []);
+
+  // Auto-enrich selected live ADS-B radar aircraft via adsbdb.com
+  useEffect(() => {
+    if (!selectedRadarAircraft) return undefined;
+    const ctrl = new AbortController();
+    let active = true;
+    setSubTab('flights');
+    paneScrollRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    setLiveAircraftInfo({ loading: true, data: null, route: null, error: false });
+    Promise.all([
+      selectedRadarAircraft.icao24
+        ? lookupAircraftByIcao24OrReg(selectedRadarAircraft.icao24, airStore, ctrl.signal)
+        : Promise.resolve(null),
+      selectedRadarAircraft.callsign
+        ? lookupFlightRouteByCallsign(selectedRadarAircraft.callsign, ctrl.signal)
+        : Promise.resolve(null),
+    ])
+      .then(([acInfo, routeInfo]) => {
+        if (!active) return;
+        setLiveAircraftInfo({
+          loading: false,
+          data: acInfo,
+          route: routeInfo,
+          error: !acInfo && !routeInfo,
+        });
+      })
+      .catch(() => {
+        if (active) setLiveAircraftInfo({ loading: false, data: null, route: null, error: true });
+      });
+    return () => {
+      active = false;
+      ctrl.abort();
+    };
+  }, [selectedRadarAircraft?.icao24, selectedRadarAircraft?.callsign, airStore]);
 
   const tripFlights = trip?.flights || [];
 
@@ -129,7 +241,6 @@ export default function AviationHubPanel({
     return found.slice(0, 6);
   }, [trip, tripFlights, airportStore]);
 
-  // Default selected airport to first trip-relevant airport (or HKG) once store loads
   useEffect(() => {
     if (!airportStore) return;
     if (selectedIata && getAirportByCode(selectedIata, airportStore)) return;
@@ -181,6 +292,102 @@ export default function AviationHubPanel({
     [flightQuery, airStore],
   );
 
+  const aircraftEncyclopediaResults = useMemo(
+    () => searchAircraftEncyclopedia(aircraftLookupQuery, airStore, 8),
+    [aircraftLookupQuery, airStore],
+  );
+
+  const handleLookupLiveRoute = async () => {
+    if (!quickFlightInfo) return;
+    setRouteLookup({ loading: true, data: null, error: false });
+    const callsign = quickFlightInfo.icaoCallsign || quickFlightInfo.iataFlight;
+    const res = await lookupFlightRouteByCallsign(callsign);
+    if (res) {
+      setRouteLookup({ loading: false, data: res, error: false });
+      if (
+        Number.isFinite(res.origin?.lat) &&
+        Number.isFinite(res.destination?.lat) &&
+        onSetPreviewFlightArc
+      ) {
+        const arc = {
+          id: `preview_${res.callsign}`,
+          label: `${res.callsignIata || res.callsign}: ${res.origin.iata} → ${res.destination.iata} (${res.distanceKm.toLocaleString()} km)`,
+          fromLat: res.origin.lat,
+          fromLng: res.origin.lng,
+          toLat: res.destination.lat,
+          toLng: res.destination.lng,
+          color: '#7c3aed',
+          isPreview: true,
+        };
+        onSetPreviewFlightArc(arc);
+      }
+    } else {
+      setRouteLookup({ loading: false, data: null, error: true });
+    }
+  };
+
+  const handleLookupLiveAircraft = async () => {
+    const q = aircraftLookupQuery.trim();
+    if (q.length < 3) return;
+    paneScrollRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    setLiveAircraftInfo({ loading: true, data: null, route: null, error: false });
+    const ac = await lookupAircraftByIcao24OrReg(q, airStore);
+    setLiveAircraftInfo({ loading: false, data: ac, route: null, error: !ac });
+  };
+
+  const handleOpenNewFlight = (prefill = null) => {
+    setFlightDraft({
+      ...emptyFlightDraft(trip?.startDate),
+      ...(prefill || {}),
+    });
+    setFlightFormOpen(true);
+  };
+
+  const handleEditFlight = (fl) => {
+    setFlightDraft({
+      ...emptyFlightDraft(trip?.startDate),
+      ...fl,
+      delayMin: fl.delayMin ?? '',
+    });
+    setFlightFormOpen(true);
+  };
+
+  const handleSaveFlightForm = (e) => {
+    e.preventDefault();
+    const cleanNo = String(flightDraft.flightNo || '').trim().toUpperCase();
+    if (!cleanNo) return;
+    const decoded = decodeFlightCode(cleanNo, airStore);
+    const nextFlight = {
+      id: flightDraft.id || `fl_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      flightNo: cleanNo,
+      airline: String(flightDraft.airline || '').trim() || decoded?.airlineZh || decoded?.airlineName || '',
+      from: String(flightDraft.from || '').trim().toUpperCase(),
+      to: String(flightDraft.to || '').trim().toUpperCase(),
+      date: String(flightDraft.date || '').trim(),
+      depTime: String(flightDraft.depTime || '').trim(),
+      arrTime: String(flightDraft.arrTime || '').trim(),
+      status: flightDraft.status || 'scheduled',
+      delayMin: flightDraft.status === 'delayed' ? Number(flightDraft.delayMin) || 0 : 0,
+      terminal: String(flightDraft.terminal || '').trim().toUpperCase(),
+      gate: String(flightDraft.gate || '').trim().toUpperCase(),
+      aircraftType: String(flightDraft.aircraftType || '').trim().toUpperCase(),
+      bookingRef: String(flightDraft.bookingRef || '').trim().toUpperCase(),
+    };
+    const exists = tripFlights.some((f) => f.id === nextFlight.id);
+    const nextList = exists
+      ? tripFlights.map((f) => (f.id === nextFlight.id ? nextFlight : f))
+      : [...tripFlights, nextFlight];
+    onUpdateTripFlights?.(nextList);
+    setFlightFormOpen(false);
+    onNotify?.(t(lang, 'aviation.flightSavedToast', { flightNo: nextFlight.flightNo }));
+  };
+
+  const handleDeleteFlight = (id, flightNo) => {
+    const nextList = tripFlights.filter((f) => f.id !== id);
+    onUpdateTripFlights?.(nextList);
+    onNotify?.(t(lang, 'aviation.flightDeletedToast', { flightNo }));
+  };
+
   const quickChips = useMemo(() => {
     const merged = [...tripAirportCodes, ...POPULAR_AIRPORT_CHIPS];
     return Array.from(new Set(merged));
@@ -222,7 +429,7 @@ export default function AviationHubPanel({
   };
 
   return (
-    <div className="pane-scroll">
+    <div ref={paneScrollRef} className="pane-scroll">
       {/* Sub-tab header */}
       <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="panel-header" style={{ marginBottom: 0 }}>
@@ -280,7 +487,211 @@ export default function AviationHubPanel({
       {/* ==================== LIVE FLIGHTS SUB-TAB ==================== */}
       {subTab === 'flights' && (
         <>
-          {/* Quick Flight Number Status Lookup */}
+          {/* Live ADS-B Radar & Great-Circle Flight Arcs Bar */}
+          <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Radio size={15} color={showAdsbRadar ? '#0d9468' : '#0b5cab'} />
+                <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.radarTitle')}</strong>
+              </div>
+              <div className="pill-row">
+                {onToggleAdsbRadar && (
+                  <button
+                    type="button"
+                    id="aviation-radar-toggle-btn"
+                    className={`pill-btn ${showAdsbRadar ? 'active' : ''}`}
+                    onClick={() => onToggleAdsbRadar(!showAdsbRadar)}
+                  >
+                    <Radio size={12} />
+                    <span>{showAdsbRadar ? t(lang, 'aviation.radarOn') : t(lang, 'aviation.radarOff')}</span>
+                  </button>
+                )}
+                {showAdsbRadar && onRefreshAdsbRadar && (
+                  <button
+                    type="button"
+                    className="btn btn-xs"
+                    disabled={adsbStatus?.loading}
+                    onClick={onRefreshAdsbRadar}
+                  >
+                    <RefreshCw size={11} />
+                  </button>
+                )}
+                {onToggleFlightArcs && (
+                  <button
+                    type="button"
+                    id="aviation-arcs-toggle-btn"
+                    className={`pill-btn ${showFlightArcs ? 'active' : ''}`}
+                    onClick={() => onToggleFlightArcs(!showFlightArcs)}
+                  >
+                    <Route size={12} />
+                    <span>{t(lang, 'aviation.greatCircleBtn')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showAdsbRadar ? (
+              <div style={{ fontSize: 11.5, color: '#334155', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {adsbStatus?.loading ? (
+                  <span>{t(lang, 'aviation.radarLoading')}</span>
+                ) : adsbStatus?.rateLimited ? (
+                  <span style={{ color: '#b45309', fontWeight: 700 }}>
+                    {t(lang, 'aviation.radarRateLimited', { sec: adsbStatus.retryAfterSec || 60 })}
+                  </span>
+                ) : adsbStatus?.error ? (
+                  <span style={{ color: '#b45309' }}>
+                    {t(lang, 'aviation.radarError', { err: adsbStatus.error })}
+                  </span>
+                ) : (
+                  <>
+                    <span className="tag tag-green num">
+                      {t(lang, 'aviation.radarCount', { n: adsbStatus?.count ?? 0 })}
+                    </span>
+                    <span style={{ color: '#64748b' }}>OpenSky Network · 30s</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="panel-subtitle" style={{ margin: 0 }}>
+                {t(lang, 'aviation.radarHint')}
+              </p>
+            )}
+          </div>
+
+          {/* Selected Live ADS-B Aircraft / Registration Inspector */}
+          {(selectedRadarAircraft || liveAircraftInfo.loading || liveAircraftInfo.data) && (
+            <div
+              id="aviation-live-aircraft-card"
+              className="panel-card"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                background: '#f8fbff',
+                borderColor: '#93c5fd',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <strong style={{ fontSize: 13, color: '#0b5cab' }}>
+                  ✈ {selectedRadarAircraft?.callsign || liveAircraftInfo.data?.registration || selectedRadarAircraft?.icao24 || t(lang, 'aviation.aircraftInspectorTitle')}
+                </strong>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  onClick={() => {
+                    onClearSelectedRadarAircraft?.();
+                    setLiveAircraftInfo({ loading: false, data: null, route: null, error: false });
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              {selectedRadarAircraft && (
+                <div className="grid-4" style={{ gap: 6 }}>
+                  <div className="stat-box" style={{ padding: '5px 7px' }}>
+                    <div className="stat-label">{t(lang, 'aviation.adsbAlt')}</div>
+                    <div className="stat-val num" style={{ fontSize: 12 }}>
+                      {selectedRadarAircraft.altitudeFt.toLocaleString()} ft
+                    </div>
+                  </div>
+                  <div className="stat-box" style={{ padding: '5px 7px' }}>
+                    <div className="stat-label">{t(lang, 'aviation.adsbSpeed')}</div>
+                    <div className="stat-val num" style={{ fontSize: 12 }}>
+                      {selectedRadarAircraft.speedKmh} km/h
+                    </div>
+                  </div>
+                  <div className="stat-box" style={{ padding: '5px 7px' }}>
+                    <div className="stat-label">{t(lang, 'aviation.adsbHeading')}</div>
+                    <div className="stat-val num" style={{ fontSize: 12 }}>
+                      {selectedRadarAircraft.headingDeg}°
+                    </div>
+                  </div>
+                  <div className="stat-box" style={{ padding: '5px 7px' }}>
+                    <div className="stat-label">ICAO24</div>
+                    <div className="stat-val num" style={{ fontSize: 12 }}>
+                      {selectedRadarAircraft.icao24}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {liveAircraftInfo.loading ? (
+                <p className="panel-subtitle" style={{ margin: 0 }}>{t(lang, 'common.loading')}</p>
+              ) : liveAircraftInfo.data ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12 }}>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    {liveAircraftInfo.data.photoThumbUrl && (
+                      <a
+                        href={liveAircraftInfo.data.photoUrl || liveAircraftInfo.data.photoThumbUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ flexShrink: 0 }}
+                      >
+                        <img
+                          src={liveAircraftInfo.data.photoThumbUrl}
+                          alt={liveAircraftInfo.data.registration || liveAircraftInfo.data.type}
+                          style={{ width: 96, height: 64, objectFit: 'cover', borderRadius: 7, border: '1px solid #cbd5e1' }}
+                        />
+                      </a>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, color: '#0f172a' }}>
+                        {liveAircraftInfo.data.manufacturer} {liveAircraftInfo.data.type}
+                      </div>
+                      <div className="num" style={{ color: '#475569', marginTop: 2 }}>
+                        {liveAircraftInfo.data.registration ? `Reg ${liveAircraftInfo.data.registration}` : ''}
+                        {liveAircraftInfo.data.icaoType ? ` · ${liveAircraftInfo.data.icaoType}` : ''}
+                        {liveAircraftInfo.data.owner ? ` · ${liveAircraftInfo.data.owner}` : ''}
+                      </div>
+                      {liveAircraftInfo.data.specs?.seats && (
+                        <div className="num" style={{ color: '#0b5cab', fontSize: 11, marginTop: 2 }}>
+                          {liveAircraftInfo.data.specs.seats} seats · {liveAircraftInfo.data.specs.layout} ·{' '}
+                          {liveAircraftInfo.data.specs.rangeKm.toLocaleString()} km
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {liveAircraftInfo.route && (
+                    <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+                      <span className="tag tag-green num">
+                        {liveAircraftInfo.route.origin.iata} → {liveAircraftInfo.route.destination.iata} (
+                        {liveAircraftInfo.route.distanceKm.toLocaleString()} km)
+                      </span>
+                      {onSetPreviewFlightArc && (
+                        <button
+                          type="button"
+                          className="btn btn-xs btn-primary"
+                          onClick={() => {
+                            const r = liveAircraftInfo.route;
+                            const arc = {
+                              id: `radar_${r.callsign}`,
+                              label: `${r.callsign}: ${r.origin.iata} → ${r.destination.iata}`,
+                              fromLat: r.origin.lat,
+                              fromLng: r.origin.lng,
+                              toLat: r.destination.lat,
+                              toLng: r.destination.lng,
+                              color: '#7c3aed',
+                              isPreview: true,
+                            };
+                            onSetPreviewFlightArc(arc);
+                            onFitFlightArc?.(arc);
+                          }}
+                        >
+                          <Route size={11} />
+                          <span>{t(lang, 'aviation.plotArcBtn')}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : liveAircraftInfo.error ? (
+                <p className="panel-subtitle" style={{ margin: 0 }}>{t(lang, 'aviation.adsbNoMatch')}</p>
+              ) : null}
+            </div>
+          )}
+
+          {/* Quick Flight Number Status & Live Route Lookup */}
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Search size={15} color="#0b5cab" />
@@ -295,9 +706,31 @@ export default function AviationHubPanel({
                 type="text"
                 className="input num"
                 value={flightQuery}
-                onChange={(e) => setFlightQuery(e.target.value)}
+                onChange={(e) => {
+                  setFlightQuery(e.target.value);
+                  setRouteLookup({ loading: false, data: null, error: false });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && quickFlightInfo) {
+                    e.preventDefault();
+                    handleLookupLiveRoute();
+                  }
+                }}
                 placeholder="CX504 / NH860 / JL26 / BA28 / SQ891"
               />
+              {quickFlightInfo && (
+                <button
+                  type="button"
+                  id="aviation-lookup-route-btn"
+                  className="btn btn-sm btn-primary"
+                  style={{ flexShrink: 0 }}
+                  disabled={routeLookup.loading}
+                  onClick={handleLookupLiveRoute}
+                >
+                  <Route size={12} />
+                  <span>{routeLookup.loading ? '…' : t(lang, 'aviation.lookupRouteBtn')}</span>
+                </button>
+              )}
             </div>
 
             {quickFlightInfo && (
@@ -328,6 +761,95 @@ export default function AviationHubPanel({
                     <span className="tag tag-blue num">ICAO: {quickFlightInfo.icaoCallsign}</span>
                   )}
                 </div>
+
+                {/* Live adsbdb.com Route Result */}
+                {routeLookup.data && (
+                  <div
+                    id="aviation-route-result"
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      background: '#ffffff',
+                      border: '1px solid #93c5fd',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                      fontSize: 12,
+                    }}
+                  >
+                    <div style={{ fontWeight: 800, color: '#0f172a' }}>
+                      {iso2ToFlag(routeLookup.data.origin.country)} {routeLookup.data.origin.iata} ({routeLookup.data.origin.city}) →{' '}
+                      {iso2ToFlag(routeLookup.data.destination.country)} {routeLookup.data.destination.iata} ({routeLookup.data.destination.city})
+                    </div>
+                    <div className="num" style={{ color: '#475569' }}>
+                      {routeLookup.data.distanceKm.toLocaleString()} km · ~{formatDurationHm(routeLookup.data.estDurationMin)} · {routeLookup.data.source}
+                    </div>
+                    <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+                      {previewFlightArc && onFitFlightArc && (
+                        <button
+                          type="button"
+                          className="btn btn-xs btn-primary"
+                          onClick={() => onFitFlightArc(previewFlightArc)}
+                        >
+                          <MapPin size={11} />
+                          <span>{t(lang, 'aviation.fitArcBtn')}</span>
+                        </button>
+                      )}
+                      {onUpdateTripFlights && (
+                        <button
+                          type="button"
+                          className="btn btn-xs"
+                          onClick={() =>
+                            handleOpenNewFlight({
+                              flightNo: quickFlightInfo.iataFlight,
+                              airline:
+                                (lang === 'zh-HK' || lang === 'zh-CN'
+                                  ? quickFlightInfo.airlineZh
+                                  : quickFlightInfo.airlineName) || routeLookup.data.airline?.name || '',
+                              from: routeLookup.data.origin.iata,
+                              to: routeLookup.data.destination.iata,
+                            })
+                          }
+                        >
+                          <Plus size={11} />
+                          <span>{t(lang, 'aviation.addToTripFlightBtn')}</span>
+                        </button>
+                      )}
+                      {routeLookup.data.origin.iata && (
+                        <button
+                          type="button"
+                          className="btn btn-xs"
+                          onClick={() => {
+                            setSelectedIata(routeLookup.data.origin.iata);
+                            setSubTab('airports');
+                          }}
+                        >
+                          <TowerControl size={11} />
+                          <span>{routeLookup.data.origin.iata}</span>
+                        </button>
+                      )}
+                      {routeLookup.data.destination.iata && (
+                        <button
+                          type="button"
+                          className="btn btn-xs"
+                          onClick={() => {
+                            setSelectedIata(routeLookup.data.destination.iata);
+                            setSubTab('airports');
+                          }}
+                        >
+                          <TowerControl size={11} />
+                          <span>{routeLookup.data.destination.iata}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {routeLookup.error && (
+                  <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                    {t(lang, 'aviation.routeNotFoundHint')}
+                  </div>
+                )}
 
                 <div className="pill-row" style={{ flexWrap: 'wrap' }}>
                   <a
@@ -373,12 +895,204 @@ export default function AviationHubPanel({
             )}
           </div>
 
-          {/* Active Trip Flights */}
-          <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* Active Trip Flights (Editable Status / Delay / Gate / Aircraft Type) */}
+          <div id="aviation-trip-flights-card" className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.tripFlightsTitle')}</strong>
-              <span className="tag tag-blue num">{tripFlights.length}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.tripFlightsTitle')}</strong>
+                <span className="tag tag-blue num">{tripFlights.length}</span>
+              </div>
+              {onUpdateTripFlights && (
+                <button
+                  type="button"
+                  id="aviation-add-flight-btn"
+                  className="btn btn-xs btn-primary"
+                  onClick={() => (flightFormOpen ? setFlightFormOpen(false) : handleOpenNewFlight())}
+                >
+                  {flightFormOpen ? <X size={12} /> : <Plus size={12} />}
+                  <span>{flightFormOpen ? t(lang, 'common.cancel') : t(lang, 'aviation.addFlightBtn')}</span>
+                </button>
+              )}
             </div>
+
+            {flightFormOpen && (
+              <form
+                id="aviation-flight-form"
+                onSubmit={handleSaveFlightForm}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  padding: '10px',
+                  borderRadius: 9,
+                  background: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                }}
+              >
+                <div className="grid-2" style={{ gap: 7 }}>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldFlightNo')} *</label>
+                    <input
+                      id="flight-form-no"
+                      type="text"
+                      required
+                      className="input num"
+                      value={flightDraft.flightNo}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, flightNo: e.target.value }))}
+                      placeholder="CX504"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldAirline')}</label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={flightDraft.airline}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, airline: e.target.value }))}
+                      placeholder="Cathay Pacific"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-3" style={{ gap: 7 }}>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldFrom')} (IATA)</label>
+                    <input
+                      id="flight-form-from"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.from}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, from: e.target.value }))}
+                      placeholder="HKG"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldTo')} (IATA)</label>
+                    <input
+                      id="flight-form-to"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.to}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, to: e.target.value }))}
+                      placeholder="NRT"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldDate')}</label>
+                    <input
+                      type="date"
+                      className="input num"
+                      value={flightDraft.date}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, date: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-3" style={{ gap: 7 }}>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldDepTime')}</label>
+                    <input
+                      type="time"
+                      className="input num"
+                      value={flightDraft.depTime}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, depTime: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldArrTime')}</label>
+                    <input
+                      type="time"
+                      className="input num"
+                      value={flightDraft.arrTime}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, arrTime: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldStatus')}</label>
+                    <select
+                      id="flight-form-status"
+                      className="select"
+                      value={flightDraft.status}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, status: e.target.value }))}
+                    >
+                      {FLIGHT_STATUS_OPTIONS.map((st) => (
+                        <option key={st} value={st}>
+                          {t(lang, `aviation.status.${st}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid-4" style={{ gap: 7 }}>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldTerminal')}</label>
+                    <input
+                      id="flight-form-terminal"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.terminal}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, terminal: e.target.value }))}
+                      placeholder="T1"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldGate')}</label>
+                    <input
+                      id="flight-form-gate"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.gate}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, gate: e.target.value }))}
+                      placeholder="62"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldAircraft')}</label>
+                    <input
+                      id="flight-form-aircraft"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.aircraftType}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, aircraftType: e.target.value }))}
+                      placeholder="A359"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">
+                      {flightDraft.status === 'delayed'
+                        ? t(lang, 'aviation.fieldDelayMin')
+                        : t(lang, 'aviation.fieldBookingRef')}
+                    </label>
+                    {flightDraft.status === 'delayed' ? (
+                      <input
+                        id="flight-form-delay"
+                        type="number"
+                        min={0}
+                        className="input num"
+                        value={flightDraft.delayMin}
+                        onChange={(e) => setFlightDraft((p) => ({ ...p, delayMin: e.target.value }))}
+                        placeholder="35"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        className="input num"
+                        value={flightDraft.bookingRef}
+                        onChange={(e) => setFlightDraft((p) => ({ ...p, bookingRef: e.target.value }))}
+                        placeholder="PNR"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                  <button type="submit" id="flight-form-save-btn" className="btn btn-xs btn-primary">
+                    {t(lang, 'common.save')}
+                  </button>
+                </div>
+              </form>
+            )}
 
             {tripFlights.length === 0 ? (
               <p className="panel-subtitle" style={{ margin: 0 }}>
@@ -390,6 +1104,19 @@ export default function AviationHubPanel({
                   const decoded = decodeFlightCode(fl.flightNo, airStore);
                   const fromIata = extractAirportIataFromString(fl.from);
                   const toIata = extractAirportIataFromString(fl.to);
+                  const fromAp = fromIata ? getAirportByCode(fromIata, airportStore) : null;
+                  const toAp = toIata ? getAirportByCode(toIata, airportStore) : null;
+                  const distKm =
+                    fromAp && toAp ? Math.round(haversineKm([fromAp.lat, fromAp.lng], [toAp.lat, toAp.lng])) : 0;
+                  const statusKey = fl.status || 'scheduled';
+                  const statusLabel =
+                    statusKey === 'delayed' && Number(fl.delayMin) > 0
+                      ? `${t(lang, 'aviation.status.delayed')} +${Number(fl.delayMin)}m`
+                      : t(lang, `aviation.status.${statusKey}`) !== `aviation.status.${statusKey}`
+                        ? t(lang, `aviation.status.${statusKey}`)
+                        : statusKey;
+                  const acSpec = fl.aircraftType ? airStore?.aircraft?.[fl.aircraftType.toUpperCase()] : null;
+
                   return (
                     <div
                       key={fl.id}
@@ -416,26 +1143,36 @@ export default function AviationHubPanel({
                           {decoded?.icaoCallsign && decoded.icaoCallsign !== decoded.iataFlight && (
                             <span className="tag num">{decoded.icaoCallsign}</span>
                           )}
-                          <span className="tag tag-green">{fl.status || 'scheduled'}</span>
+                          <span className={getStatusTagClass(statusKey)}>{statusLabel}</span>
                         </div>
                       </div>
                       <div className="num" style={{ color: '#334155' }}>
                         {fl.from} → {fl.to} · {fl.date} {fl.depTime}
                         {fl.arrTime ? `–${fl.arrTime}` : ''}
+                        {distKm > 0 ? ` · ${distKm.toLocaleString()} km (~${formatDurationHm(estimateFlightDurationMin(distKm))})` : ''}
                       </div>
+                      {(fl.terminal || fl.gate || fl.aircraftType || fl.bookingRef) && (
+                        <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+                          {fl.terminal && <span className="tag num">T{String(fl.terminal).replace(/^T/i, '')}</span>}
+                          {fl.gate && <span className="tag num">Gate {fl.gate}</span>}
+                          {fl.aircraftType && (
+                            <span className="tag tag-blue num">
+                              {fl.aircraftType}
+                              {acSpec?.name ? ` (${acSpec.name})` : ''}
+                            </span>
+                          )}
+                          {fl.bookingRef && <span className="tag num">Ref {fl.bookingRef}</span>}
+                        </div>
+                      )}
                       <div className="pill-row" style={{ flexWrap: 'wrap' }}>
                         {decoded && (
                           <>
                             <a href={decoded.fr24Url} target="_blank" rel="noopener noreferrer" className="btn btn-xs">
-                              <span>Flightradar24</span>
+                              <span>FR24</span>
                               <ExternalLink size={11} />
                             </a>
                             <a href={decoded.faUrl} target="_blank" rel="noopener noreferrer" className="btn btn-xs">
                               <span>FlightAware</span>
-                              <ExternalLink size={11} />
-                            </a>
-                            <a href={decoded.googleUrl} target="_blank" rel="noopener noreferrer" className="btn btn-xs">
-                              <span>Google</span>
                               <ExternalLink size={11} />
                             </a>
                             {decoded.statusUrl && (
@@ -446,31 +1183,38 @@ export default function AviationHubPanel({
                             )}
                           </>
                         )}
-                        {fromIata && airportStore?.byIata.has(fromIata) && (
+                        {fromAp && toAp && onFitFlightArc && (
                           <button
                             type="button"
                             className="btn btn-xs"
-                            onClick={() => {
-                              setSelectedIata(fromIata);
-                              setSubTab('airports');
-                            }}
+                            onClick={() =>
+                              onFitFlightArc({
+                                fromLat: fromAp.lat,
+                                fromLng: fromAp.lng,
+                                toLat: toAp.lat,
+                                toLng: toAp.lng,
+                              })
+                            }
                           >
-                            <TowerControl size={11} />
-                            <span>{fromIata}</span>
+                            <Route size={11} />
+                            <span>{t(lang, 'aviation.fitArcBtn')}</span>
                           </button>
                         )}
-                        {toIata && airportStore?.byIata.has(toIata) && (
-                          <button
-                            type="button"
-                            className="btn btn-xs"
-                            onClick={() => {
-                              setSelectedIata(toIata);
-                              setSubTab('airports');
-                            }}
-                          >
-                            <TowerControl size={11} />
-                            <span>{toIata}</span>
-                          </button>
+                        {onUpdateTripFlights && (
+                          <>
+                            <button type="button" className="btn btn-xs" onClick={() => handleEditFlight(fl)}>
+                              <Edit3 size={11} />
+                              <span>{t(lang, 'common.edit')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-xs"
+                              style={{ color: '#dc2626' }}
+                              onClick={() => handleDeleteFlight(fl.id, fl.flightNo)}
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -480,15 +1224,77 @@ export default function AviationHubPanel({
             )}
           </div>
 
-          {/* Upcoming Phase 4 ADS-B Notice */}
-          <div className="panel-card" style={{ background: '#f8fbff', borderColor: '#bfdbfe' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-              <Radio size={14} color="#0b5cab" />
-              <strong style={{ fontSize: 12.5, color: '#0b5cab' }}>{t(lang, 'aviation.phase4Title')}</strong>
+          {/* Offline Commercial Aircraft Encyclopedia + Live Tail Reg / Mode-S Lookup */}
+          <div id="aviation-aircraft-card" className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <BookOpen size={15} color="#0b5cab" />
+                <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.aircraftTitle')}</strong>
+              </div>
+              <span className="tag num">{Object.keys(airStore?.aircraft || {}).length || 232}</span>
             </div>
             <p className="panel-subtitle" style={{ margin: 0 }}>
-              {t(lang, 'aviation.phase4Desc')}
+              {t(lang, 'aviation.aircraftHint')}
             </p>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                id="aviation-aircraft-input"
+                type="text"
+                className="input"
+                value={aircraftLookupQuery}
+                onChange={(e) => setAircraftLookupQuery(e.target.value)}
+                placeholder={t(lang, 'aviation.aircraftPlaceholder')}
+              />
+              {aircraftLookupQuery.trim().length >= 4 && (
+                <button
+                  type="button"
+                  id="aviation-aircraft-live-btn"
+                  className="btn btn-sm"
+                  style={{ flexShrink: 0 }}
+                  onClick={handleLookupLiveAircraft}
+                >
+                  <span>adsbdb</span>
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {aircraftEncyclopediaResults.map((ac) => (
+                <div
+                  key={ac.icao}
+                  style={{
+                    padding: '7px 9px',
+                    borderRadius: 8,
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    fontSize: 12,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+                    <strong style={{ color: '#0f172a' }}>
+                      <span className="tag tag-blue num" style={{ marginRight: 6 }}>{ac.icao}</span>
+                      {ac.name}
+                    </strong>
+                    {ac.body && (
+                      <span className="tag">{t(lang, `aviation.body.${ac.body}`)}</span>
+                    )}
+                  </div>
+                  {ac.seats && (
+                    <div className="num" style={{ fontSize: 11, color: '#475569' }}>
+                      {t(lang, 'aviation.aircraftSpecsLine', {
+                        seats: ac.seats,
+                        layout: ac.layout,
+                        cruise: ac.cruiseKmh,
+                        range: ac.rangeKm.toLocaleString(),
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -603,8 +1409,8 @@ export default function AviationHubPanel({
               style={{ display: 'flex', flexDirection: 'column', gap: 11 }}
             >
               {/* Airport Identity Header */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
                     <span className="tag tag-blue num" style={{ fontSize: 13, fontWeight: 900 }}>
                       {selectedAirport.iata}
@@ -626,23 +1432,39 @@ export default function AviationHubPanel({
                     {selectedAirport.alias ? ` · ${selectedAirport.alias.split(' ').slice(0, 2).join(' ')}` : ''}
                   </p>
                 </div>
-                {onLocatePlace && (
-                  <button
-                    type="button"
-                    id="aviation-airport-locate-btn"
-                    className="btn btn-xs btn-primary"
-                    style={{ flexShrink: 0 }}
-                    onClick={() => {
-                      if (onToggleAirportsLayer && !showAirportsLayer) {
-                        onToggleAirportsLayer(true);
-                      }
-                      onLocatePlace({ lat: selectedAirport.lat, lng: selectedAirport.lng, zoom: 11.5 });
-                    }}
-                  >
-                    <MapPin size={12} />
-                    <span>{t(lang, 'aviation.locateAirportBtn')}</span>
-                  </button>
-                )}
+                <div className="pill-row" style={{ flexShrink: 0 }}>
+                  {onLocatePlace && (
+                    <button
+                      type="button"
+                      id="aviation-airport-locate-btn"
+                      className="btn btn-xs btn-primary"
+                      onClick={() => {
+                        if (onToggleAirportsLayer && !showAirportsLayer) {
+                          onToggleAirportsLayer(true);
+                        }
+                        onLocatePlace({ lat: selectedAirport.lat, lng: selectedAirport.lng, zoom: 11.5 });
+                      }}
+                    >
+                      <MapPin size={12} />
+                      <span>{t(lang, 'aviation.locateAirportBtn')}</span>
+                    </button>
+                  )}
+                  {onLocatePlace && onToggleAdsbRadar && (
+                    <button
+                      type="button"
+                      id="aviation-airport-radar-btn"
+                      className="btn btn-xs"
+                      onClick={() => {
+                        onToggleAirportsLayer?.(true);
+                        onToggleAdsbRadar(true);
+                        onLocatePlace({ lat: selectedAirport.lat, lng: selectedAirport.lng, zoom: 9.2 });
+                      }}
+                    >
+                      <Radio size={12} />
+                      <span>{t(lang, 'aviation.airspaceRadarBtn')}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Technical Specs Grid */}

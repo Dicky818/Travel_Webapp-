@@ -2,11 +2,14 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v2.5.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v3.0.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v2.5.0` · 2026-12-30)
+## 最新版本更新 (`v3.0.0` · 2026-12-30)
+
+- **(`v3.0.0`) Phase 4 免 Key 實時 ADS-B 空域雷達 & `adsbdb` 機型／航線解析**：新增可開關 OpenSky Network 實時飛機圖層（預設關閉、限距 `4.5°×4.5°`、30 秒節流＋HTTP 429 90 秒冷卻、航向旋轉分色 SVG 圖釘），點擊高空飛機或輸入航班號／註冊號即時串接 `adsbdb.com` 取得真機照片、機型、註冊號、所屬航司與實際執飛航線。
+- **(`v3.0.0`) MapLibre GPU 大圓航線 & 可編輯旅程航班 ＋ 232 款商用客機百科**：以跨國際換日線球面 SLERP 演算法繪製旅程與速查航班大圓弧線（支援一鍵縮放檢視）；升級旅程航班完整 CRUD（準點／登機中／延誤＋分鐘／取消／降落、客運大樓、閘口、機型、訂位代號，同步行程卡片與 `.ics` 匯出），並內建 232 款客機規格離線百科。
 
 - **(`v2.5.0`) Phase 3 全球 5,341 座離線商業機場與 783 間航司庫**：以 `scripts/extract_global_airports.py` 由 OurAirports + OpenFlights 建置按需懶載入資料庫（264 KB gzip，排除於 Workbox 預快取外），支援 IATA／ICAO／城市與百大樞紐中英文別名 0ms 模糊搜尋、自動推薦本旅程相關與最近樞紐機場、跑道／海拔／座標規格與 IATA→ICAO 呼號自動解碼（附全球 Top 50 航司官網動態頁）。
 - **(`v2.5.0`) 機場即時氣象起降風險 ＋ MapLibre 全球機場圖層**：免 Key 串接 Open-Meteo 判讀機場風速／陣風／能見度／降雪起降延誤風險，提供 FR24／FlightAware 單機場及全球延誤取消總榜與機場官網 FIDS 直連；地圖圖層選單新增可開關「全球商業機場」SVG 標記圖層（緯度二分搜尋 O(log N)，雙向點擊檢視詳情）。
@@ -51,10 +54,10 @@
 
 ## 核心功能模組
 
-1. **時間軸行程規劃 & 口袋名單池**：支援 `@dnd-kit` 拖拉及手機單手上下調整順序、跨日編輯、航班／住宿預訂速覽、分段 Emoji 備註與「必拍亮點」、自動計算真實道路／OSM 鐵道路線及 KML/KMZ/GPX 軌跡匯入。
-2. **MapLibre GL JS 3D 互動地圖**：SVG 幾何編號標記（`D1·1`）、**每日獨立 Day 圖層**、OpenFreeMap 3D / GSI / OSM 底圖切換、測距尺、相片 GPS 足跡、**全球 5,341 座商業機場 SVG 圖層**與 **12 類全日本 893,652 筆離線 OSM 設施圖層**（日本外自動回退 Overpass）。
+1. **時間軸行程規劃 & 口袋名單池**：支援 `@dnd-kit` 拖拉及手機單手上下調整順序、跨日編輯、航班／住宿預訂速覽（含狀態／延誤／閘口／機型徽章）、分段 Emoji 備註與「必拍亮點」、自動計算真實道路／OSM 鐵道路線及 KML/KMZ/GPX 軌跡匯入。
+2. **MapLibre GL JS 3D 互動地圖**：SVG 幾何編號標記（`D1·1`）、**每日獨立 Day 圖層**、OpenFreeMap 3D / GSI / OSM 底圖切換、測距尺、相片 GPS 足跡、**跨換日線大圓航線 GPU 圖層**、**全球 5,341 座商業機場 SVG 圖層**、**OpenSky 實時 ADS-B 雷達圖層**與 **12 類全日本 893,652 筆離線 OSM 設施圖層**（日本外自動回退 Overpass）。
 3. **當地緊急求助與全球旅遊文化中心 (`v2.4.0`)**：203 國官方核實離線警消救護號碼、10 國籍雙重護照 24H 領保熱線與駐當地使領館、現場 SOS 工具卡（GPS 複製／全螢幕求救卡／本機保險卡）、28 國 Tier-1 離線文化景點美食手信禮儀與 Web Speech API 語音片語、175 國 Tier-2 線上旅行概覽。
-4. **全球航班與機場樞紐 (`v2.5.0`)**：零 API Key 純前端架構，內建 **5,341 座商業機場**離線索引（IATA／ICAO／跑道／海拔／官網 FIDS）、Open-Meteo 機場風速能見度起降風險判讀、IATA→ICAO 呼號解碼與 FR24 / FlightAware 實時延誤取消直連（Phase 4 接續整合 OpenSky ADS-B 雷達、adsbdb 機型解析與大圓航線）。
+4. **全球航班與機場樞紐 (`v3.0.0`)**：零 API Key 純前端架構，內建 **5,341 座商業機場**與 **232 款客機規格**離線索引、Open-Meteo 機場起降氣象風險判讀、**OpenSky 實時 ADS-B 雷達＋`adsbdb.com` 實時機型／航線解析**、可編輯旅程航班管理（同步 `.ics` 匯出）、IATA→ICAO 呼號解碼與 FR24 / FlightAware 實時延誤取消直連。
 5. **日本全國鐵路查詢中心（日本深度模式）**：精選新幹線與特急班次速覽、全國 667 條分線查詢、9,248 座真實車站檢索、鐵路周遊券相容篩選與點對點估算器。
 6. **個人美食收藏中心**：純個人餐廳管理（表單新增、JSON 批次匯入匯出、Tabelog 參考評分、需預約／現場排地圖標籤、私人倉庫 `gourmet.json` 備份同步）。
 7. **HKD 基準 22 幣種記賬、收據 OCR 與彈性分帳**：支援 22 種即時匯率、收據 OCR 自動記帳、`Is_Settled` 結清標記、均分／比例／自訂分帳與最少轉帳次數演算法。
