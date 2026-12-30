@@ -14,6 +14,7 @@ import { buildGourmetLinks } from '../data/gourmetData';
 import { matchCityCoords } from '../data/japanCities';
 import { RAIL_CATEGORIES } from '../data/japanRailData';
 import { getDayColor } from '../data/seedTrips';
+import { buildAirportBoardLinks, loadGlobalAirports, queryAirportsInBounds } from '../services/airportService';
 import { loadNationwideRailways, loadNationwideStations } from '../services/japanRailService';
 import {
   buildStationTimetableLinks,
@@ -26,6 +27,7 @@ import { formatMoney } from '../utils/currency';
 import { escapeHtml, haversineKm } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
 import {
+  buildAirportPinSpec,
   buildNumberedStopPinHtml,
   buildOsmPoiPinSpec,
   buildVectorPinHtml,
@@ -574,6 +576,8 @@ export default function JapanMapCanvas({
   onCancelPick,
   onSelectStop,
   onOpenDetail,
+  showGlobalAirports = false,
+  onToggleGlobalAirports,
   nationwideRailToggles,
   onToggleNationwideRailLayer,
   onSetAllNationwideRailLayers,
@@ -594,6 +598,10 @@ export default function JapanMapCanvas({
   const stopMetaByIdRef = useRef(new Map());
   const gourmetMarkersRef = useRef([]);
   const photoMarkersRef = useRef([]);
+  const airportMarkersRef = useRef([]);
+  const airportStoreRef = useRef(null);
+  const showGlobalAirportsRef = useRef(showGlobalAirports);
+  showGlobalAirportsRef.current = showGlobalAirports;
   const railDotMarkersRef = useRef([]);
   const railLabelMarkersRef = useRef([]);
   const osmMarkersRef = useRef(createOsmCategoryMap(() => []));
@@ -628,6 +636,7 @@ export default function JapanMapCanvas({
   const [visibleDayIds, setVisibleDayIds] = useState({});
   const [showGourmet, setShowGourmet] = useState(false);
   const [showPhotos, setShowPhotos] = useState(true);
+  const [airportVisibleCount, setAirportVisibleCount] = useState(null);
   const [clusterPois, setClusterPois] = useState(true);
   const clusterPoisRef = useRef(true);
   clusterPoisRef.current = clusterPois;
@@ -1004,6 +1013,7 @@ export default function JapanMapCanvas({
       removeMarkerList(stopMarkersRef);
       removeMarkerList(gourmetMarkersRef);
       removeMarkerList(photoMarkersRef);
+      removeMarkerList(airportMarkersRef);
       removeMarkerList(railDotMarkersRef);
       removeMarkerList(railLabelMarkersRef);
       if (activePopupRef.current) {
@@ -1843,6 +1853,94 @@ export default function JapanMapCanvas({
     });
   }, [osmToggles, mapReady, refreshSingleOsmCategory]);
 
+  // Global Airports SVG Markers Layer (lazy-loaded 5,300+ commercial airports, zIndex 23)
+  const refreshGlobalAirportsLayer = useCallback(async () => {
+    const map = mapRef.current;
+    const maplibregl = maplibreglRef.current;
+    if (!map || !maplibregl) return;
+
+    removeMarkerList(airportMarkersRef);
+    if (!showGlobalAirportsRef.current) {
+      setAirportVisibleCount(null);
+      return;
+    }
+
+    let store = airportStoreRef.current;
+    if (!store) {
+      try {
+        store = await loadGlobalAirports();
+        airportStoreRef.current = store;
+      } catch {
+        return;
+      }
+    }
+    if (!showGlobalAirportsRef.current || mapRef.current !== map) return;
+
+    const bounds = map.getBounds();
+    const zoom = map.getZoom();
+    const visibleAirports = queryAirportsInBounds(
+      {
+        south: bounds.getSouth(),
+        north: bounds.getNorth(),
+        west: bounds.getWest(),
+        east: bounds.getEast(),
+      },
+      store,
+      { zoom, maxResults: 90 },
+    );
+
+    setAirportVisibleCount(visibleAirports.length);
+    const activeLang = langRef.current;
+
+    visibleAirports.forEach((ap) => {
+      if (!isValidLatLng(ap.lat, ap.lng)) return;
+      const spec = buildAirportPinSpec(ap);
+      const el = createMarkerElement(spec.html, spec.iconSize[0], spec.iconSize[1], 23);
+      const detailKey = `airport_${ap.iata}`;
+      detailRegistryRef.current.set(detailKey, { kind: 'airport', airport: ap });
+      const links = buildAirportBoardLinks(ap);
+
+      const subParts = [
+        ap.icao ? `ICAO ${ap.icao}` : '',
+        ap.city || ap.country,
+        ap.rwyCount > 0 ? `${ap.rwyCount} rwys · ${ap.maxRwyM.toLocaleString()}m` : '',
+      ].filter(Boolean);
+
+      const popupHtml = `
+        <div>
+          <div class="jp-popup-title">${escapeHtml(ap.iata)} · ${escapeHtml(ap.name)}</div>
+          <div class="jp-popup-sub">${escapeHtml(subParts.join(' · '))}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            ${links?.fr24 ? `<a href="${escapeHtml(links.fr24)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">FR24 ↗</a>` : ''}
+            ${links?.fa ? `<a href="${escapeHtml(links.fa)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#0d9468;font-weight:700;text-decoration:none;">FlightAware ↗</a>` : ''}
+            ${links?.homeUrl ? `<a href="${escapeHtml(links.homeUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#475569;font-weight:700;text-decoration:none;">FIDS ↗</a>` : ''}
+          </div>
+          <div class="jp-popup-detail-footer">
+            <span style="font-size:10px;color:#64748b;">OurAirports</span>
+            <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(activeLang, 'map.airportDetailsBtn'))}</button>
+          </div>
+        </div>
+      `;
+
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (pickModeRef.current || measureModeRef.current) return;
+        openDetailPopup([ap.lng, ap.lat], popupHtml, detailKey);
+      });
+
+      airportMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat([ap.lng, ap.lat])
+          .addTo(map),
+      );
+    });
+  }, [openDetailPopup]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    refreshGlobalAirportsLayer();
+  }, [showGlobalAirports, mapReady, refreshGlobalAirportsLayer]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return undefined;
@@ -1851,10 +1949,13 @@ export default function JapanMapCanvas({
       OSM_CATEGORIES.forEach((cat) => {
         if (current[cat]) refreshSingleOsmCategory(cat, true);
       });
+      if (showGlobalAirportsRef.current) {
+        refreshGlobalAirportsLayer();
+      }
     };
     map.on('moveend', onMoveEnd);
     return () => map.off('moveend', onMoveEnd);
-  }, [mapReady, refreshSingleOsmCategory]);
+  }, [mapReady, refreshSingleOsmCategory, refreshGlobalAirportsLayer]);
 
   const handleZoomForOsm = useCallback(() => {
     const map = mapRef.current;
@@ -2214,6 +2315,23 @@ export default function JapanMapCanvas({
               </span>
             )}
           </label>
+
+          {onToggleGlobalAirports && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                id="global-airports-toggle"
+                checked={Boolean(showGlobalAirports)}
+                onChange={(e) => onToggleGlobalAirports(e.target.checked)}
+              />
+              <span style={{ flex: 1 }}>{t(lang, 'map.overlayAirports')}</span>
+              {showGlobalAirports && airportVisibleCount !== null && (
+                <span className="tag tag-blue num" style={{ fontSize: 10, padding: '0 6px' }}>
+                  {airportVisibleCount}
+                </span>
+              )}
+            </label>
+          )}
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
             <input

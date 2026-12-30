@@ -43,6 +43,8 @@ const SVG_GLYPHS = {
     '<path d="M7 4v7.5a2.5 2.5 0 0 0 2.5 2.5H10v6M10 4v6M13 4v6M17 4v16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
   locker:
     '<rect x="4.5" y="4" width="15" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.6"/><line x1="4.5" y1="12" x2="19.5" y2="12" stroke="currentColor" stroke-width="1.6"/><circle cx="9.2" cy="8.2" r="1" fill="currentColor"/><circle cx="14.8" cy="8.2" r="1" fill="currentColor"/><circle cx="9.2" cy="15.8" r="1" fill="currentColor"/><circle cx="14.8" cy="15.8" r="1" fill="currentColor"/>',
+  airport:
+    '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" fill="currentColor"/>',
 };
 
 export function renderSvgGlyph(type = 'notice', size = 14) {
@@ -261,4 +263,18 @@ export function buildOsmPoiPinSpec(poi = {}) {
     </div>
   </div>`;
   return { html, iconSize: [28, 28], iconAnchor: [14, 14] };
+}
+
+export function buildAirportPinSpec(airport = {}) {
+  const iata = String(airport.iata || airport.icao || '').toUpperCase().slice(0, 4);
+  const isLarge = airport.size === 'L';
+  const bg = isLarge ? '#0369a1' : airport.size === 'M' ? '#1e40af' : '#475569';
+  const html = `<div class="jp-pin-hit" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;">
+    <div style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#ffffff;padding:3px 7px 3px 5px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.34);font-family:'JetBrains Mono',Inter,sans-serif;font-size:10.5px;font-weight:800;white-space:nowrap;line-height:1;">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:999px;background:rgba(255,255,255,0.22);">${renderSvgGlyph('airport', 11)}</span>
+      <span>${escapeHtml(iata)}</span>
+    </div>
+  </div>`;
+  const estWidth = Math.max(46, 30 + iata.length * 8);
+  return { html, iconSize: [estWidth, 24], iconAnchor: [Math.round(estWidth / 2), 12] };
 }

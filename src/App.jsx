@@ -52,6 +52,9 @@ export default function App() {
   const [appState, setAppState] = useState(() => loadAppState());
   const [activeTab, setActiveTab] = useState('itinerary');
   const [guideSubTab, setGuideSubTab] = useState('emergency');
+  const [aviationSubTab, setAviationSubTab] = useState('flights');
+  const [selectedAirportCode, setSelectedAirportCode] = useState('');
+  const [showGlobalAirports, setShowGlobalAirports] = useState(false);
   const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
@@ -847,7 +850,18 @@ export default function App() {
             )}
 
             {activeTab === 'aviation' && (
-              <AviationHubPanel lang={lang} trip={activeTrip} />
+              <AviationHubPanel
+                lang={lang}
+                trip={activeTrip}
+                initialSubTab={aviationSubTab}
+                selectedAirportCode={selectedAirportCode}
+                showAirportsLayer={showGlobalAirports}
+                onToggleAirportsLayer={setShowGlobalAirports}
+                onLocatePlace={({ lat, lng, zoom = 11.5 }) => {
+                  setFocusTarget({ lat, lng, zoom });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+              />
             )}
 
             {activeTab === 'guide' && (
@@ -1074,7 +1088,18 @@ export default function App() {
                 setStopModal((prev) => ({ ...prev, open: true }));
               }}
               onSelectStop={setSelectedStopId}
-              onOpenDetail={(payload) => setDetailPayload(payload)}
+              onOpenDetail={(payload) => {
+                if (payload?.kind === 'airport' && payload.airport?.iata) {
+                  setSelectedAirportCode(payload.airport.iata);
+                  setAviationSubTab('airports');
+                  setActiveTab('aviation');
+                  setMobileView('panel');
+                  return;
+                }
+                setDetailPayload(payload);
+              }}
+              showGlobalAirports={showGlobalAirports}
+              onToggleGlobalAirports={setShowGlobalAirports}
               nationwideRailToggles={nationwideRailToggles}
               onToggleNationwideRailLayer={(catId) =>
                 setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))

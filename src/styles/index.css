@@ -1472,6 +1472,68 @@ a.btn-primary {
   }
 }
 
+/* Global Aviation & Airports Hub */
+.aviation-search-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border-med);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.aviation-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-bottom: 1px solid var(--border-light);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.aviation-search-item:last-child {
+  border-bottom: none;
+}
+
+.aviation-search-item:hover,
+.aviation-search-item.active {
+  background: #eff6ff;
+}
+
+.aviation-risk-banner {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  border: 1px solid transparent;
+}
+
+.aviation-risk-banner.risk-low {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.aviation-risk-banner.risk-moderate {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.aviation-risk-banner.risk-high {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
 /* Toast Notification */
 .toast-pill {
   position: fixed;

@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.4.0';
+export const APP_VERSION = 'v2.5.0';
 export const APP_RELEASE_DATE = '2026-12-30';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.5.0',
+    date: '2026-12-30',
+    title: {
+      'zh-HK': 'Phase 3 全球機場資訊中心：5,341 座離線商業機場、跑道海拔百科、起降氣象風險與地圖圖層',
+      en: 'Phase 3 Global Airports Hub: 5,341 Offline Airports, Runways & Elevation, Live Weather Risk & Map Layer',
+      ja: 'Phase 3 世界空港ハブ：5,341 商業空港オフラインDB・滑走路／標高・気象リスク判定・空港マップレイヤー',
+      'zh-CN': 'Phase 3 全球机场信息中心：5,341 座离线商业机场、跑道海拔百科、起降气象风险与地图图层',
+      ko: 'Phase 3 글로벌 공항 허브: 5,341개 오프라인 상업 공항, 활주로·고도, 기상 위험 및 지도 레이어',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '內建 **5,341 座全球商業客運機場**（OurAirports Public Domain，含 1,169 國際樞紐／3,407 中型／765 支線，按需分塊 264 KB gzip）與 **783 間活躍航司、232 種機型規格**（OpenFlights）；支援 IATA／ICAO／中英文城市與百大樞紐別名（如香港、成田、羽田、希斯洛、重慶）0ms 離線模糊搜尋',
+          en: 'Bundled **5,341 global commercial airports** (OurAirports Public Domain, lazy 264 KB gzip chunk) + **783 active airlines & 232 aircraft specs** (OpenFlights) with 0ms offline fuzzy search across IATA, ICAO, city & multi-language hub aliases',
+          ja: '**世界5,341商業空港**（OurAirports、遅延読込 264 KB gzip）および **783航空会社・232機材仕様**（OpenFlights）を収録。IATA／ICAO／都市名／日英中ハブ別名での 0ms オフライン検索を実現',
+          'zh-CN': '内置 **5,341 座全球商业客运机场**（OurAirports Public Domain，含 1,169 国际枢纽／3,407 中型／765 支线，按需分块 264 KB gzip）与 **783 家活跃航司、232 种机型规格**（OpenFlights）；支持 IATA／ICAO／中英文城市与百大枢纽别名 0ms 离线模糊搜索',
+          ko: '**전 세계 5,341개 상업 공항**(OurAirports, 264 KB gzip 지연 청크) 및 **783개 항공사·232종 항공기 사양**(OpenFlights) 탑재 — IATA/ICAO/도시명·다국어 허브 별칭 0ms 오프라인 검색 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**機場即時氣象與起降風險判讀**（Open-Meteo 免 Key 查詢）：即時顯示氣溫、風速／陣風方位、能見度與降雪降雨，自動標註低／中／高起降延誤氣象風險，並提供 Flightradar24 延誤指數、FlightAware 單機場／全球延誤取消總榜與機場官網 FIDS 一鍵直達（絕不捏造班次延誤數字）',
+          en: 'Added **live airport weather & flight operational risk** (keyless Open-Meteo wind/gusts/visibility/snowfall assessment with Low/Moderate/High alerts) plus 1-tap links to Flightradar24 airport delay boards, FlightAware MiseryMap & official airport FIDS',
+          ja: '**空港リアルタイム気象＆離着陸リスク判定**（APIキー不要 Open-Meteo：気温・風速／突風・視程・降雪から低／中／高リスクを自動評価）および FR24／FlightAware 遅延ボード・空港公式 FIDS への即リンクを追加',
+          'zh-CN': '新增**机场实时气象与起降风险判读**（Open-Meteo 免 Key 查询）：实时显示气温、风速／阵风方位、能见度与降雪降雨，自动标注低／中／高起降延误气象风险，并提供 Flightradar24、FlightAware 全球延误取消总榜与机场官网 FIDS 一键直达',
+          ko: '**공항 실시간 날씨 및 이착륙 기상 위험 판독**(무료 Open-Meteo 풍속·돌풍·시정·강설 기반 낮음/주의/높음 경보) 및 FR24/FlightAware 지연 보드·공항 공식 FIDS 바로가기 추가',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '於 MapLibre 互動地圖新增可開關**「全球商業機場」SVG 標記圖層**（緯度二分搜尋 O(log N)、隨縮放分級顯示大／中／小型機場，點擊圖釘可直達 FR24／FlightAware 或跳回機場中心檢視完整跑道與氣象）',
+          en: 'Added toggleable **Global Airports SVG marker layer** on MapLibre GL JS (O(log N) latitude binary search, zoom-tiered L/M/S filtering, and 2-way popup handoff to Airport Hub)',
+          ja: 'MapLibre 地図にオン／オフ可能な**「世界商業空港」SVG マーカーレイヤー**を追加（緯度二分探索による高速描画・ズーム連動フィルタ・ポップアップから空港詳細へ直接遷移）',
+          'zh-CN': '于 MapLibre 互动地图新增可开关**“全球商业机场”SVG 标记图层**（纬度二分搜索 O(log N)、随缩放分级显示大／中／小型机场，点击图钉可直达 FR24／FlightAware 或跳回机场中心查看完整跑道与气象）',
+          ko: 'MapLibre 지도에 **글로벌 상업 공항 SVG 마커 레이어** 토글 추가(O(log N) 위도 이진 탐색, 줌 단계별 표시, 팝업에서 공항 상세 패널로 양방향 이동)',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '升級航班速查自動解碼 **IATA ↔ ICAO 呼號**（如 `CX504` → `CPA504`、`NH860` → `ANA860`）並附上全球 Top 50 航司官網動態頁直連，同步新增專案專屬 Skill `global-aviation-pipeline`',
+          en: 'Upgraded quick flight lookup with automatic **IATA-to-ICAO callsign decoding** (e.g. `CX504` → `CPA504`) and official airline status links for top 50 carriers, and added the `global-aviation-pipeline` workspace skill',
+          ja: '便名検索で **IATA→ICAO コールサイン自動変換**（例：`NH860` → `ANA860`）と主要50航空会社の公式運航リンクに対応し、専用スキル `global-aviation-pipeline` を新設',
+          'zh-CN': '升级航班速查自动解码 **IATA ↔ ICAO 呼号**（如 `CX504` → `CPA504`、`NH860` → `ANA860`）并附上全球 Top 50 航司官网动态页直连，同步新增项目专属 Skill `global-aviation-pipeline`',
+          ko: '항공편 조회에 **IATA→ICAO 콜사인 자동 변환**(예: `KE001` → `KAL001`) 및 주요 50개 항공사 공식 현황 링크를 추가하고 `global-aviation-pipeline` 스킬을 신설',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.4.0',
     date: '2026-12-30',
