@@ -1,0 +1,380 @@
+{
+  "GB": {
+    "flag": "🇬🇧",
+    "names": { "zh-HK": "英國", "en": "United Kingdom", "ja": "イギリス", "zh-CN": "英国", "ko": "영국" },
+    "speechLang": "en-GB",
+    "langLabel": "English (UK)",
+    "quickFacts": {
+      "plug": "Type G (230V · 英式三腳方插，與香港相同)",
+      "tipping": "餐廳常自動加收 12.5% Optional Service Charge，若已含則毋須另給；酒吧點酒免小費",
+      "water": "自來水可直接飲用（Tap Water 餐廳可免費索取）",
+      "payment": "高度無現金社會，Apple Pay / Contactless 直接拍卡搭地鐵巴士（有每日車費上限）",
+      "taxFree": "英國本土目前未恢復旅客購物 VAT 離境退稅（僅少數海外直郵適用）"
+    },
+    "attractions": [
+      { "name": "大英博物館與倫敦塔橋", "en": "British Museum", "city": "London", "lat": 51.5194, "lng": -0.127, "tip": "常設展免費，但務必提前於官網預約入場時段" },
+      { "name": "大笨鐘、西敏寺與倫敦眼", "en": "Big Ben", "city": "London", "lat": 51.5007, "lng": -0.1246, "tip": "過橋至南岸拍國會大廈全景最經典" },
+      { "name": "波羅市場 (Borough Market)", "en": "Borough Market", "city": "London", "lat": 51.5055, "lng": -0.091, "tip": "倫敦最古老美食市集，週一休市" },
+      { "name": "愛丁堡城堡與皇家一英里", "en": "Edinburgh Castle", "city": "Edinburgh", "lat": 55.9486, "lng": -3.1999, "tip": "順登卡爾頓山拍蘇格蘭古城日落" }
+    ],
+    "foods": [
+      { "name": "炸魚薯條與週日烤肉", "local": "Fish & Chips / Sunday Roast", "tip": "週日午餐必試配約克郡布丁與肉汁" },
+      { "name": "英式傳統下午茶與司康", "local": "Afternoon Tea & Scones", "tip": "配濃縮奶油 (Clotted Cream) 與果醬" },
+      { "name": "英式全日早餐與餡餅", "local": "Full English Breakfast", "tip": "傳統 Pub 午餐性價比極高" },
+      { "name": "蘇格蘭威士忌與精釀生啤", "local": "Scotch Whisky & Real Ale", "tip": "酒吧多於吧檯先點先付" }
+    ],
+    "souvenirs": [
+      { "name": "Fortnum & Mason 茶葉餅乾 / Whittard", "tip": "皮卡迪利旗艦店選擇最齊全" },
+      { "name": "Jo Malone 香水與蘇格蘭羊絨圍巾", "tip": "英國本土定價具優勢，香水超 100ml 需託運" },
+      { "name": "大英博物館與哈利波特片場限定紀念品", "tip": "片場門票需提前 1–2 個月預訂" }
+    ],
+    "etiquette": {
+      "dos": ["嚴格排隊文化，排隊切勿插隊", "倫敦地鐵手扶梯靠右站立、左側留給急行者", "點餐說 'Please' 與 'Cheers / Thank you' 非常加分"],
+      "donts": ["在倫敦街頭與牛津街切勿低頭單手舉手機靠馬路邊（提防電動單車飛車搶手機！）", "勿比出「手背朝外」的 V 字手勢（在英國具冒犯意味）", "勿將未用完的地鐵票隨意丟棄，出入閘皆須同一張感應卡"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Excuse me / Cheers, thank you!", "phonetic": "英式禮貌用語", "zh": "不好意思／唔該晒！", "en": "Excuse me / Thanks!" },
+      { "cat": "dining", "local": "Could we have a jug of tap water, please?", "phonetic": "Tap water = 免費自來飲用水", "zh": "請問可以給我們一壺免費食水嗎？", "en": "Free tap water please" },
+      { "cat": "shopping", "local": "Can I pay by contactless?", "phonetic": "感應式拍卡付款", "zh": "請問可以拍卡付款嗎？", "en": "Can I pay by contactless?" },
+      { "cat": "emergency", "local": "Please help! Call 999 right away.", "phonetic": "999 Emergency · 101 Non-emergency", "zh": "請幫忙立刻打 999！", "en": "Please help! Call 999 right away." }
+    ]
+  },
+  "FR": {
+    "flag": "🇫🇷",
+    "names": { "zh-HK": "法國", "en": "France", "ja": "フランス", "zh-CN": "法国", "ko": "프랑스" },
+    "speechLang": "fr-FR",
+    "langLabel": "Français",
+    "quickFacts": {
+      "plug": "Type C / E (230V · 兩腳圓插)",
+      "tipping": "帳單已依法含 15% 服務費 (Service compris)，滿意可留 €1–€2 硬幣作額外心意",
+      "water": "自來水可直接飲用，餐廳可點免費 Carafe d'eau",
+      "payment": "信用卡與感應支付普及；小麵包店備少許歐元零錢",
+      "taxFree": "非歐盟旅客於同店消費滿 €100.01 可辦 PABLO 電子退稅（約退 10–12%）"
+    },
+    "attractions": [
+      { "name": "艾菲爾鐵塔與塞納河", "en": "Eiffel Tower", "city": "Paris", "lat": 48.8584, "lng": 2.2945, "tip": "入夜後每逢整點閃燈 5 分鐘，夏樂宮視角最佳" },
+      { "name": "羅浮宮博物館", "en": "Louvre Museum", "city": "Paris", "lat": 48.8606, "lng": 2.3376, "tip": "週二休館，必須提前於官網搶預約時段" },
+      { "name": "凱旋門與香榭麗舍大道", "en": "Arc de Triomphe", "city": "Paris", "lat": 48.8738, "lng": 2.295, "tip": "走地下道過圓環，登頂看 12 條放射大道與鐵塔" },
+      { "name": "聖米歇爾山", "en": "Mont-Saint-Michel", "city": "Normandy", "lat": 48.6361, "lng": -1.5115, "tip": "潮汐島修道院奇觀，建議住一晚看夜景" }
+    ],
+    "foods": [
+      { "name": "手工牛角包與長棍法包", "local": "Croissant & Baguette", "tip": "認準 Boulangerie 烘焙店剛出爐香氣最足" },
+      { "name": "法式油封鴨、洋蔥湯與紅酒燉牛肉", "local": "Confit de Canard / Boeuf Bourguignon", "tip": "午市套餐 (Formule Midi) CP 值最高" },
+      { "name": "馬卡龍與閃電泡芙", "local": "Macaron & Éclair", "tip": "Pierre Hermé 與 Ladurée 各具風味" },
+      { "name": "布列塔尼鹹甜可麗餅", "local": "Galette & Crêpe", "tip": "配蘋果氣泡酒 (Cidre) 最地道" }
+    ],
+    "souvenirs": [
+      { "name": "法國藥妝（理膚泉、貝德瑪、歐緹麗）", "tip": "巴黎 Citypharma 等大型藥妝退稅後極划算" },
+      { "name": "馬卡龍、瑪黑兄弟茶葉與布列塔尼牛油餅", "tip": "機場出關前務必完成 PABLO 掃碼退稅" },
+      { "name": "法國葡萄酒與鵝肝醬罐頭", "tip": "液體須託運，肉類罐頭請確認回程入境檢疫規定" }
+    ],
+    "etiquette": {
+      "dos": ["進任何商店、餐廳或問路前必先說 'Bonjour!'（傍晚說 'Bonsoir!'）是法國最基本禮儀", "餐廳向侍應眼神示意點餐，切勿打響指或大喊", "地鐵與熱門景點務必拉好拉鍊、背囊前背防扒手"],
+      "donts": ["切勿理會街頭要求「簽聯署問卷」、綁幸運繩或撿金戒指的騙徒", "勿直接用英文劈頭問問題而不先說 Bonjour", "巴黎地鐵切忌站近車門低頭玩手機防關門瞬間搶奪"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Bonjour ! / Merci beaucoup", "phonetic": "Bohn-ZHOOR / Mehr-see boh-KOO", "zh": "你好（進店必講！）／非常感謝", "en": "Hello / Thank you very much" },
+      { "cat": "dining", "local": "Une carafe d'eau, s'il vous plaît.", "phonetic": "Oon ka-raf doh, seel voo pleh", "zh": "請問可以來一瓶免費水嗎？", "en": "A carafe of tap water, please." },
+      { "cat": "dining", "local": "L'addition, s'il vous plaît.", "phonetic": "La-dee-syohn, seel voo pleh", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "shopping", "local": "Faites-vous la détaxe ?", "phonetic": "Fet-voo la day-taks?", "zh": "請問這裡可以辦退稅嗎？", "en": "Do you offer tax-free refund?" },
+      { "cat": "emergency", "local": "Au secours ! Appelez la police (17 / 112) !", "phonetic": "Oh suh-KOOR! Ah-play la poh-lees!", "zh": "救命！請幫忙叫警察（17 / 112）！", "en": "Help! Call the police (17 / 112)!" }
+    ]
+  },
+  "IT": {
+    "flag": "🇮🇹",
+    "names": { "zh-HK": "義大利", "en": "Italy", "ja": "イタリア", "zh-CN": "意大利", "ko": "이탈리아" },
+    "speechLang": "it-IT",
+    "langLabel": "Italiano",
+    "quickFacts": {
+      "plug": "Type C / F / L (230V · 兩腳或三腳圓插)",
+      "tipping": "餐廳常收桌布費 (Coperto €1.5–€4/人)，不強制另給小費",
+      "water": "羅馬街頭百年石泉 (Nasoni) 及多數市區自來水均可直接生飲",
+      "payment": "信用卡普及；小酒吧咖啡與景點城市稅常備少許歐元現金",
+      "taxFree": "非歐盟旅客單筆消費滿 €70.01 可辦免稅退稅（2024 起大幅降門檻！）"
+    },
+    "attractions": [
+      { "name": "羅馬競技場與特雷維許願池", "en": "Colosseum", "city": "Rome", "lat": 41.8902, "lng": 12.4922, "tip": "競技場與梵蒂岡博物館須提前數週官網預訂" },
+      { "name": "威尼斯聖馬可廣場與運河", "en": "St. Mark's Square", "city": "Venice", "lat": 45.4342, "lng": 12.3388, "tip": "指定旺季一日遊旅客需提前網上繳入城費" },
+      { "name": "佛羅倫斯聖母百花大教堂", "en": "Florence Duomo", "city": "Florence", "lat": 43.7731, "lng": 11.256, "tip": "登穹頂俯瞰文藝復興紅屋頂，順看米開朗基羅廣場日落" },
+      { "name": "米蘭大教堂與多洛米蒂山脈", "en": "Milan Duomo", "city": "Milan", "lat": 45.4642, "lng": 9.19, "tip": "登教堂大理石屋頂看尖塔雕刻" }
+    ],
+    "foods": [
+      { "name": "拿玻里窯烤披薩與羅馬卡邦尼意粉", "local": "Pizza Napoletana / Carbonara", "tip": "正宗 Carbonara 只用蛋黃、羊奶芝士與醃豬頰肉，不加忌廉" },
+      { "name": "佛羅倫斯丁骨牛排", "local": "Bistecca alla Fiorentina", "tip": "依重量計價且預設三分熟最能嘗出肉香" },
+      { "name": "手工意式雪糕", "local": "Gelato", "tip": "認準不鏽鋼蓋桶裝且顏色自然非螢光色" },
+      { "name": "提拉米蘇與濃縮咖啡", "local": "Tiramisù & Espresso", "tip": "吧檯站著喝咖啡比坐室外雅座便宜一半以上" }
+    ],
+    "souvenirs": [
+      { "name": "摩卡壺 (Bialetti)、巴薩米克陳醋與松露醬", "tip": "瓶裝油醋與醬料須託運" },
+      { "name": "佛羅倫斯聖瑪麗亞諾維拉 (SMN) 百年藥妝與手工皮件", "tip": "滿 €70.01 記得索取退稅單" },
+      { "name": "Venchi 朱古力與開心果醬", "tip": "超市與專賣店選擇豐富" }
+    ],
+    "etiquette": {
+      "dos": ["搭地區火車紙質車票上車前務必於月台打卡機驗證（否則重罰！）", "進入教堂（尤其聖彼得大教堂）衣著須遮蓋肩膝", "進店先說 'Buongiorno!'"],
+      "donts": ["在米蘭大教堂與羅馬火車站切勿接陌生人遞來的鴿糧或幸運手繩", "勿於午晚餐後點 Cappuccino（當地人只於早餐時段飲奶咖，飯後喝 Espresso）", "羅馬與威尼斯切勿坐於古蹟噴泉邊飲食或戲水（罰款極重）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Buongiorno! / Grazie mille", "phonetic": "Bwon-JOR-no / GRAHT-syeh MEE-leh", "zh": "你好／非常感謝", "en": "Good morning / Many thanks" },
+      { "cat": "dining", "local": "Il conto, per favore.", "phonetic": "Eel KON-to, pehr fah-VO-reh", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "shopping", "local": "Posso avere il tax free?", "phonetic": "POS-so ah-VEH-reh eel tax free?", "zh": "請問可以開退稅單嗎？", "en": "Can I get tax-free?" },
+      { "cat": "emergency", "local": "Aiuto! Chiamate la polizia (112)!", "phonetic": "Ah-YOO-to! Kya-MAH-teh la poh-leet-SEE-ah!", "zh": "救命！請幫忙叫警察（112）！", "en": "Help! Call the police (112)!" }
+    ]
+  },
+  "CH": {
+    "flag": "🇨🇭",
+    "names": { "zh-HK": "瑞士", "en": "Switzerland", "ja": "スイス", "zh-CN": "瑞士", "ko": "스위스" },
+    "speechLang": "de-CH",
+    "langLabel": "Deutsch / Français / Italiano",
+    "quickFacts": {
+      "plug": "Type J (230V · 瑞士專用三腳菱形細圓插，普通歐標粗插可能插不入！)",
+      "tipping": "帳單已含服務費；餐廳可將金額湊整或留 5–10% 作禮貌小費",
+      "water": "自來水與街頭噴泉（未標非飲用者）皆為冰川山泉可直接飲用",
+      "payment": "信用卡極普及；備少量瑞郎 (CHF) 現金供山區小屋使用",
+      "taxFree": "單筆滿 CHF 300 可辦退稅（留意瑞士非歐盟，須於離開瑞士海關蓋章！）"
+    },
+    "attractions": [
+      { "name": "少女峰與格林德瓦", "en": "Jungfraujoch", "city": "Grindelwald", "lat": 46.5475, "lng": 7.9852, "tip": "上山前查即時 Webcam 挑晴天登頂" },
+      { "name": "策馬特與馬特洪峰", "en": "Matterhorn / Zermatt", "city": "Zermatt", "lat": 46.0207, "lng": 7.7491, "tip": "無燃油車山城，搭 Gornergrat 齒軌火車賞日出金山" },
+      { "name": "琉森卡貝爾木橋與皮拉圖斯山", "en": "Chapel Bridge", "city": "Lucerne", "lat": 47.0516, "lng": 8.3075, "tip": "湖光山色配黃金環遊路線" }
+    ],
+    "foods": [
+      { "name": "瑞士芝士火鍋與烤芝士", "local": "Käsefondue & Raclette", "tip": "配熱紅茶或白酒解膩，切忌喝冰水" },
+      { "name": "黃金薯餅與蘇黎世小牛肉", "local": "Rösti & Zürcher Geschnetzeltes", "tip": "山區健行後必吃高能量名菜" },
+      { "name": "瑞士手工朱古力", "local": "Läderach / Sprüngli", "tip": "新鮮片裝榛子朱古力必試" }
+    ],
+    "souvenirs": [
+      { "name": "Läderach / Lindt 瑞士朱古力", "tip": "Coop / Migros 超市價格最親民" },
+      { "name": "Victorinox 瑞士軍刀", "tip": "任何刀具務必放入託運行李，嚴禁隨身登機！" },
+      { "name": "瑞士腕錶與雪絨花護膚品", "tip": "留意離開瑞士往歐盟邊境前完成海關蓋章" }
+    ],
+    "etiquette": {
+      "dos": ["極度守時文化，火車與預約務必準時", "健行時向迎面山友微笑說 'Grüezi!'", "週日多數超市與商店休息（火車站內超市照常營業）"],
+      "donts": ["切勿逃票搭車（抽查罰款 CHF 100+），使用 SBB App 與 Swiss Travel Pass / 半價卡", "晚間 22:00 後避免大聲喧嘩以免擾民", "勿在未標示可飲用的噴泉或私有牧場隨意跨越圍欄"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Grüezi! / Merci vielmal", "phonetic": "GROO-et-see / Mehr-see FEEL-mahl", "zh": "你好（瑞德語）／非常感謝", "en": "Hello / Thank you very much" },
+      { "cat": "dining", "local": "Die Rechnung, bitte.", "phonetic": "Dee REKH-nung, BIT-teh", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "emergency", "local": "Hilfe! Polizei (117) / Rega (1414)!", "phonetic": "HIL-feh! Po-li-TSAI!", "zh": "救命！請聯絡警察（117）或山難救援（1414）！", "en": "Help! Police (117) / Mountain Rescue (1414)!" }
+    ]
+  },
+  "DE": {
+    "flag": "🇩🇪",
+    "names": { "zh-HK": "德國", "en": "Germany", "ja": "ドイツ", "zh-CN": "德国", "ko": "독일" },
+    "speechLang": "de-DE",
+    "langLabel": "Deutsch",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "餐廳習慣給 5–10% 小費，付款時直接告訴侍應含小費的總金額（如 '25 Euro, bitte'）",
+      "water": "自來水可直接飲用；餐廳點水默認氣泡水，無氣泡請說 'Stilles Wasser'",
+      "payment": "大商場收信用卡，但部分傳統餐廳、麵包店與市集仍只收現金 (Nur Bar)",
+      "taxFree": "非歐盟旅客單筆消費滿 €50 可辦退稅"
+    },
+    "attractions": [
+      { "name": "新天鵝堡", "en": "Neuschwanstein Castle", "city": "Bavaria", "lat": 47.5576, "lng": 10.7498, "tip": "瑪麗安橋拍童話城堡全景，入內參觀務必提前訂票" },
+      { "name": "慕尼黑瑪麗恩廣場與啤酒屋", "en": "Marienplatz", "city": "Munich", "lat": 48.1374, "lng": 11.5755, "tip": "每日 11:00 / 12:00 看新市政廳木偶鐘表演" },
+      { "name": "柏林勃蘭登堡門與博物館島", "en": "Brandenburg Gate", "city": "Berlin", "lat": 52.5163, "lng": 13.3777, "tip": "國會大廈玻璃穹頂免費參觀但須提前線上登記" }
+    ],
+    "foods": [
+      { "name": "巴伐利亞脆皮烤豬手", "local": "Schweinshaxe", "tip": "份量極大，二人分食一份配酸菜與馬鈴薯球剛好" },
+      { "name": "慕尼黑白腸與扭結麵包", "local": "Weißwurst & Brezel", "tip": "傳統白腸去皮沾甜芥末於中午前享用" },
+      { "name": "柏林咖喱香腸與蘋果卷", "local": "Currywurst & Apfelstrudel", "tip": "街頭必試國民快餐" }
+    ],
+    "souvenirs": [
+      { "name": "DM / Rossmann 維他命發泡錠、護手霜與安瓶", "tip": "德國藥妝物美價廉，滿 €50 記得辦退稅" },
+      { "name": "RIMOWA 行李箱與雙人牌刀具", "tip": "刀具必須託運" },
+      { "name": "Haribo 軟糖與黑森林布穀鳥鐘", "tip": "德國限定口味選擇極多" }
+    ],
+    "etiquette": {
+      "dos": ["週日絕大多數商店與超市關門（火車站與機場店例外），週六記得先補貨", "退回飲料膠樽／玻璃樽於超市機器可取回押金 (Pfand)", "乾杯說 'Prost!' 時記得看著對方眼睛"],
+      "donts": ["切勿闖紅燈或佔用單車道（德國單車車速極快且罰款嚴格）", "嚴禁任何納粹手勢或符號玩笑（在德國屬刑事罪行！）", "地鐵與區間車採開放式閘機，上車前務必買票打票"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Guten Tag! / Danke schön", "phonetic": "GOO-ten tahk / DAHN-keh shurn", "zh": "你好／非常感謝", "en": "Hello / Thank you very much" },
+      { "cat": "dining", "local": "Zahlen, bitte. Stilles Wasser.", "phonetic": "TSAH-len, BIT-teh", "zh": "唔該埋單。／請給我無氣泡水。", "en": "Check please. / Still water." },
+      { "cat": "emergency", "local": "Hilfe! Rufen Sie die Polizei (110) / 112!", "phonetic": "HIL-feh! ROO-fen zee dee Po-li-TSAI!", "zh": "救命！請打 110 或 112！", "en": "Help! Call 110 / 112!" }
+    ]
+  },
+  "ES": {
+    "flag": "🇪🇸",
+    "names": { "zh-HK": "西班牙", "en": "Spain", "ja": "スペイン", "zh-CN": "西班牙", "ko": "스페인" },
+    "speechLang": "es-ES",
+    "langLabel": "Español",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "非強制，滿意正餐可留 5–10% 或零錢",
+      "water": "馬德里等大城自來水可飲，巴塞隆拿水味較重多數旅客買瓶裝水",
+      "payment": "信用卡與 Apple Pay 極普及",
+      "taxFree": "西班牙退稅無最低消費門檻（DIVA 電子退稅系統，歐盟中最友善！）"
+    },
+    "attractions": [
+      { "name": "巴塞隆拿聖家堂", "en": "Sagrada Família", "city": "Barcelona", "lat": 41.4036, "lng": 2.1744, "tip": "必須提前數週於官網訂票，下午西面彩繪玻璃光影最絕美" },
+      { "name": "巴特羅之家與奎爾公園", "en": "Casa Batlló", "city": "Barcelona", "lat": 41.3917, "lng": 2.1649, "tip": "高第建築傑作群，預約清晨場避開人龍" },
+      { "name": "格拉納達阿爾罕布拉宮", "en": "Alhambra", "city": "Granada", "lat": 37.176, "lng": -3.5881, "tip": "門票經常提前 1–2 個月售罄務必早訂" }
+    ],
+    "foods": [
+      { "name": "西班牙海鮮飯與墨魚飯", "local": "Paella / Arroz Negro", "tip": "正宗餐廳多為 2 人份起點，現場現煮需等 25 分鐘" },
+      { "name": "Tapas 小菜與伊比利亞火腿", "local": "Tapas & Jamón Ibérico", "tip": "西班牙晚餐通常 20:30 後才開始熱鬧" },
+      { "name": "油條配濃熱朱古力", "local": "Churros con Chocolate", "tip": "早餐或下午茶必食經典" }
+    ],
+    "souvenirs": [
+      { "name": "西班牙特級初榨橄欖油、番紅花與 Turrón 牛軋糖", "tip": "DIVA 無門檻退稅購物極划算" },
+      { "name": "Zara / Massimo Dutti / Loewe 本土品牌", "tip": "定價比亞洲低且可退稅" },
+      { "name": "伊比利亞火腿", "tip": "注意回程各地海關肉製品入境管制，切勿違規攜帶" }
+    ],
+    "etiquette": {
+      "dos": ["巴塞隆拿蘭布拉大道、地鐵與聖家堂周邊高度防扒手（手機掛繩、包放胸前）", "留意西班牙午休文化（部分小店 14:00–17:00 午休）", "善用餐廳午市套餐 (Menú del Día) CP 值極高"],
+      "donts": ["切勿將手機或手袋隨意置於露天餐廳桌面或椅背", "勿於巴塞隆拿海灘外市區只穿泳衣行走（當地禁令可罰款）", "進店打招呼說 'Hola!' 更友善"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "¡Hola! / Muchas gracias", "phonetic": "OH-la / MOO-chahs GRAH-syahs", "zh": "你好／非常感謝", "en": "Hello / Thank you very much" },
+      { "cat": "dining", "local": "La cuenta, por favor.", "phonetic": "La KWEN-tah, por fah-VOR", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "shopping", "local": "¿Tienen tax free (DIVA)?", "phonetic": "TYEH-nen tax free?", "zh": "請問可以開 DIVA 退稅單嗎？", "en": "Do you offer tax-free?" },
+      { "cat": "emergency", "local": "¡Ayuda! ¡Llame a la policía (112)!", "phonetic": "Ah-YOO-dah! YAH-meh ah la po-lee-SEE-ah!", "zh": "救命！請打 112 報警！", "en": "Help! Call the police (112)!" }
+    ]
+  },
+  "NL": {
+    "flag": "🇳🇱",
+    "names": { "zh-HK": "荷蘭", "en": "Netherlands", "ja": "オランダ", "zh-CN": "荷兰", "ko": "네덜란드" },
+    "speechLang": "nl-NL",
+    "langLabel": "Nederlands / English",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "非強制，滿意服務可留 5–10% 或湊整",
+      "water": "自來水品質極高可直接飲用",
+      "payment": "近乎 100% 無現金（OVpay 直接用 Apple Pay / Visa 拍卡搭火車電車，許多商店標明 Pin Only 不收現金！）",
+      "taxFree": "非歐盟旅客同日同店滿 €50 可辦退稅"
+    },
+    "attractions": [
+      { "name": "阿姆斯特丹運河區與梵高博物館", "en": "Van Gogh Museum", "city": "Amsterdam", "lat": 52.3584, "lng": 4.8811, "tip": "梵高與安妮之家必須提前數週官網預訂門票" },
+      { "name": "桑斯安斯風車村", "en": "Zaanse Schans", "city": "Zaandam", "lat": 52.4731, "lng": 4.8166, "tip": "阿姆斯特丹中央車站搭火車 17 分鐘直達" },
+      { "name": "庫肯霍夫鬱金香花園", "en": "Keukenhof", "city": "Lisse", "lat": 52.2697, "lng": 4.5469, "tip": "每年 3 月下旬至 5 月中旬限定開放" }
+    ],
+    "foods": [
+      { "name": "現烤焦糖煎餅", "local": "Stroopwafel", "tip": "放於熱茶或咖啡杯口烘軟焦糖最美味" },
+      { "name": "生醃鯡魚與炸肉丸", "local": "Haring & Bitterballen", "tip": "配洋蔥與酸黃瓜品嚐鮮味" },
+      { "name": "荷蘭厚切薯條與高達芝士", "local": "Patat & Gouda Cheese", "tip": "必配蛋黃醬或花生沙嗲醬" }
+    ],
+    "souvenirs": [
+      { "name": "焦糖煎餅禮盒、荷蘭陳年高達芝士與台夫特藍陶", "tip": "硬質真空芝士多數可託運，出發前查回程海關規定" },
+      { "name": "米飛兔 (Miffy) 與梵高聯名精品", "tip": "烏特勒支與博物館商店限定款式極多" }
+    ],
+    "etiquette": {
+      "dos": ["時刻留意磚紅色單車專用道！切勿走在單車道上（單車不會減速）", "英語普及率全球最高，直接英語溝通毫無障礙", "搭公交上下車皆需用同一張卡 Check-in 與 Check-out"],
+      "donts": ["紅燈區嚴禁對櫥窗女郎拍照（極可能被沒收手機或罰款）", "切勿把 Coffee Shop（大麻店）與 Café（一般咖啡館）混淆，且嚴禁攜帶相關物品出境", "勿只帶大面額歐元現金（許多店只收卡）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Hallo! / Dank je wel", "phonetic": "HAH-lo / Dahnk yuh vel", "zh": "你好／謝謝你", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "De rekening, alstublieft.", "phonetic": "Duh REH-kuh-ning, ahl-stoo-BLEEFT", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "emergency", "local": "Help! Bel 112!", "phonetic": "Help! Bel 112!", "zh": "救命！請打 112！", "en": "Help! Call 112!" }
+    ]
+  },
+  "GR": {
+    "flag": "🇬🇷",
+    "names": { "zh-HK": "希臘", "en": "Greece", "ja": "ギリシャ", "zh-CN": "希腊", "ko": "그리스" },
+    "speechLang": "el-GR",
+    "langLabel": "Ελληνικά",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "餐廳習慣留 5–10% 現金小費",
+      "water": "雅典自來水可飲；聖托里尼等離島請飲用瓶裝水",
+      "payment": "信用卡普及，但小島搭巴士與小酒館常備歐元零錢",
+      "taxFree": "非歐盟旅客單筆滿 €50 可辦退稅"
+    },
+    "attractions": [
+      { "name": "雅典衛城帕德嫩神殿", "en": "Acropolis of Athens", "city": "Athens", "lat": 37.9715, "lng": 23.7257, "tip": "必須預訂分時段門票，08:00 首批進場避酷暑與遊輪團" },
+      { "name": "聖托里尼伊亞藍頂教堂日落", "en": "Oia Santorini", "city": "Santorini", "lat": 36.4618, "lng": 25.3753, "tip": "日落前 1 小時搶佔觀景位或訂懸崖餐廳" },
+      { "name": "邁泰奧拉天空之城修道院", "en": "Meteora", "city": "Kalambaka", "lat": 39.7217, "lng": 21.6306, "tip": "建於巨岩之上的中世紀修道院群" }
+    ],
+    "foods": [
+      { "name": "希臘烤肉捲餅與烤串", "local": "Gyros & Souvlaki", "tip": "€3–€5 飽足又美味的國民美食" },
+      { "name": "希臘沙律配菲達芝士與茄子千層派", "local": "Greek Salad & Moussaka", "tip": "淋滿特級初榨橄欖油超香濃" },
+      { "name": "希臘乳酪配百里香蜂蜜", "local": "Greek Yogurt & Honey", "tip": "濃稠如雪糕般綿密" }
+    ],
+    "souvenirs": [
+      { "name": "冷壓特級初榨橄欖油、手工橄欖皂與百里香蜂蜜", "tip": "液體與蜂蜜請務必妥善包裝託運" },
+      { "name": "天然海綿與藍眼睛護身符 (Mati)", "tip": "小島手作市集款式豐富" }
+    ],
+    "etiquette": {
+      "dos": ["多數地區廁所排水管較窄，衛生紙請丟入旁側垃圾桶（勿丟馬桶！）", "參觀修道院須穿長褲或過膝長裙", "學會 'Efharistó'（謝謝）當地人會非常開心"],
+      "donts": ["切勿張開五指將手掌直接推向他人面前（希臘具冒犯手勢 Moutza）", "雅典地鐵與跳蚤市場高度提防扒手", "切勿觸摸或撿拾古蹟石塊"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Γεια σας / Ευχαριστώ", "phonetic": "YAH-sahs / Ef-ha-ree-STOH", "zh": "你好／謝謝", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "Τον λογαριασμό, παρακαλώ.", "phonetic": "Ton lo-ga-ree-az-MO, pa-ra-ka-LO", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "emergency", "local": "Βοήθεια! Καλέστε την αστυνομία (112)!", "phonetic": "Vo-EE-thee-ah! Call 112!", "zh": "救命！請打 112 報警！", "en": "Help! Call 112!" }
+    ]
+  },
+  "IS": {
+    "flag": "🇮🇸",
+    "names": { "zh-HK": "冰島", "en": "Iceland", "ja": "アイスランド", "zh-CN": "冰岛", "ko": "아이슬란드" },
+    "speechLang": "is-IS",
+    "langLabel": "Íslenska / English",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "免小費（帳單已全包服務費）",
+      "water": "冷水為極純淨冰川水直接飲用（熱水含天然硫磺味勿飲）",
+      "payment": "近乎 100% 信用卡與感應支付，無人油站務必備帶 4 位數 PIN 密碼的信用卡",
+      "taxFree": "單筆滿 ISK 12,000 可於凱夫拉維克機場辦退稅"
+    },
+    "attractions": [
+      { "name": "黃金圈（間歇泉・黃金瀑布・辛格韋德利）", "en": "Golden Circle", "city": "Iceland", "lat": 64.3271, "lng": -20.1199, "tip": "經典一日自駕路線" },
+      { "name": "藍湖與天空之湖地熱溫泉", "en": "Blue Lagoon", "city": "Grindavik", "lat": 63.8804, "lng": -22.4495, "tip": "出發前務必確認最新火山安全公告並預約入場" },
+      { "name": "傑古沙龍冰河湖與鑽石沙灘", "en": "Jökulsárlón", "city": "South Iceland", "lat": 64.0784, "lng": -16.2306, "tip": "冬季南岸藍冰洞出發大本營" }
+    ],
+    "foods": [
+      { "name": "冰島羊肉湯", "local": "Kjötsúpa", "tip": "寒冷自駕途中最暖胃的招牌湯品" },
+      { "name": "雷克雅維克羊肉熱狗", "local": "Pylsur (Bæjarins Beztu)", "tip": "加齊炸洋蔥與甜芥末醬高 CP 值名物" },
+      { "name": "冰島傳統乳酪", "local": "Skyr", "tip": "超市 Bonus 粉紅豬超值補給" }
+    ],
+    "souvenirs": [
+      { "name": "藍湖火山泥面膜與 BIOEFFECT 精華", "tip": "機場免稅店買更划算" },
+      { "name": "冰島純羊毛衣 (Lopapeysa) 與海鹽", "tip": "純正手工羊毛保暖度極高" }
+    ],
+    "etiquette": {
+      "dos": ["自駕每日出發前必查 road.is（路況）與 vedur.is（風速極光）", "開關車門務必雙手緊握（冰島強風極易吹斷車門鉸鏈，且一般保險不賠！）", "泡公共溫泉前必須全裸徹底淋浴洗淨"],
+      "donts": ["嚴禁越野駕車 (Off-road driving) 或踩踏脆弱苔原（天價罰款！）", "在黑沙灘 (Reynisfjara) 絕對切勿背對海浪或靠近水邊（致命瘋狗浪 Sneaker Waves！）", "切勿隨意於路邊無停車灣處停下拍照"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Halló! / Takk fyrir", "phonetic": "HAH-lo / Tahk FEE-rir", "zh": "你好／謝謝（全境英語極通）", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "Má ég fá reikninginn, takk?", "phonetic": "Mow yeg fow RAYK-ning-in, tahk?", "zh": "唔該埋單，謝謝。", "en": "May I have the bill, please?" },
+      { "cat": "transit", "local": "Er vegurinn opinn í dag?", "phonetic": "Ehr VEH-goo-rin OH-pin ee dahg?", "zh": "請問今日這條公路開放通行嗎？", "en": "Is the road open today?" },
+      { "cat": "emergency", "local": "Hjálp! Hringdu í 112!", "phonetic": "Hyowlp! Call 112!", "zh": "救命！請撥打 112！", "en": "Help! Call 112!" }
+    ]
+  },
+  "AT": {
+    "flag": "🇦🇹",
+    "names": { "zh-HK": "奧地利", "en": "Austria", "ja": "オーストリア", "zh-CN": "奥地利", "ko": "오스트리아" },
+    "speechLang": "de-AT",
+    "langLabel": "Deutsch",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "餐廳與咖啡館習慣給 5–10% 小費，結帳時口頭報含小費總額",
+      "water": "阿爾卑斯山泉自來水極甘甜可直接飲用",
+      "payment": "信用卡普及，但百年咖啡館與小鎮小店仍建議備少量歐元現金",
+      "taxFree": "非歐盟旅客單筆消費滿 €75.01 可辦退稅"
+    },
+    "attractions": [
+      { "name": "維也納美泉宮與金色大廳", "en": "Schönbrunn Palace", "city": "Vienna", "lat": 48.1845, "lng": 16.3122, "tip": "音樂會與皇宮門票建議提前官網預訂" },
+      { "name": "哈修塔特湖畔小鎮", "en": "Hallstatt", "city": "Upper Austria", "lat": 47.5622, "lng": 13.6493, "tip": "世界文化遺產湖景明信片角度，清晨避開團客最寧靜" },
+      { "name": "薩爾斯堡老城與要塞", "en": "Salzburg Old Town", "city": "Salzburg", "lat": 47.7951, "lng": 13.0475, "tip": "莫札特故鄉與仙樂飄飄處處聞取景地" }
+    ],
+    "foods": [
+      { "name": "維也納炸小牛排", "local": "Wiener Schnitzel", "tip": "比臉還大薄脆多汁，必擠檸檬汁配越橘醬" },
+      { "name": "薩赫朱古力蛋糕與維也納咖啡", "local": "Sachertorte & Melange", "tip": "體驗維也納被列為非遺的傳統咖啡館文化" },
+      { "name": "皇家鬆餅", "local": "Kaiserschmarrn", "tip": "焦糖蛋香鬆餅配李子果醬" }
+    ],
+    "souvenirs": [
+      { "name": "莫札特朱古力球 (Fürst 手工銀藍紙版)", "tip": "薩爾斯堡原創手工版最具代表性" },
+      { "name": "Manner 威化餅、施華洛世奇水晶與哈修塔特岩鹽", "tip": "超市買 Manner 最實惠" }
+    ],
+    "etiquette": {
+      "dos": ["週日絕大多數商店與超市歇業", "奧地利自駕行駛高速公路必須預先購買通行證 (Vignette，可線上購電子版)", "聽歌劇或音樂會穿著整齊得體"],
+      "donts": ["切勿在哈修塔特民居陽台或私人庭園闖入拍照（當地居民重視隱私）", "地鐵與有軌電車採開放式閘機，務必先打票或買妥電子票", "咖啡館內慢慢坐不會趕人，勿催促侍應"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Grüß Gott! / Danke schön", "phonetic": "Groos got / DAHN-keh shurn", "zh": "你好（奧地利地道問候）／謝謝", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "Zahlen, bitte.", "phonetic": "TSAH-len, BIT-teh", "zh": "唔該埋單。", "en": "Check please." },
+      { "cat": "emergency", "local": "Hilfe! Polizei (133) / 112!", "phonetic": "HIL-feh! Call 133 / 112!", "zh": "救命！請打 133 或 112！", "en": "Help! Call 133 / 112!" }
+    ]
+  }
+}

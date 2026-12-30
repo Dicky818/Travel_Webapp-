@@ -1,0 +1,247 @@
+{
+  "JP": {
+    "flag": "🇯🇵",
+    "names": { "zh-HK": "日本", "en": "Japan", "ja": "日本", "zh-CN": "日本", "ko": "일본" },
+    "speechLang": "ja-JP",
+    "langLabel": "日本語",
+    "quickFacts": {
+      "plug": "Type A (100V · 兩腳扁插)",
+      "tipping": "免小費（給予小費反而容易造成困擾）",
+      "water": "自來水可直接飲用",
+      "payment": "Suica / ICOCA 與信用卡普及；老店、神社與拉麵券機常備現金",
+      "taxFree": "同日同店未稅滿 ¥5,000 出示實體護照可免 10% 消費稅"
+    },
+    "attractions": [
+      { "name": "淺草寺雷門", "en": "Senso-ji Kaminarimon", "city": "Tokyo", "lat": 35.7111, "lng": 139.7964, "tip": "清晨 08:30 前拍大燈籠最清靜" },
+      { "name": "清水寺與三年坂", "en": "Kiyomizu-dera", "city": "Kyoto", "lat": 34.9949, "lng": 135.785, "tip": "春櫻秋楓必訪，建議 07:00 前抵達" },
+      { "name": "道頓堀與大阪城", "en": "Dotonbori", "city": "Osaka", "lat": 34.6687, "lng": 135.5013, "tip": "傍晚拍固力果看板與運河倒影" },
+      { "name": "小樽運河", "en": "Otaru Canal", "city": "Hokkaido", "lat": 43.1979, "lng": 141.0017, "tip": "冬季日落點燈雪景極具代表性" },
+      { "name": "富士山河口湖", "en": "Lake Kawaguchiko", "city": "Yamanashi", "lat": 35.5171, "lng": 138.7518, "tip": "冬季清晨晴天逆富士機率最高" }
+    ],
+    "foods": [
+      { "name": "江戶前壽司與海鮮丼", "local": "寿司・海鮮丼", "tip": "豐洲、築地、北海道三角市場必試" },
+      { "name": "和牛燒肉與壽喜燒", "local": "和牛焼肉・すき焼き", "tip": "熱門名店務必提前預約" },
+      { "name": "豚骨／柚子鹽／味噌拉麵", "local": "ラーメン", "tip": "部分名店使用門口食券機且只收現金" },
+      { "name": "京都宇治抹茶與和菓子", "local": "宇治抹茶・和菓子", "tip": "宇治平等院表參道老字號林立" }
+    ],
+    "souvenirs": [
+      { "name": "北海道白色戀人 / LeTAO 芝士蛋糕", "tip": "生芝士蛋糕需購保冷袋並於機場最後入手" },
+      { "name": "東京 NY Perfect Cheese / Press Butter Sand", "tip": "東京站或羽田/成田免稅店人氣常缺貨" },
+      { "name": "京都抹茶粉、藥妝與今治毛巾", "tip": "免稅密封消耗品離境前切勿拆封" },
+      { "name": "日本清酒與威士忌", "tip": "液體超過 100ml 必須託運，留意回程免稅酒類配額" }
+    ],
+    "etiquette": {
+      "dos": ["電車內手機調靜音、避免通話", "進入和室、寺廟室內及更衣室前脫鞋", "付款時將紙幣硬幣放於櫃檯小托盤"],
+      "donts": ["避免邊走邊吃，應在店門口吃完並交回垃圾", "泡溫泉前先徹底沐浴，毛巾切勿浸入溫泉池，紋身請事先確認規定", "勿將筷子直插白飯或用筷子對夾食物"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "すみません、ありがとうございます", "phonetic": "Sumimasen, arigatō gozaimasu", "zh": "不好意思／非常感謝", "en": "Excuse me / Thank you very much" },
+      { "cat": "dining", "local": "2名です。おすすめは何ですか？", "phonetic": "Ni-mei desu. Osusume wa nan desu ka?", "zh": "我們有 2 位，請問有什麼招牌推介？", "en": "Table for 2. What do you recommend?" },
+      { "cat": "shopping", "local": "免税はできますか？", "phonetic": "Menzei wa dekimasu ka?", "zh": "請問可以辦理免稅嗎？", "en": "Is tax-free shopping available?" },
+      { "cat": "transit", "local": "一番近い駅はどこですか？", "phonetic": "Ichiban chikai eki wa doko desu ka?", "zh": "請問最近的車站在哪裡？", "en": "Where is the nearest train station?" },
+      { "cat": "emergency", "local": "助けてください。警察／救急車を呼んでください。", "phonetic": "Tasukete kudasai. Keisatsu / Kyūkyūsha o yonde kudasai.", "zh": "請幫幫我！請幫我報警／叫救護車。", "en": "Please help me. Call the police / an ambulance." }
+    ]
+  },
+  "KR": {
+    "flag": "🇰🇷",
+    "names": { "zh-HK": "韓國", "en": "South Korea", "ja": "韓国", "zh-CN": "韩国", "ko": "대한민국" },
+    "speechLang": "ko-KR",
+    "langLabel": "한국어",
+    "quickFacts": {
+      "plug": "Type C / F (220V · 兩腳圓插)",
+      "tipping": "免小費",
+      "water": "建議飲用過濾水、樽裝水或餐廳免費冰水",
+      "payment": "信用卡與 WOWPASS / T-money 極為普及，幾乎全境無現金",
+      "taxFree": "單筆滿 ₩15,000 可即場退稅或機場退稅（須帶護照）"
+    },
+    "attractions": [
+      { "name": "景福宮與北村韓屋村", "en": "Gyeongbokgung Palace", "city": "Seoul", "lat": 37.5796, "lng": 126.977, "tip": "穿韓服免費入場；北村住宅區請保持安靜" },
+      { "name": "明洞與 N 首爾塔", "en": "N Seoul Tower", "city": "Seoul", "lat": 37.5512, "lng": 126.9882, "tip": "日落搭纜車上南山俯瞰首爾夜景" },
+      { "name": "聖水洞與弘大商圈", "en": "Seongsu-dong", "city": "Seoul", "lat": 37.5445, "lng": 127.056, "tip": "韓國最潮快閃店、選物與咖啡廳聚落" },
+      { "name": "釜山海雲台與甘川文化村", "en": "Gamcheon Culture Village", "city": "Busan", "lat": 35.0975, "lng": 129.0106, "tip": "彩色山城拍小王子經典視角" }
+    ],
+    "foods": [
+      { "name": "韓式烤五花肉與韓牛", "local": "삼겹살・한우", "tip": "多數烤肉店要求至少點 2 人份起跳" },
+      { "name": "醬油蟹與人參雞湯", "local": "간장게장・삼계탕", "tip": "生醃蟹請挑衛生評分高的老店" },
+      { "name": "廣藏市場綠豆煎餅與生拌牛肉", "local": "빈대떡・육회", "tip": "市場內部分攤檔仍偏好現金" },
+      { "name": "韓式炸雞配啤酒", "local": "치맥 (치킨・맥주)", "tip": "宵夜必點半半炸雞（原味＋甜辣）" }
+    ],
+    "souvenirs": [
+      { "name": "Olive Young 護膚面膜與彩妝", "tip": "滿額可即場免稅，記得帶實體護照" },
+      { "name": "HBAF 杏仁果、海苔與 Market O 布朗尼", "tip": "樂天超市首爾站店一次買齊並享退稅" },
+      { "name": "正官庄高麗參與傳統茶包", "tip": "注意液體參飲需託運" }
+    ],
+    "etiquette": {
+      "dos": ["向長輩或店員接遞物品時用雙手更顯禮貌", "使用 Naver Map 或 KakaoMap 導航（Google Maps 步行導航受限）", "餐廳桌邊多設呼叫鈴可按鍵點餐"],
+      "donts": ["切勿佔用粉紅色孕婦優先座與地鐵兩端敬老座", "勿端起飯碗吃飯（韓國習慣將碗放桌上用湯匙吃）", "避免未經允許對路人或北村住戶近距離拍照"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "안녕하세요 / 감사합니다", "phonetic": "Annyeonghaseyo / Gamsahamnida", "zh": "你好／謝謝", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "여기요! 메뉴판 주세요.", "phonetic": "Yeogiyo! Menyupan juseyo.", "zh": "唔該！請給我餐牌。", "en": "Excuse me! Menu please." },
+      { "cat": "dining", "local": "안 맵게 해 주세요.", "phonetic": "An maepge hae juseyo.", "zh": "請做不辣的。", "en": "Please make it not spicy." },
+      { "cat": "shopping", "local": "택스 리펀드 되나요?", "phonetic": "Taekseu ripeondeu doenayo?", "zh": "請問可以退稅嗎？", "en": "Is tax refund available?" },
+      { "cat": "transit", "local": "이 주소로 가 주세요.", "phonetic": "I jusoro ga juseyo.", "zh": "麻煩載我到這個地址。", "en": "Please take me to this address." },
+      { "cat": "emergency", "local": "도와주세요! 경찰 / 구급차 불러 주세요.", "phonetic": "Dowajuseyo! Gyeongchal / Gugeupcha bulleo juseyo.", "zh": "救命／請幫忙叫警察或救護車！", "en": "Help! Please call the police / ambulance." }
+    ]
+  },
+  "TW": {
+    "flag": "🇹🇼",
+    "names": { "zh-HK": "台灣", "en": "Taiwan", "ja": "台湾", "zh-CN": "台湾", "ko": "대만" },
+    "speechLang": "zh-TW",
+    "langLabel": "國語 / 繁體中文",
+    "quickFacts": {
+      "plug": "Type A / B (110V · 兩腳扁插)",
+      "tipping": "免小費（部分餐廳另收 10% 服務費）",
+      "water": "自來水不可生飲，須煮沸或買瓶裝水",
+      "payment": "悠遊卡 / 一卡通與行動支付普及；夜市與傳統老店務必帶現金",
+      "taxFree": "同日同店含稅滿 NT$2,000 出示護照可退 5% 營業稅"
+    },
+    "attractions": [
+      { "name": "台北 101 與象山步道", "en": "Taipei 101", "city": "Taipei", "lat": 25.0339, "lng": 121.5645, "tip": "傍晚爬象山 20 分鐘拍 101 藍調夜景" },
+      { "name": "九份老街", "en": "Jiufen Old Street", "city": "New Taipei", "lat": 25.1098, "lng": 121.8452, "tip": "山城紅燈籠茶樓，避開週末午後擁擠時段" },
+      { "name": "大稻埕迪化街", "en": "Dadaocheng", "city": "Taipei", "lat": 25.0561, "lng": 121.5099, "tip": "百年巴洛克街屋、文創選物與碼頭日落" },
+      { "name": "阿里山與日月潭", "en": "Sun Moon Lake", "city": "Nantou", "lat": 23.8519, "lng": 120.9163, "tip": "環湖單車道被譽為全球最美單車路線之一" }
+    ],
+    "foods": [
+      { "name": "滷肉飯與紅燒牛肉麵", "local": "滷肉飯・牛肉麵", "tip": "必試台北永康街與西門町老字號" },
+      { "name": "鼎泰豐小籠包", "local": "小籠包", "tip": "可先用 App 線上抽號碼牌省排隊時間" },
+      { "name": "夜市蚵仔煎、鹽酥雞與胡椒餅", "local": "饒河／寧夏夜市", "tip": "寧夏夜市主打傳統小吃密度最高" },
+      { "name": "現搖手搖珍珠奶茶", "local": "珍珠奶茶", "tip": "點餐可自由調「微糖去冰」" }
+    ],
+    "souvenirs": [
+      { "name": "鳳梨酥（微熱山丘／佳德／小潘）", "tip": "土鳳梨偏酸香、冬瓜餡偏甜軟，保存期約 2–4 週" },
+      { "name": "太陽餅、牛軋餅與高山烏龍茶", "tip": "蔥軋餅易碎建議手提登機" },
+      { "name": "肉乾／蛋捲（注意入境檢疫）", "tip": "切勿攜帶任何含肉製品進入禁止區；留意各地海關檢疫" }
+    ],
+    "etiquette": {
+      "dos": ["搭乘捷運嚴格遵守車廂及付費區內禁止飲食（含喝水嚼口香糖）", "手扶梯靠右站立禮讓通行", "購物發票可捐愛心箱或留存對獎"],
+      "donts": ["切勿在捷運站黃線內喝飲料或進食（最高罰 NT$7,500）", "勿將衛生紙隨意丟馬桶（部分老舊廁所標示丟垃圾桶）", "入境台灣切勿攜帶任何肉類製品（最高罰 NT$20 萬起）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "你好，不好意思請問一下", "phonetic": "Nǐ hǎo, bù hǎo yìsi qǐngwèn yīxià", "zh": "你好，唔該想問一下", "en": "Hello, excuse me, may I ask..." },
+      { "cat": "dining", "local": "內用兩位，請問可以少冰微糖嗎？", "phonetic": "Nèiyòng liǎng wèi, shǎo bīng wéi táng", "zh": "堂食兩位；飲品少冰微糖", "en": "Dine-in for 2; less ice, light sugar please." },
+      { "cat": "shopping", "local": "請問這裡可以刷卡或辦退稅嗎？", "phonetic": "Kěyǐ shuākǎ huò bàn tuìshuì ma?", "zh": "請問可以碌卡或退稅嗎？", "en": "Do you take cards or offer tax refund?" },
+      { "cat": "transit", "local": "請問捷運站怎麼走？", "phonetic": "Qǐngwèn jiéyùn zhàn zěnme zǒu?", "zh": "請問地鐵站點行？", "en": "How do I get to the MRT station?" },
+      { "cat": "emergency", "local": "請幫我報警／叫救護車！", "phonetic": "Qǐng bāng wǒ bàojǐng / jiào jiùhùchē!", "zh": "請幫我報警／叫白車！", "en": "Please call the police / an ambulance!" }
+    ]
+  },
+  "CN": {
+    "flag": "🇨🇳",
+    "names": { "zh-HK": "中國內地", "en": "China", "ja": "中国", "zh-CN": "中国内地", "ko": "중국" },
+    "speechLang": "zh-CN",
+    "langLabel": "普通話",
+    "quickFacts": {
+      "plug": "Type A / I (220V · 兩腳扁或三腳斜插)",
+      "tipping": "免小費",
+      "water": "自來水不可生飲，須煮沸或飲用瓶裝水",
+      "payment": "AlipayHK / 支付寶 / 微信支付幾乎覆蓋 99% 消費，出發前先綁卡實名",
+      "taxFree": "部分離境退稅商店單日滿 ¥500 可申請退稅"
+    },
+    "attractions": [
+      { "name": "重慶洪崖洞與李子壩輕軌", "en": "Hongya Cave", "city": "Chongqing", "lat": 29.5621, "lng": 106.5795, "tip": "晚間亮燈由千廝門大橋拍攝全景最震撼" },
+      { "name": "上海外灘與武康路", "en": "The Bund", "city": "Shanghai", "lat": 31.2402, "lng": 121.4905, "tip": "黃昏漫步萬國建築群賞陸家嘴燈光" },
+      { "name": "北京故宮與長城", "en": "Forbidden City", "city": "Beijing", "lat": 39.9163, "lng": 116.3972, "tip": "必須提前 7 天於官方小程式實名預約門票" },
+      { "name": "成都大熊貓基地", "en": "Chengdu Panda Base", "city": "Chengdu", "lat": 30.7377, "lng": 104.1449, "tip": "早上開園入內看大熊貓進食最活躍" }
+    ],
+    "foods": [
+      { "name": "重慶牛油老火鍋與小麵", "local": "重庆火锅・小面", "tip": "不能吃太辣可點「微微辣」或「鴛鴦鍋」" },
+      { "name": "上海生煎包與本幫菜", "local": "生煎包・红烧肉", "tip": "吃生煎先咬小口吸湯以免燙口" },
+      { "name": "北京烤鴨與涮羊肉", "local": "北京烤鸭", "tip": "熱門烤鴨店需提前透過大眾點評取號" },
+      { "name": "各地特色早茶與夜市燒烤", "local": "早茶・烧烤", "tip": "多數餐廳掃桌上 QR Code 點餐結帳" }
+    ],
+    "souvenirs": [
+      { "name": "重慶火鍋底料與陳麻花", "tip": "固體牛油底料須託運，勿放手提行李" },
+      { "name": "龍井／普洱／武夷岩茶與文創精品", "tip": "博物館文創店（故宮、三星堆）設計極受歡迎" },
+      { "name": "地方糕點（蝴蝶酥、稻香村、鮮花餅）", "tip": "鮮花餅保質期短建議臨離開前購買" }
+    ],
+    "etiquette": {
+      "dos": ["隨身攜帶回鄉證或護照，乘高鐵、入景點及辦入住皆需實名核驗", "提前安裝高德地圖／百度地圖與支付寶／微信並啟用乘車碼", "搭乘地鐵及高鐵須預留安檢時間"],
+      "donts": ["切勿在未經允許下拍攝軍事、邊檢或敏感設施", "勿帶超過 100Wh（約 27,000mAh）或無清晰標示的行動電源登機", "景區內避免輕信路邊拉客拼車或低價一日團"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "你好，请问一下", "phonetic": "Nǐ hǎo, qǐngwèn yīxià", "zh": "你好，請問一下", "en": "Hello, may I ask..." },
+      { "cat": "dining", "local": "麻烦要微辣，不要香菜。", "phonetic": "Máfán yào wēi là, bù yào xiāngcài.", "zh": "唔該微辣，走芫荽。", "en": "Mild spicy please, no cilantro." },
+      { "cat": "shopping", "local": "请问可以扫支付宝或微信吗？", "phonetic": "Kěyǐ sǎo Zhīfùbǎo huò Wēixìn ma?", "zh": "請問可以掃支付寶或微信嗎？", "en": "Can I pay with Alipay or WeChat Pay?" },
+      { "cat": "transit", "local": "师傅，麻烦去这个地址。", "phonetic": "Shīfu, máfán qù zhège dìzhǐ.", "zh": "司機師傅，唔該去呢個地址。", "en": "Driver, please take me to this address." },
+      { "cat": "emergency", "local": "请帮我报警（110）或叫救护车（120）！", "phonetic": "Qǐng bāng wǒ bàojǐng huò jiào jiùhùchē!", "zh": "請幫我報警（110）或叫救護車（120）！", "en": "Please call the police (110) or ambulance (120)!" }
+    ]
+  },
+  "HK": {
+    "flag": "🇭🇰",
+    "names": { "zh-HK": "香港", "en": "Hong Kong", "ja": "香港", "zh-CN": "香港", "ko": "홍콩" },
+    "speechLang": "zh-HK",
+    "langLabel": "粵語 / 廣東話",
+    "quickFacts": {
+      "plug": "Type G (220V · 英式三腳方插)",
+      "tipping": "茶餐廳免小費；酒樓與西餐廳多收 10% 加一服務費",
+      "water": "自來水建議煮沸或買樽裝水飲用",
+      "payment": "八達通 (Apple Pay / 實體卡) 與信用卡極普及；的士及小店備適量現金",
+      "taxFree": "香港為自由港，絕大多數消費品均免銷售稅"
+    },
+    "attractions": [
+      { "name": "太平山頂與凌霄閣", "en": "Victoria Peak", "city": "Hong Kong", "lat": 22.271, "lng": 114.15, "tip": "黃昏搭山頂纜車兼賞維港日夜雙景" },
+      { "name": "尖沙咀星光大道與天星小輪", "en": "Victoria Harbour", "city": "Hong Kong", "lat": 22.2932, "lng": 114.174, "tip": "每晚 20:00 幻彩詠香江，天星小輪高 CP 值必坐" },
+      { "name": "西九文化區 M+ 與香港故宮", "en": "West Kowloon", "city": "Hong Kong", "lat": 22.301, "lng": 114.1594, "tip": "海濱長廊看日落超寫意" },
+      { "name": "中環大館與石板街", "en": "Tai Kwun", "city": "Hong Kong", "lat": 22.2814, "lng": 114.1541, "tip": "歷史建築活化與半山扶手電梯一次串遊" }
+    ],
+    "foods": [
+      { "name": "港式點心與飲茶", "local": "一盅兩件（蝦餃、燒賣、叉燒包）", "tip": "老式茶樓與米芝蓮點心各有風味" },
+      { "name": "冰室茶餐廳（菠蘿油、絲襪奶茶、沙嗲牛麵）", "local": "茶餐廳", "tip": "繁忙時段常需「搭檯」，落單節奏明快" },
+      { "name": "港式燒味（叉燒、燒鵝、乳豬）", "local": "燒味飯", "tip": "中環、灣仔與深井燒鵝最具人氣" },
+      { "name": "雲吞麵與雞蛋仔", "local": "雲吞麵・雞蛋仔", "tip": "配紅醋吃竹昇銀絲細麵最地道" }
+    ],
+    "souvenirs": [
+      { "name": "珍妮曲奇小熊餅乾 / 蝴蝶酥", "tip": "認準尖沙咀及上環正店，避免買到代購高價品" },
+      { "name": "半島酒店月餅／茶葉與奇華老婆餅", "tip": "機場離境大堂亦可最後補貨" },
+      { "name": "本地手工辣椒油、XO 醬與涼果", "tip": "瓶裝醬料超過 100ml 必須託運" }
+    ],
+    "etiquette": {
+      "dos": ["港鐵付費區及車廂內嚴禁飲食", "扶手電梯靠右站立、急步請留左道（亦倡議企定握扶手）", "講「唔該」（勞煩／謝謝服務）與「多謝」（收到禮物）"],
+      "donts": ["切勿在室內公眾場所及公園禁煙區吸煙（重罰）", "茶餐廳午市高峰盡量點好菜再叫店員，免久佔座位", "攜帶電動滑板車或未申報電子煙入境屬違法"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "唔該晒／多謝晒", "phonetic": "M4 goi1 saai3 / Do1 ze6 saai3", "zh": "非常感謝（服務／禮物）", "en": "Thank you very much" },
+      { "cat": "dining", "local": "唔該，兩位，要一杯凍奶茶少甜。", "phonetic": "M4 goi1, loeng5 wai2, dung3 naai5 caa4 siu2 tim4.", "zh": "請問兩位，一杯凍奶茶少甜。", "en": "Table for 2, one iced milk tea less sweet please." },
+      { "cat": "dining", "local": "唔該埋單！", "phonetic": "M4 goi1 maai4 daan1!", "zh": "麻煩結帳！", "en": "Check please!" },
+      { "cat": "transit", "local": "師傅，唔該去呢個地址，前面有落。", "phonetic": "Si1 fu2, heoi3 ni1 go3 dei6 zi2, cin4 min6 jau5 lok6.", "zh": "司機麻煩去這裡，前面停車落車。", "en": "Driver, please go to this address; stop ahead please." },
+      { "cat": "emergency", "local": "救命呀！唔該幫我報警（999）！", "phonetic": "Gau3 meng6 aa3! Bong1 ngo5 bou3 ging2!", "zh": "救命！請幫我報警（999）！", "en": "Help! Please call 999!" }
+    ]
+  },
+  "MO": {
+    "flag": "🇲🇴",
+    "names": { "zh-HK": "澳門", "en": "Macau", "ja": "マカオ", "zh-CN": "澳门", "ko": "마카오" },
+    "speechLang": "zh-HK",
+    "langLabel": "粵語 / 葡萄牙語",
+    "quickFacts": {
+      "plug": "Type G (220V · 英式三腳方插)",
+      "tipping": "一般餐飲免小費，酒店多收 10% 服務費",
+      "water": "建議飲用瓶裝水或煮沸水",
+      "payment": "澳門元 (MOP) 與港幣 (HKD) 1:1 通用（找續多為 MOP）；支援支付寶／澳門通",
+      "taxFree": "自由港免銷售稅"
+    },
+    "attractions": [
+      { "name": "大三巴牌坊與議事亭前地", "en": "Ruins of St. Paul's", "city": "Macau", "lat": 22.1976, "lng": 113.5408, "tip": "旁邊戀愛巷與大炮台可一併漫步" },
+      { "name": "路氹金光大道與官也街", "en": "Taipa Village", "city": "Taipa", "lat": 22.1536, "lng": 113.5565, "tip": "手信街、龍環葡韻與度假村夜景集中地" },
+      { "name": "路環十月初五馬路", "en": "Coloane Village", "city": "Coloane", "lat": 22.1181, "lng": 113.5517, "tip": "安德魯餅店總店吃剛出爐葡撻" }
+    ],
+    "foods": [
+      { "name": "澳式葡撻（安德魯／瑪嘉烈）", "local": "葡撻", "tip": "熱辣焦糖蛋香外脆內嫩" },
+      { "name": "豬扒包與水蟹粥", "local": "豬扒包・水蟹粥", "tip": "官也街與舊城區名店林立" },
+      { "name": "土生葡國菜（非洲雞、馬介休球）", "local": "葡國菜", "tip": "融合粵葡香料的澳門獨有菜系" }
+    ],
+    "souvenirs": [
+      { "name": "杏仁餅、鳳凰卷與紫菜肉鬆蛋卷", "tip": "大三巴手信街與官也街可先試食再買" },
+      { "name": "葡撻禮盒", "tip": "乘船或金巴回港當日買最新鮮" }
+    ],
+    "etiquette": {
+      "dos": ["善用各大型酒店免費發財車穿梭口岸與路氹", "進入教堂與廟宇請保持安靜與衣著端莊", "留意港幣現金消費通常不補水，收到的 MOP 記得離境前用完"],
+      "donts": ["娛樂場內嚴禁拍照錄影且未滿 21 歲不得進入", "室內及指定街道禁煙區吸煙罰款極高", "切勿於娛樂場周邊進行非法兌換貨幣"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "唔該／Obrigado", "phonetic": "M4 goi1 / Oh-bree-GAH-doo", "zh": "謝謝（粵／葡）", "en": "Thank you (Cantonese / Portuguese)" },
+      { "cat": "dining", "local": "唔該要半打葡撻同兩杯凍檸茶。", "phonetic": "Bun3 daa1 pou4 taat1", "zh": "唔該要半打葡撻與兩杯凍檸茶。", "en": "Half a dozen egg tarts and two iced lemon teas please." },
+      { "cat": "transit", "local": "請問去官也街／港珠澳大橋口岸搭幾號巴士？", "phonetic": "Daap3 gei2 hou6 baa1 si2?", "zh": "請問搭幾號巴士？", "en": "Which bus goes to Taipa Village / HZMB Port?" },
+      { "cat": "emergency", "local": "唔該幫我打 999 報警！", "phonetic": "Bong1 ngo5 daa2 gau2 gau2 gau2!", "zh": "請幫我打 999 報警！", "en": "Please call 999 for emergency!" }
+    ]
+  }
+}

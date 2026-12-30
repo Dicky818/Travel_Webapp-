@@ -1305,6 +1305,173 @@ a.btn-primary {
   color: var(--text-secondary);
 }
 
+.phrase-row-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--bg-surface);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.phrase-row-card:hover {
+  border-color: var(--accent-primary);
+  background: #f8fbff;
+}
+
+.phrase-row-main {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Global Destination Guide & Emergency Hub */
+.guide-em-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guide-em-tile {
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border-light);
+}
+
+.guide-em-tile.police {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.guide-em-tile.fire {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.guide-em-tile.ambulance {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.guide-em-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.guide-em-dial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  color: #ffffff;
+  background: #dc2626;
+  transition: opacity 0.14s ease;
+}
+
+.guide-em-tile.fire .guide-em-dial {
+  background: #ea580c;
+}
+
+.guide-em-tile.ambulance .guide-em-dial {
+  background: #0b5cab;
+}
+
+.guide-em-dial:hover {
+  opacity: 0.9;
+}
+
+.guide-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.guide-fact-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guide-fact-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-primary);
+  margin-bottom: 3px;
+}
+
+.guide-etiquette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guide-etiquette-box {
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.guide-etiquette-box.dos {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.guide-etiquette-box.donts {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.guide-etiquette-box ul {
+  margin: 5px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-mission-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+@media (max-width: 520px) {
+  .guide-em-grid {
+    grid-template-columns: 1fr;
+  }
+  .guide-facts-grid,
+  .guide-etiquette-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Toast Notification */
 .toast-pill {
   position: fixed;

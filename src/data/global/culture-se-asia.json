@@ -1,0 +1,238 @@
+{
+  "TH": {
+    "flag": "🇹🇭",
+    "names": { "zh-HK": "泰國", "en": "Thailand", "ja": "タイ", "zh-CN": "泰国", "ko": "태국" },
+    "speechLang": "th-TH",
+    "langLabel": "ภาษาไทย",
+    "quickFacts": {
+      "plug": "Type A / B / C / O (220V · 多款插頭相容)",
+      "tipping": "非強制，但按摩、行李員與高級餐廳習慣給 ฿20–฿100 紙幣小費",
+      "water": "自來水不可生飲，只喝瓶裝水或封口冰飲",
+      "payment": "商場收信用卡；夜市、的士與街頭小食必備泰銖現金（多備小鈔）",
+      "taxFree": "有 VAT Refund 標誌商店同日滿 ฿2,000 可辦退稅"
+    },
+    "attractions": [
+      { "name": "曼谷大皇宮與玉佛寺", "en": "Grand Palace", "city": "Bangkok", "lat": 13.75, "lng": 100.4913, "tip": "嚴格衣著規定：必須長褲／過膝裙且不可無袖" },
+      { "name": "鄭王廟（黎明寺）", "en": "Wat Arun", "city": "Bangkok", "lat": 13.7437, "lng": 100.4888, "tip": "日落時分在對岸景觀餐廳拍剪影絕美" },
+      { "name": "恰圖恰週末市集", "en": "Chatuchak Weekend Market", "city": "Bangkok", "lat": 13.7999, "lng": 100.5504, "tip": "週末限定，建議早上抵達避開正午高溫" },
+      { "name": "清邁古城與雙龍寺", "en": "Wat Phra That Doi Suthep", "city": "Chiang Mai", "lat": 18.8049, "lng": 98.9216, "tip": "登素帖山鳥瞰清邁盆地" }
+    ],
+    "foods": [
+      { "name": "冬蔭功湯與泰式炒河", "local": "ต้มยำกุ้ง・ผัดไทย", "tip": "點菜可說「Mai Phet」要求不辣" },
+      { "name": "芒果糯米飯", "local": "ข้าวเหนียวมะม่วง", "tip": "3–6 月芒果季最香甜" },
+      { "name": "船麵與海南雞飯", "local": "ก๋วยเตี๋ยวเรือ・ข้าวมันไก่", "tip": "勝利紀念碑船麵每碗小巧可多試幾款" },
+      { "name": "火山排骨與泰式奶茶", "local": "เล้งแซ่บ・ชาไทย", "tip": "泰奶預設較甜，建議叫少甜" }
+    ],
+    "souvenirs": [
+      { "name": "手標泰式紅茶 (ChaTraMue) 與金枕頭榴槤乾", "tip": "Big C 超市一站掃貨並可辦退稅" },
+      { "name": "青草藥膏、鼻通 (Poy-Sian) 與香薰", "tip": "體積小巧極受親友歡迎" },
+      { "name": "BKK 曼谷包與本地設計師布袋", "tip": "切勿攜帶任何大麻相關零食或產品回港台／內地（屬嚴重刑責！）" }
+    ],
+    "etiquette": {
+      "dos": ["進入寺廟前脫鞋、衣著遮蓋肩膝", "使用 Grab / Bolt 叫車避免路邊拒跳錶爭議", "雙手合十（Wai）回應問候顯禮貌"],
+      "donts": ["切勿觸摸他人頭部或用腳指向佛像及人", "嚴禁對泰國皇室作出任何不敬言行或踩踏印有泰王肖像的鈔票", "女性切勿觸碰僧侶或其袈裟；電子煙在泰國屬違法"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "สวัสดีครับ / ค่ะ · ขอบคุณครับ / ค่ะ", "phonetic": "Sawasdee krap/ka · Khob khun krap/ka", "zh": "你好／謝謝（男用 krap／女用 ka）", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "ไม่เผ็ดครับ / ค่ะ", "phonetic": "Mai phet krap / ka", "zh": "唔要辣（不辣）", "en": "Not spicy please" },
+      { "cat": "dining", "local": "เก็บเงินด้วยครับ / ค่ะ", "phonetic": "Gep ngern duay krap / ka", "zh": "唔該埋單", "en": "Check please" },
+      { "cat": "shopping", "local": "ลดได้ไหมครับ / ค่ะ", "phonetic": "Lot dai mai krap / ka?", "zh": "請問可以平啲（減價）嗎？", "en": "Can you give a discount?" },
+      { "cat": "emergency", "local": "ช่วยด้วย! เรียกตำรวจให้หน่อย", "phonetic": "Chuay duay! Riak tamruat hai noi", "zh": "救命！請幫忙叫警察！", "en": "Help! Please call the police!" }
+    ]
+  },
+  "SG": {
+    "flag": "🇸🇬",
+    "names": { "zh-HK": "新加坡", "en": "Singapore", "ja": "シンガポール", "zh-CN": "新加坡", "ko": "싱가포르" },
+    "speechLang": "en-SG",
+    "langLabel": "English / 華語",
+    "quickFacts": {
+      "plug": "Type G (230V · 英式三腳方插)",
+      "tipping": "免小費（餐廳多已加收 10% 服務費＋9% GST）",
+      "water": "自來水符合 WHO 標準可直接飲用",
+      "payment": "Apple Pay / Visa / Mastercard 直接拍卡搭地鐵巴士，熟食中心帶少量現金",
+      "taxFree": "參與 eTRS 商店單筆滿 S$100 可於機場辦 GST 退稅"
+    },
+    "attractions": [
+      { "name": "濱海灣花園與金沙空中花園", "en": "Gardens by the Bay", "city": "Singapore", "lat": 1.2816, "lng": 103.8636, "tip": "每晚 19:45 & 20:45 擎天樹免費燈光音樂騷" },
+      { "name": "星耀樟宜雨漩渦", "en": "Jewel Changi Airport", "city": "Singapore", "lat": 1.3602, "lng": 103.9897, "tip": "抵離境預留 2 小時逛全球最高室內瀑布" },
+      { "name": "聖淘沙環球影城", "en": "Universal Studios Singapore", "city": "Singapore", "lat": 1.254, "lng": 103.8238, "tip": "搭 Sentosa Express 或跨海步道進入" },
+      { "name": "牛車水與甘榜格南哈芝巷", "en": "Haji Lane", "city": "Singapore", "lat": 1.3009, "lng": 103.859, "tip": "彩繪塗鴉街與蘇丹回教堂打卡" }
+    ],
+    "foods": [
+      { "name": "海南雞飯（天天／文東記）", "local": "Hainanese Chicken Rice", "tip": "麥士威熟食中心中午排隊極旺" },
+      { "name": "辣椒螃蟹配炸饅頭", "local": "Chilli Crab", "tip": "珍寶或無招牌海鮮建議提前訂座" },
+      { "name": "咖椰多士配半熟蛋與 Kopi", "local": "Kaya Toast & Kopi", "tip": "亞坤或吐司工坊必試南洋早餐" },
+      { "name": "肉骨茶與叻沙", "local": "Bak Kut Teh & Laksa", "tip": "松發潮州白胡椒湯底可免費無限添湯" }
+    ],
+    "souvenirs": [
+      { "name": "Bengawan Solo 斑蘭戚風蛋糕", "tip": "樟宜機場有分店，適合登機前手提買回" },
+      { "name": "IRVINS 鹹蛋黃魚皮與林志源肉乾", "tip": "肉乾切記各地海關肉類入境禁令，建議當地享用" },
+      { "name": "TWG 茶葉與 Bacha Coffee", "tip": "包裝華麗適合送禮" }
+    ],
+    "etiquette": {
+      "dos": ["小販中心用餐後務必自行將餐盤碗碟歸還回收架（否則可罰款！）", "看到桌上放紙巾包（Chope）表示已有人佔座", "地鐵巴士嚴禁飲食（連喝白開水也禁止）"],
+      "donts": ["禁止攜帶口香糖及電子煙入境（屬違法）", "禁止於地鐵攜帶榴槤及在非吸煙區吸煙", "切勿亂拋垃圾或橫過非斑馬線馬路（罰則極嚴）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Excuse me / Thank you very much", "phonetic": "English & Mandarin widely spoken", "zh": "英語及華語全境暢通", "en": "Excuse me / Thank you very much" },
+      { "cat": "dining", "local": "Kopi O Kosong / Teh C Siu Dai", "phonetic": "黑咖啡無糖 / 淡奶紅茶少甜", "zh": "南洋咖啡茶點單暗號（Kosong=無糖、Siu Dai=少甜）", "en": "Black coffee no sugar / Milk tea less sweet" },
+      { "cat": "dining", "local": "Is this seat taken?", "phonetic": "Chope = 放紙巾霸位", "zh": "請問這個位有人坐嗎？", "en": "Is this seat taken?" },
+      { "cat": "emergency", "local": "Please help! Call 999 (Police) or 995 (Ambulance).", "phonetic": "999 Police · 995 Fire/Ambulance", "zh": "請幫忙報警（999）或叫救護車（995）！", "en": "Please help! Call 999 or 995!" }
+    ]
+  },
+  "MY": {
+    "flag": "🇲🇾",
+    "names": { "zh-HK": "馬來西亞", "en": "Malaysia", "ja": "マレーシア", "zh-CN": "马来西亚", "ko": "말레이시아" },
+    "speechLang": "ms-MY",
+    "langLabel": "Bahasa Melayu / 華語 / 粵語",
+    "quickFacts": {
+      "plug": "Type G (240V · 英式三腳方插)",
+      "tipping": "免小費（餐廳多收 10% 服務費＋SST）",
+      "water": "自來水不可生飲，須煮沸或飲用瓶裝水",
+      "payment": "Grab、信用卡及 Touch 'n Go eWallet 普及；夜市小販帶令吉現金",
+      "taxFree": "大部分旅客消費免消費稅，指定商品依規範退稅"
+    },
+    "attractions": [
+      { "name": "吉隆坡雙子塔 (Petronas Towers)", "en": "Petronas Twin Towers", "city": "Kuala Lumpur", "lat": 3.1579, "lng": 101.7116, "tip": "KLCC 公園噴泉廣場拍夜景最佳" },
+      { "name": "黑風洞彩虹階梯", "en": "Batu Caves", "city": "Kuala Lumpur", "lat": 3.2379, "lng": 101.684, "tip": "注意保管隨身物品防野猴搶食" },
+      { "name": "檳城喬治市壁畫街", "en": "George Town", "city": "Penang", "lat": 5.4141, "lng": 100.3408, "tip": "世界文化遺產美食之都，華語粵語極通" },
+      { "name": "馬六甲雞場街與紅屋", "en": "Jonker Street", "city": "Malacca", "lat": 2.1951, "lng": 102.2484, "tip": "週五至週日傍晚夜市最熱鬧" }
+    ],
+    "foods": [
+      { "name": "椰漿飯與沙嗲串燒", "local": "Nasi Lemak & Satay", "tip": "國民早餐必配香辣參巴醬與炸江魚仔" },
+      { "name": "檳城炒粿條與亞參叻沙", "local": "Char Kway Teow & Assam Laksa", "tip": "炭火鑊氣十足，必加鮮蝦螄蚶" },
+      { "name": "巴生藥材肉骨茶", "local": "Bak Kut Teh", "tip": "濃郁黑藥材湯底配油條白飯" },
+      { "name": "貓山王榴槤與煎蕊", "local": "Musang King & Cendol", "tip": "6–8 月為榴槤主產季" }
+    ],
+    "souvenirs": [
+      { "name": "怡保舊街場白咖啡與 Beryl's 朱古力", "tip": "超市價格比景區實惠" },
+      { "name": "檳城淡汶餅與馬六甲椰糖", "tip": "留意保質期，適合即買即食" },
+      { "name": "千里追風油與肉骨茶湯包", "tip": "藥油屬液體須託運" }
+    ],
+    "etiquette": {
+      "dos": ["進入清真寺須脫鞋並依指示穿罩袍／頭巾", "與穆斯林遞物或握手使用右手", "搭 Grab 叫車方便安全又透明"],
+      "donts": ["切勿在清真餐廳攜帶豬肉或酒精飲品", "勿用左手遞食物或用食指直指他人", "留意手機與斜揹袋安全，靠馬路一側防飛車搶袋"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Terima kasih", "phonetic": "Teh-REE-mah KAH-seh", "zh": "謝謝（當地粵語／華語／英語亦極通）", "en": "Thank you" },
+      { "cat": "dining", "local": "Kurang manis / Tidak pedas", "phonetic": "Ku-rang ma-nis / Ti-dak pe-das", "zh": "少甜／不要辣", "en": "Less sweet / Not spicy" },
+      { "cat": "shopping", "local": "Berapa harga ini?", "phonetic": "Be-ra-pa har-ga i-ni?", "zh": "請問這個多少錢？", "en": "How much is this?" },
+      { "cat": "emergency", "local": "Tolong! Panggil polis (999)!", "phonetic": "To-long! Pang-gil po-lis!", "zh": "救命！請幫忙叫警察（999）！", "en": "Help! Please call the police (999)!" }
+    ]
+  },
+  "VN": {
+    "flag": "🇻🇳",
+    "names": { "zh-HK": "越南", "en": "Vietnam", "ja": "ベトナム", "zh-CN": "越南", "ko": "베트남" },
+    "speechLang": "vi-VN",
+    "langLabel": "Tiếng Việt",
+    "quickFacts": {
+      "plug": "Type A / C (220V · 兩腳扁或圓插)",
+      "tipping": "非強制，但包車司機、導遊與 Spa 習慣給 ₫50,000–₫100,000 小費",
+      "water": "自來水不可生飲，務必飲用封口瓶裝水",
+      "payment": "酒店與大型商場收信用卡；小店與街食以越南盾現金為主（小心零位數多別看錯！）",
+      "taxFree": "指定商店同日滿 ₫2,000,000 可於國際機場退 VAT"
+    },
+    "attractions": [
+      { "name": "河內三十六古街與還劍湖", "en": "Hoan Kiem Lake", "city": "Hanoi", "lat": 21.0288, "lng": 105.8522, "tip": "週末步行區熱鬧非凡，順遊火車街" },
+      { "name": "下龍灣海上喀斯特", "en": "Ha Long Bay", "city": "Quang Ninh", "lat": 20.9101, "lng": 107.1839, "tip": "預訂兩日一夜遊船體驗日落與獨木舟" },
+      { "name": "峴港巴拿山佛手金橋與會安古鎮", "en": "Hoi An Ancient Town", "city": "Hoi An", "lat": 15.8801, "lng": 108.338, "tip": "夜晚漫步秋盆河滿街彩色燈籠" },
+      { "name": "胡志明市粉紅教堂與咖啡公寓", "en": "Tan Dinh Church", "city": "Ho Chi Minh City", "lat": 10.789, "lng": 106.6908, "tip": "使用 Grab 叫車與外賣極方便" }
+    ],
+    "foods": [
+      { "name": "越南生牛肉河粉", "local": "Phở Bò", "tip": "配新鮮九層塔、青檸與生辣椒提鮮" },
+      { "name": "越式法包三文治", "local": "Bánh Mì", "tip": "外皮酥脆夾肝醬、烤肉與醃蘿蔔" },
+      { "name": "河內炭烤豬肉米線", "local": "Bún Chả", "tip": "酸甜魚露湯配炭香豬肉超開胃" },
+      { "name": "滴漏煉奶冰咖啡與蛋咖啡", "local": "Cà Phê Sữa Đá / Cà Phê Trứng", "tip": "越南咖啡濃度高，晚上慎飲防失眠" }
+    ],
+    "souvenirs": [
+      { "name": "帶皮炭燒腰果與中原 G7／滴漏咖啡", "tip": "超市（Lotte Mart / Go!）明碼實價免講價" },
+      { "name": "Marou 越南精品朱古力與蓮子茶", "tip": "包裝設計精美適合送禮" },
+      { "name": "綠豆糕與手工編織藤包", "tip": "傳統市場買手工藝記得先禮貌議價" }
+    ],
+    "etiquette": {
+      "dos": ["過馬路時保持穩定慢速前進，切勿突然停步或折返讓電單車難以預判", "付越南盾時仔細核對面額（₫20,000 與 ₫500,000 皆為藍色！）", "使用 Grab 叫車並核對車牌"],
+      "donts": ["切勿在馬路邊邊走邊舉高手機拍照（提防飛車黨搶奪）", "搭計程車避開不明私牌車，認明 Vinasun / Mai Linh 或直接用 Grab", "勿隨意觸碰孩童頭部或對軍警設施拍照"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Xin chào / Cảm ơn", "phonetic": "Sin chow / Gahm uhn", "zh": "你好／謝謝", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "Tính tiền giúp tôi", "phonetic": "Tin tee-en zoop toy", "zh": "唔該埋單", "en": "Check please" },
+      { "cat": "dining", "local": "Không cay / Không rau mùi", "phonetic": "Kong kai / Kong zow moo-ee", "zh": "不要辣／不要芫荽", "en": "No spicy / No cilantro" },
+      { "cat": "shopping", "local": "Cái này bao nhiêu tiền?", "phonetic": "Kai nai bow nyew tee-en?", "zh": "請問這個多少錢？", "en": "How much is this?" },
+      { "cat": "emergency", "local": "Cứu tôi! Gọi cảnh sát (113)!", "phonetic": "Koo toy! Goy kahn saht!", "zh": "救命！請幫忙叫警察（113）！", "en": "Help! Call the police (113)!" }
+    ]
+  },
+  "ID": {
+    "flag": "🇮🇩",
+    "names": { "zh-HK": "印尼", "en": "Indonesia", "ja": "インドネシア", "zh-CN": "印度尼西亚", "ko": "인도네시아" },
+    "speechLang": "id-ID",
+    "langLabel": "Bahasa Indonesia",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "餐廳多收服務費；包車司機、導遊與 Spa 建議給 Rp 50,000–100,000 小費",
+      "water": "絕對不可生飲自來水，刷牙亦建議視腸胃狀況用樽裝水（防 Bali Belly）",
+      "payment": "旅遊區酒店收信用卡；小店與寺廟門票必備印尼盾現金",
+      "taxFree": "峇里島另徵外國旅客旅遊稅，入境前可於官方 Love Bali 網上繳付"
+    },
+    "attractions": [
+      { "name": "烏布德哥拉朗梯田與聖猴森林", "en": "Tegallalang Rice Terrace", "city": "Bali", "lat": -8.4312, "lng": 115.2793, "tip": "清晨避開旅遊團與酷熱" },
+      { "name": "海神廟與烏魯瓦圖斷崖廟", "en": "Tanah Lot", "city": "Bali", "lat": -8.6212, "lng": 115.0868, "tip": "日落退潮景色與 Kecak 火舞表演" },
+      { "name": "佩尼達島精靈墜崖 (Kelingking)", "en": "Kelingking Beach", "city": "Nusa Penida", "lat": -8.7509, "lng": 115.4733, "tip": "搭快艇跳島，下海灘步道陡峭量力而為" }
+    ],
+    "foods": [
+      { "name": "印尼炒飯與炒麵", "local": "Nasi Goreng / Mie Goreng", "tip": "配沙嗲串、荷包蛋與蝦片經典不敗" },
+      { "name": "峇里脆皮烤乳豬飯", "local": "Babi Guling", "tip": "烏布經典非清真特色名菜" },
+      { "name": "髒鴨餐與加多加多沙律", "local": "Bebek Bengil / Gado-Gado", "tip": "田園景觀餐廳享受慢活午後" }
+    ],
+    "souvenirs": [
+      { "name": "峇里咖啡豆、手工天然香皂與編織藤包", "tip": "烏布市集購物建議溫和議價" },
+      { "name": "Ellips 護髮膠囊與印尼蝦片", "tip": "超市貨源齊全且價格透明" }
+    ],
+    "etiquette": {
+      "dos": ["進入印度教寺廟必須圍沙龍 (Sarong) 與腰帶", "兌換印尼盾請去正規銀行或官方授權換匯店，現場點清", "使用 Grab / Gojek 叫車或預訂正規包車"],
+      "donts": ["切勿踩踏路邊地上的花籃祭品 (Canang Sari)", "勿用左手遞物或碰觸他人頭部", "飲用路邊冰塊前確認使用衛生製冰，隨身備腸胃藥"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Terima kasih", "phonetic": "Teh-REE-mah KAH-seh", "zh": "謝謝", "en": "Thank you" },
+      { "cat": "dining", "local": "Tidak pedas / Minta bon", "phonetic": "Ti-dak pe-das / Min-ta bon", "zh": "不要辣／麻煩結帳", "en": "Not spicy / Bill please" },
+      { "cat": "shopping", "local": "Berapa harganya?", "phonetic": "Be-ra-pa har-ga-nya?", "zh": "請問多少錢？", "en": "How much is it?" },
+      { "cat": "emergency", "local": "Tolong! Panggil polisi (110 / 112)!", "phonetic": "To-long! Pang-gil po-li-si!", "zh": "救命！請幫忙報警（110 / 112）！", "en": "Help! Call the police (110 / 112)!" }
+    ]
+  },
+  "PH": {
+    "flag": "🇵🇭",
+    "names": { "zh-HK": "菲律賓", "en": "Philippines", "ja": "フィリピン", "zh-CN": "菲律宾", "ko": "필리핀" },
+    "speechLang": "en-PH",
+    "langLabel": "English / Tagalog",
+    "quickFacts": {
+      "plug": "Type A / B (220V · 兩腳扁插)",
+      "tipping": "餐廳常含服務費，導遊與船員習慣給予 ₱100–₱200 小費",
+      "water": "自來水不可生飲，只飲用樽裝水",
+      "payment": "馬尼拉與宿霧商場收信用卡；跳島與小店必備披索現金",
+      "taxFree": "部分離島航段可能現場收取機場或碼頭環境稅，請預留現金"
+    },
+    "attractions": [
+      { "name": "宿霧薄荷島巧克力山與眼鏡猴", "en": "Chocolate Hills", "city": "Bohol", "lat": 9.8297, "lng": 124.1397, "tip": "與眼鏡猴合照切勿開閃光燈並保持安靜" },
+      { "name": "長灘島白沙灘", "en": "White Beach Boracay", "city": "Boracay", "lat": 11.9614, "lng": 121.9248, "tip": "日落風帆極具代表性，禁止沙灘抽煙飲酒" },
+      { "name": "巴拉望愛妮島瀉湖", "en": "El Nido Lagoons", "city": "Palawan", "lat": 11.1784, "lng": 119.3894, "tip": "必報 Tour A 划獨木舟探索大瀉湖" }
+    ],
+    "foods": [
+      { "name": "宿霧脆皮烤乳豬", "local": "Cebu Lechon", "tip": "免沾醬已充滿香茅與蒜香" },
+      { "name": "菲式鐵板碎肉與酸湯", "local": "Sisig & Sinigang", "tip": "配蒜香炒飯超下飯" },
+      { "name": "紫薯雜果刨冰", "local": "Halo-Halo", "tip": "海島消暑必試國民甜品" }
+    ],
+    "souvenirs": [
+      { "name": "7D 宿霧芒果乾與蕉片", "tip": "各大超市常備大包裝" },
+      { "name": "純天然冷壓椰子油", "tip": "液體超 100ml 需託運" }
+    ],
+    "etiquette": {
+      "dos": ["英語極為流利溝通無礙；加說 'Salamat po'（謝謝）備受歡迎", "市區叫車優先使用 Grab 避免議價糾紛", "下海浮潛使用海洋友善防曬保護珊瑚礁"],
+      "donts": ["切勿在長灘島沙灘吸煙、飲酒或帶走貝殼白沙", "夜間避免單獨前往偏僻街區，保管好隨身物品", "參觀眼鏡猴切忌開閃光燈或大聲喧嘩"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Salamat po / Kumusta", "phonetic": "Sa-LA-mat po / Ku-MUS-ta", "zh": "非常感謝／你好", "en": "Thank you (polite) / How are you?" },
+      { "cat": "shopping", "local": "Magkano po ito?", "phonetic": "Mag-KA-no po i-to?", "zh": "請問這個多少錢？", "en": "How much is this?" },
+      { "cat": "dining", "local": "Bill out, please.", "phonetic": "當地常用結帳英文說法", "zh": "唔該埋單", "en": "Check please" },
+      { "cat": "emergency", "local": "Tulong! Please call 911!", "phonetic": "TOO-long! Call 911", "zh": "救命！請幫忙打 911！", "en": "Help! Please call 911!" }
+    ]
+  }
+}

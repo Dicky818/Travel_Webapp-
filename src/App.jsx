@@ -51,6 +51,7 @@ import { extractTripsFromJsonText, getDefaultCurrencyForCountry } from './utils/
 export default function App() {
   const [appState, setAppState] = useState(() => loadAppState());
   const [activeTab, setActiveTab] = useState('itinerary');
+  const [guideSubTab, setGuideSubTab] = useState('emergency');
   const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
@@ -853,16 +854,28 @@ export default function App() {
               <DestinationGuidePanel
                 lang={lang}
                 trip={activeTrip}
-                homePassports={appState.userProfile?.homePassports || []}
-                onUpdateHomePassports={(nextPassports) =>
+                userProfile={appState.userProfile}
+                initialSubTab={guideSubTab}
+                onUpdateUserProfile={(nextProfile) =>
                   setAppState((prev) => ({
                     ...prev,
                     userProfile: {
                       ...(prev.userProfile || {}),
-                      homePassports: nextPassports,
+                      ...nextProfile,
                     },
                   }))
                 }
+                onLocatePlace={({ lat, lng, zoom = 15 }) => {
+                  setFocusTarget({ lat, lng, zoom });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onAddWishlistItem={(stopObj) =>
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    wishlist: [stopObj, ...(tr.wishlist || [])],
+                  }))
+                }
+                onNotify={notify}
               />
             )}
 
@@ -1001,6 +1014,11 @@ export default function App() {
                   setAppState((prev) => ({ ...prev, customJpyPerHkd: val }))
                 }
                 onRefreshFx={() => fetchLiveFxFromHkd(true).then(setFxState)}
+                onOpenGuideCulture={() => {
+                  setGuideSubTab('culture');
+                  setActiveTab('guide');
+                  setMobileView('panel');
+                }}
               />
             )}
 

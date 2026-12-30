@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v2.3.0';
+export const APP_VERSION = 'v2.4.0';
 export const APP_RELEASE_DATE = '2026-12-30';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v2.4.0',
+    date: '2026-12-30',
+    title: {
+      'zh-HK': 'Phase 2 當地安全與文化中心：203 國離線警消、多國籍使領館、SOS 工具卡與 28 國語音片語',
+      en: 'Phase 2 Destination Safety & Culture Hub: 203-Country Emergency Numbers, Multi-Passport Embassies, SOS Kit & 28-Country Voice Guides',
+      ja: 'Phase 2 現地安全＆文化ハブ：203カ国緊急番号・多国籍大使館・SOSキット・28カ国音声フレーズ',
+      'zh-CN': 'Phase 2 当地安全与文化中心：203 国离线警消、多国籍使领馆、SOS 工具卡与 28 国语音短语',
+      ko: 'Phase 2 현지 안전·문화 허브: 203개국 긴급번호, 다국적 대사관, SOS 키트 및 28개국 음성 가이드',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '內建 **203 國官方核實離線緊急號碼庫**（整合 OpenPOL 與 EmergencyNumbersAPI 並校準 28 熱門國旅客多語熱線如日本 JNTO、`#9110`、韓國 `1330`、泰國 `1155`、澳洲 `000`），嚴守 P0 安全原則絕不對未知地區預設 `911`，並標註核實日期與官方來源',
+          en: 'Bundled **203-country verified offline emergency numbers** (merging OpenPOL + EmergencyNumbersAPI + 28 audited tourist hotlines like Japan JNTO/`#9110`, Korea `1330`, Thailand `1155`, Australia `000`), enforcing P0 zero-`911`-fallback safety with verification dates & official source links',
+          ja: '**世界203カ国の検証済みオフライン緊急番号**（OpenPOL＋EmergencyNumbersAPI＋主要28カ国多言語窓口：日本 JNTO/`#9110`・韓国 `1330`・タイ `1155`・豪州 `000` 等）を収録。未確認地域への `911` 自動割当禁止＆公式ソース・確認日を明示',
+          'zh-CN': '内置 **203 国官方核实离线紧急号码库**（整合 OpenPOL 与 EmergencyNumbersAPI 并校准 28 热门国旅客多语热线如日本 JNTO、`#9110`、韩国 `1330`、泰国 `1155`、澳洲 `000`），严守 P0 安全原则绝不对未知地区默认 `911`，并标注核实日期与官方来源',
+          ko: '**전 세계 203개국 검증된 오프라인 긴급번호 DB**(OpenPOL + EmergencyNumbersAPI + 주요 28개국 여행자 핫라인: 일본 JNTO/`#9110`, 한국 `1330`, 태국 `1155`, 호주 `000` 등) 탑재. 미확인 지역 `911` 기본값 금지 및 공식 출처·확인일 표기',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '升級**多國籍護照使領館配對與現場 SOS 工具卡**：支援 10 國籍雙重護照多選、駐日／泰／韓／英／星／澳／德／加／法已核實使領館一鍵撥號與地圖定位（其餘地區提供官方使領館名錄與 Google Maps 搜尋，絕不捏造電話），並加入 **GPS 座標複製、全螢幕當地求救卡與本機旅遊保險／醫療備註卡**',
+          en: 'Added **multi-passport local embassy matching & Field SOS Toolkit**: 10-passport multi-select with verified local missions (1-tap call & map locate, plus official ministry directory / Maps fallback without fabricated numbers), **live GPS coordinate copy, full-screen local SOS card & local-only travel insurance/medical card**',
+          ja: '**多国籍パスポート別・在外公館マッチング＆現地SOSツール**を搭載：10カ国パスポート複数選択、主要国の検証済み大使館・領事館ワンタップ発信＆地図表示（未収録地域は公式一覧／マップ検索へ案内）、**GPS座標コピー・全画面SOSカード・端末内保険メモ**を追加',
+          'zh-CN': '升级**多国籍护照使领馆配对与现场 SOS 工具卡**：支持 10 国籍双重护照多选、驻日/泰/韩/英/新/澳/德/加/法已核实使领馆一键拨号与地图定位（其余地区提供官方使领馆名录与 Google Maps 搜索，绝不编造电话），并加入 **GPS 坐标复制、全屏当地求救卡与本机旅游保险/医疗备注卡**',
+          ko: '**다국적 여권별 현지 공관 매칭 및 현장 SOS 도구함** 추가: 10개국 여권 복수 선택, 주요국 검증된 대사관 원탭 통화·지도 위치(미수록 조합은 공식 디렉터리·지도 검색 연결), **GPS 좌표 복사·전체화면 SOS 카드·기기 내 여행보험/의료 메모** 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '推出 **Tier-1 28 國深度離線旅遊文化與多語發音片語**（東亞 6／東南亞 6／歐洲 10／美加澳紐中東 6，按需分塊載入）：涵蓋插座小費退稅、必去景點（一鍵定位與加入口袋清單）、地道美食、手信禁忌、禮儀 Do/Don\'t 與 **Web Speech API 當地發音片語卡**（日本完整合併 22 張經典指指通卡）；其餘 175 國自動透過 REST Countries + Wikipedia 載入線上旅行概覽（快取 7 天）',
+          en: 'Launched **Tier-1 28-country offline culture & voice phrasebook packs** (lazy regional chunks covering plugs/tipping/tax-free, iconic sights with 1-tap map locate & wishlist add, famous food, souvenirs, etiquette & **Web Speech API pronunciation**; Japan merges all 22 classic phrase cards) plus **Tier-2 REST Countries + Wikipedia online overview** (7-day cache) for 175+ other countries',
+          ja: '**Tier-1 主要28カ国のオフライン旅行文化＆音声フレーズパック**（地域別遅延読込：電源・チップ・免税・名所ワンタップ地図／候補追加・ご当地グルメ・お土産・マナー・**Web Speech API 発音**、日本は定番22カードを統合）＋その他175カ国向け **REST Countries＋Wikipedia 概要**（7日間キャッシュ）を実装',
+          'zh-CN': '推出 **Tier-1 28 国深度离线旅游文化与多语发音短语**（东亚 6／东南亚 6／欧洲 10／美加澳新中东 6，按需分块加载）：涵盖插座小费退税、必去景点（一键定位与加入口袋清单）、地道美食、伴手礼禁忌、礼仪 Do/Don\'t 与 **Web Speech API 当地发音短语卡**（日本完整合并 22 张经典指指通卡）；其余 175 国自动通过 REST Countries + Wikipedia 加载在线旅行概览（缓存 7 天）',
+          ko: '**Tier-1 주요 28개국 오프라인 여행 문화 및 음성 회화 팩**(지역별 지연 로딩: 플러그·팁·면세·명소 원탭 지도/위시리스트 추가·대표 음식·기념품·에티켓·**Web Speech API 발음**, 일본은 기존 22카드 통합) 및 기타 175개국 **REST Countries + Wikipedia 온라인 개요**(7일 캐시) 출시',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '整合「工具箱」舊版僅限日文片語區塊為一鍵跳轉至新版 28 國語音指南，並新增專案專屬 Skill `destination-safety-culture-guide` 規範安全與資料管線',
+          en: 'Consolidated the legacy Japan-only phrasebook in Tools into a shortcut to the upgraded 28-country Local Guide phrasebook, and added the `destination-safety-culture-guide` workspace skill',
+          ja: 'ツール内の旧日本語限定フレーズ欄を28カ国対応「現地ガイド」へのショートカットに統合し、専用スキル `destination-safety-culture-guide` を追加',
+          'zh-CN': '整合“工具箱”旧版仅限日文短语区块为一键跳转至新版 28 国语音指南，并新增项目专属 Skill `destination-safety-culture-guide` 规范安全与数据管线',
+          ko: '도구함의 구 일본어 전용 회화 영역을 28개국 음성 지원 현지 가이드 바로가기로 통합하고 `destination-safety-culture-guide` 워크스페이스 스킬을 추가',
+        },
+      },
+    ],
+  },
   {
     version: 'v2.3.0',
     date: '2026-12-30',

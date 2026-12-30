@@ -1,0 +1,225 @@
+{
+  "US": {
+    "flag": "🇺🇸",
+    "names": { "zh-HK": "美國", "en": "United States", "ja": "アメリカ", "zh-CN": "美国", "ko": "미국" },
+    "speechLang": "en-US",
+    "langLabel": "English (US)",
+    "quickFacts": {
+      "plug": "Type A / B (120V · 兩腳扁或三腳插)",
+      "tipping": "強烈小費文化：堂食餐廳一般給稅前 18%–22%、的士/Uber 15%、行李員 US$2/件",
+      "water": "大多數城市自來水可直接飲用，餐廳預設免費提供冰水",
+      "payment": "信用卡與 Apple Pay 極度普及（標價一律未含消費稅，結帳時另加）",
+      "taxFree": "美國無全國統一退稅（俄勒岡、德拉瓦、蒙大拿等免稅州購物零消費稅）"
+    },
+    "attractions": [
+      { "name": "紐約時代廣場與中央公園", "en": "Central Park & Times Square", "city": "New York", "lat": 40.758, "lng": -73.9855, "tip": "自由女神登島與百老匯劇目建議提前訂票" },
+      { "name": "三藩市金門大橋", "en": "Golden Gate Bridge", "city": "San Francisco", "lat": 37.8199, "lng": -122.4783, "tip": "海邊風大且常起霧，記得帶防風外套" },
+      { "name": "洛杉磯好萊塢與聖塔莫尼卡", "en": "Santa Monica Pier", "city": "Los Angeles", "lat": 34.0094, "lng": -118.4973, "tip": "66 號公路終點看太平洋日落" },
+      { "name": "大峽谷國家公園", "en": "Grand Canyon", "city": "Arizona", "lat": 36.1069, "lng": -112.1129, "tip": "遊多個國家公園必買 US$80 一車年票 (America the Beautiful)" }
+    ],
+    "foods": [
+      { "name": "美式漢堡（In-N-Out / Shake Shack）", "local": "Burgers & Animal Style Fries", "tip": "In-N-Out 隱藏菜單必點 Animal Style" },
+      { "name": "紐約熟成牛排與貝果", "local": "Dry-Aged Steak & Bagel", "tip": "著名牛排館需提前 1 個月預約" },
+      { "name": "波士頓龍蝦卷與新英格蘭蛤蜊濃湯", "local": "Lobster Roll & Clam Chowder", "tip": "東岸漁港必嚐鮮甜" }
+    ],
+    "souvenirs": [
+      { "name": "Trader Joe's 帆布袋、零食與美式保健品", "tip": "超市特色帆布袋與香料平價搶手" },
+      { "name": "美國 Outlet 品牌服飾鞋履", "tip": "留意各州消費稅差異，德州與路易斯安那部分商場支援退稅" }
+    ],
+    "etiquette": {
+      "dos": ["帳單與標價未含稅與小費，預留約 25–30% 額外預算", "自駕遇 STOP 標誌必須完全停穩 3 秒再走；見校巴閃紅燈雙向皆須停讓", "自駕切勿將任何行李或背囊留在車廂可見處（嚴防砸車偷竊！）"],
+      "donts": ["切勿在餐廳忘記給小費（侍應薪資高度依賴小費）", "勿在公共街頭手持開啟的酒精飲品（未滿 21 歲禁購酒）", "被警車截停時雙手保持放於軚盤可見位置，切勿擅自下車或伸手進手套箱"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Hi, how's it going? / Have a great day!", "phonetic": "美式日常親切問候", "zh": "你好！祝你今日愉快！", "en": "Hi! Have a great day!" },
+      { "cat": "dining", "local": "For here or to go? — To go, please.", "phonetic": "For here=堂食 · To go=外賣", "zh": "堂食定外賣？— 唔該外賣。", "en": "To go, please." },
+      { "cat": "dining", "local": "Could I get a to-go box and the check?", "phonetic": "美式份量大，打包剩菜非常普遍", "zh": "請問可以給我外賣盒並埋單嗎？", "en": "To-go box and check please." },
+      { "cat": "emergency", "local": "Emergency! Please call 911 immediately!", "phonetic": "911 Police / Fire / Ambulance", "zh": "緊急事故！請立刻打 911！", "en": "Emergency! Call 911!" }
+    ]
+  },
+  "CA": {
+    "flag": "🇨🇦",
+    "names": { "zh-HK": "加拿大", "en": "Canada", "ja": "カナダ", "zh-CN": "加拿大", "ko": "캐나다" },
+    "speechLang": "en-CA",
+    "langLabel": "English / Français",
+    "quickFacts": {
+      "plug": "Type A / B (120V · 兩腳扁或三腳插)",
+      "tipping": "堂食餐廳習慣給稅前 15%–20% 小費，刷卡機多內設百分比選項",
+      "water": "自來水潔淨可直接飲用",
+      "payment": "信用卡與 Apple Pay 極普及；商品標價不含聯邦/省稅 (GST/PST/HST)",
+      "taxFree": "加拿大目前已取消一般遊客離境購物退稅"
+    },
+    "attractions": [
+      { "name": "班夫國家公園露易絲湖", "en": "Lake Louise", "city": "Banff", "lat": 51.4254, "lng": -116.1773, "tip": "夢蓮湖僅限接駁巴士進入，旺季須提前網上搶位" },
+      { "name": "溫哥華史丹利公園與格蘭維爾島", "en": "Stanley Park", "city": "Vancouver", "lat": 49.3043, "lng": -123.1443, "tip": "租單車沿 9 公里海堤環遊" },
+      { "name": "尼亞加拉瀑布", "en": "Niagara Falls", "city": "Ontario", "lat": 43.0896, "lng": -79.0849, "tip": "加拿大側視野最完整，搭遊船穿雨衣近距離感受水霧" },
+      { "name": "黃刀鎮極光", "en": "Yellowknife", "city": "NWT", "lat": 62.454, "lng": -114.3718, "tip": "8–9 月秋極光與 12–3 月冬極光皆是全球頂級觀測地" }
+    ],
+    "foods": [
+      { "name": "芝士肉汁薯條", "local": "Poutine", "tip": "魁北克發源國民邪惡美食" },
+      { "name": "溫哥華即撈珍寶蟹與三文魚", "local": "Dungeness Crab & Wild Salmon", "tip": "列治文與市中心海港鮮味滿分" },
+      { "name": "Tim Hortons 咖啡配炸麵糰球", "local": "Double-Double & Timbits", "tip": "國民平價咖啡店遍佈街頭" }
+    ],
+    "souvenirs": [
+      { "name": "100% 純楓糖漿與楓葉忌廉餅乾", "tip": "液體楓糖漿超過 100ml 必須託運" },
+      { "name": "加拿大冰酒 (VQA Icewine) 與 Lululemon / Arc'teryx", "tip": "本地發源品牌款式齊全" }
+    ],
+    "etiquette": {
+      "dos": ["極度禮貌且常說 'Sorry' 與 'Thank you'，順手為身後人扶門", "入山區公園切勿接近或餵食野生熊與麋鹿，備防熊噴霧", "免簽國籍搭機入境前記得辦好 eTA 電子旅行授權"],
+      "donts": ["切勿在餐廳忘記給小費", "魁北克省（蒙特利爾、魁北克城）先說 'Bonjour' 會更受歡迎", "切勿攜帶加拿大合法之大麻製品出境（嚴格違法！）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Hi / Bonjour! Thank you so much.", "phonetic": "英法雙語國家", "zh": "你好／非常感謝。", "en": "Hi / Bonjour! Thank you." },
+      { "cat": "dining", "local": "Could I get a Double-Double and the bill, please?", "phonetic": "Double-Double = 雙奶雙糖咖啡", "zh": "請給我雙奶雙糖咖啡／唔該埋單。", "en": "Coffee & check please." },
+      { "cat": "emergency", "local": "Help! Please call 911!", "phonetic": "911 Police / Fire / Ambulance", "zh": "救命！請幫忙打 911！", "en": "Help! Call 911!" }
+    ]
+  },
+  "AU": {
+    "flag": "🇦🇺",
+    "names": { "zh-HK": "澳洲", "en": "Australia", "ja": "オーストラリア", "zh-CN": "澳大利亚", "ko": "호주" },
+    "speechLang": "en-AU",
+    "langLabel": "English (AU)",
+    "quickFacts": {
+      "plug": "Type I (230V · 三腳八字扁插)",
+      "tipping": "免小費（週末與公眾假期部分餐廳會加收 10–15% Surcharge）",
+      "water": "自來水潔淨可直接飲用",
+      "payment": "Apple Pay / Contactless 極普及（悉尼可直接拍卡搭渡輪火車）",
+      "taxFree": "離境前 60 日內於同一 ABN 商戶滿 A$300 可用 TRS App 辦 10% GST 退稅"
+    },
+    "attractions": [
+      { "name": "悉尼歌劇院與海港大橋", "en": "Sydney Opera House", "city": "Sydney", "lat": -33.8568, "lng": 151.2153, "tip": "搭渡輪往 Manly 途中拍歌劇院與大橋同框最美" },
+      { "name": "墨爾本大洋路十二門徒石", "en": "Twelve Apostles", "city": "Victoria", "lat": -38.6659, "lng": 143.1048, "tip": "全球最美濱海公路，日落金光閃耀" },
+      { "name": "大堡礁凱恩斯", "en": "Great Barrier Reef", "city": "Cairns", "lat": -16.9186, "lng": 145.7781, "tip": "搭雙體船出海浮潛與深潛" }
+    ],
+    "foods": [
+      { "name": "墨爾本澳白咖啡與早午餐", "local": "Flat White & Smashed Avo", "tip": "澳洲咖啡文化世界頂尖，多數咖啡店下午 3–4 點便打烊" },
+      { "name": "悉尼魚市場鮮蠔與龍蝦", "local": "Sydney Rock Oysters", "tip": "上午到訪海鮮最齊全" },
+      { "name": "澳式肉批與袋鼠肉排", "local": "Aussie Meat Pie", "tip": "國民暖心小食" }
+    ],
+    "souvenirs": [
+      { "name": "Tim Tam 餅乾、Lucas 木瓜霜與綿羊油", "tip": "Chemist Warehouse 與 Coles / Woolworths 最抵買" },
+      { "name": "麥蘆卡蜂蜜、澳洲葡萄酒與 Aesop", "tip": "單店滿 A$300 善用 TRS 退稅" }
+    ],
+    "etiquette": {
+      "dos": ["澳洲海關生物安全檢查全球最嚴格：任何食物、茶葉、中藥、木製品務必誠實申報（漏報即罰數千澳元！）", "海灘游泳務必在紅黃旗之間 (Swim between the flags)", "強紫外線地區全年塗高倍防曬"],
+      "donts": ["切勿遺忘申請 ETA 電子簽證 (AustralianETA App)", "緊急號碼是 000（非 911！）", "自駕夜間郊區小心袋鼠衝出馬路，盡量避免入夜趕長途"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "G'day! No worries, mate!", "phonetic": "澳式親切招呼與「沒關係／不用客氣」", "zh": "你好！沒問題／不用客氣！", "en": "Hello! No worries!" },
+      { "cat": "dining", "local": "Could I get a Flat White to take away?", "phonetic": "Take away = 外賣（非 to go）", "zh": "請給我一杯外帶 Flat White 咖啡。", "en": "One takeaway Flat White please." },
+      { "cat": "emergency", "local": "Emergency! Please call Triple Zero (000)!", "phonetic": "000 Police / Fire / Ambulance", "zh": "緊急事故！請打 000！", "en": "Emergency! Call 000!" }
+    ]
+  },
+  "NZ": {
+    "flag": "🇳🇿",
+    "names": { "zh-HK": "紐西蘭", "en": "New Zealand", "ja": "ニュージーランド", "zh-CN": "新西兰", "ko": "뉴질랜드" },
+    "speechLang": "en-NZ",
+    "langLabel": "English / Te Reo Māori",
+    "quickFacts": {
+      "plug": "Type I (230V · 三腳八字扁插，與澳洲相同)",
+      "tipping": "免小費",
+      "water": "自來水極純淨可直接飲用",
+      "payment": "信用卡與感應支付極普及（部分小店收 1.5–2% 信用卡附加費）",
+      "taxFree": "紐西蘭無市區購物離境退稅（僅機場免稅店免稅）"
+    },
+    "attractions": [
+      { "name": "皇后鎮與瓦卡蒂普湖", "en": "Queenstown", "city": "South Island", "lat": -45.0312, "lng": 168.6626, "tip": "極限運動與冰川景致首都，搭 Skyline 纜車看全景" },
+      { "name": "米爾福德峽灣", "en": "Milford Sound", "city": "Fiordland", "lat": -44.6414, "lng": 167.8974, "tip": "雨天百條瀑布齊發反而更壯觀，冬季需注意雪鏈規定" },
+      { "name": "蒂卡波湖好牧羊人教堂", "en": "Lake Tekapo", "city": "Canterbury", "lat": -44.0047, "lng": 170.4771, "tip": "國際暗空保護區，銀河星空美得屏息" },
+      { "name": "哈比屯電影村", "en": "Hobbiton Movie Set", "city": "Matamata", "lat": -37.8721, "lng": 175.6829, "tip": "魔戒迷朝聖地，必須提前預約導賞團" }
+    ],
+    "foods": [
+      { "name": "皇后鎮 Fergburger 巨無霸漢堡", "local": "Fergburger", "tip": "先電話預訂免排 45 分鐘長龍" },
+      { "name": "紐西蘭綠唇青口與草飼羊排", "local": "Green-lipped Mussels & Lamb", "tip": "鮮甜多汁零羶味" },
+      { "name": "蜂巢焦糖雪糕", "local": "Hokey Pokey Ice Cream", "tip": "紐西蘭國民經典雪糕口味" }
+    ],
+    "souvenirs": [
+      { "name": "UMF 認證麥蘆卡蜂蜜 (Manuka Honey)", "tip": "超過 100ml 必須託運" },
+      { "name": "Whittaker's 朱古力與美利奴羊毛製品", "tip": "Pak'nSave 與 Woolworths 超市最實惠" }
+    ],
+    "etiquette": {
+      "dos": ["入境生物安全檢查極嚴：行山鞋泥土、帳篷、任何食物蜂蜜必須如實申報（NZeTA 亦須出發前辦妥）", "遵守 Tiaki Promise 保護自然環境，垃圾全數帶走", "左軚右駕（與香港同邊），讓行圓環右側來車"],
+      "donts": ["緊急號碼是 111（非 911！）", "山區單線橋樑 (One-lane bridge) 務必依箭頭指示讓行", "切勿未經同意於非指定營地露營（Freedom Camping 違規即重罰）"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Kia ora! / Sweet as!", "phonetic": "Kee-AH OH-rah（毛利語你好／感謝）", "zh": "你好／謝謝！（毛利語問候）", "en": "Hello / Thank you! / Awesome!" },
+      { "cat": "dining", "local": "Could I grab a flat white to take away, cheers!", "phonetic": "Cheers = 謝謝（紐澳常用）", "zh": "唔該要一杯外帶 Flat White，多謝！", "en": "One takeaway flat white, thanks!" },
+      { "cat": "transit", "local": "Where is the nearest petrol station / dairy?", "phonetic": "Dairy = 紐西蘭街角便利小店", "zh": "請問最近的油站／便利小店在哪裡？", "en": "Where is the nearest petrol station / convenience store?" },
+      { "cat": "emergency", "local": "Emergency! Please call 111!", "phonetic": "111 Police / Fire / Ambulance", "zh": "緊急事故！請打 111！", "en": "Emergency! Call 111!" }
+    ]
+  },
+  "AE": {
+    "flag": "🇦🇪",
+    "names": { "zh-HK": "阿聯酋", "en": "United Arab Emirates", "ja": "アラブ首長国連邦", "zh-CN": "阿联酋", "ko": "아랍에미리트" },
+    "speechLang": "ar-AE",
+    "langLabel": "العربية / English",
+    "quickFacts": {
+      "plug": "Type G (230V · 英式三腳方插，與香港相同)",
+      "tipping": "餐廳一般留 10% 小費，的士湊整",
+      "water": "建議飲用瓶裝水",
+      "payment": "信用卡與 Apple Pay 全境高度普及，英語全境暢通",
+      "taxFree": "Planet Tax Free 系統單筆滿 AED 250 可於機場退 85% 之 5% VAT"
+    },
+    "attractions": [
+      { "name": "杜拜哈利法塔與杜拜音樂噴泉", "en": "Burj Khalifa", "city": "Dubai", "lat": 25.1972, "lng": 55.2744, "tip": "世界最高塔，日落黃金時段票務必提前訂" },
+      { "name": "阿布扎比謝赫扎耶德大清真寺", "en": "Sheikh Zayed Grand Mosque", "city": "Abu Dhabi", "lat": 24.4128, "lng": 54.475, "tip": "免費入場須官網預約；男女皆須長袖長褲，女性戴頭巾" },
+      { "name": "杜拜未來博物館與沙漠衝沙", "en": "Museum of the Future", "city": "Dubai", "lat": 25.2192, "lng": 55.2819, "tip": "未來博物館門票常提前數週售罄" }
+    ],
+    "foods": [
+      { "name": "中東烤肉捲與鷹嘴豆泥", "local": "Shawarma & Hummus", "tip": "老城區香氣四溢又親民" },
+      { "name": "阿拉伯香料烤羊飯", "local": "Machboos / Mandi", "tip": "配番紅花飯與烤堅果極豐盛" },
+      { "name": "杜拜開心果脆絲朱古力與椰棗", "local": "Kunafa Pistachio Chocolate & Dates", "tip": "爆紅伴手禮與頂級 Bateel 椰棗" }
+    ],
+    "souvenirs": [
+      { "name": "Bateel 皇家椰棗與杜拜開心果朱古力", "tip": "商場與機場免稅店均有售" },
+      { "name": "番紅花、阿拉伯沉香 (Oud) 與黃金市集飾品", "tip": "黃金市集購買記得比對當日金價並議工費" }
+    ],
+    "etiquette": {
+      "dos": ["清真寺與傳統市集穿著端莊遮蓋肩膝", "用右手進食與遞接物品", "隨身處方藥（特別是含可待因／安眠成分）入境前務必查閱阿聯酋管制藥品清單"],
+      "donts": ["切勿在公眾場所過分親密舉動、酗酒或大聲罵髒話（當地法律嚴格）", "嚴禁未經允許拍攝當地婦女、政府及軍事建築", "齋戒月白天避免在非指定區公開飲食"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "مرحبا / شكراً", "phonetic": "Mar-HA-ba / SHOOK-ran", "zh": "你好／謝謝（杜拜英語極通）", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "الحساب من فضلك", "phonetic": "Al-hi-SAAB min FAD-lak", "zh": "唔該埋單。", "en": "The bill, please." },
+      { "cat": "shopping", "local": "بكم هذا؟", "phonetic": "Bi-KAM HAA-tha?", "zh": "請問這個多少錢？", "en": "How much is this?" },
+      { "cat": "emergency", "local": "النجدة! 999 / 998", "phonetic": "An-NAJ-da! 999 Police / 998 Ambulance", "zh": "救命！請打 999 報警或 998 救護車！", "en": "Help! Call 999 / 998!" }
+    ]
+  },
+  "TR": {
+    "flag": "🇹🇷",
+    "names": { "zh-HK": "土耳其", "en": "Türkiye", "ja": "トルコ", "zh-CN": "土耳其", "ko": "튀르키예" },
+    "speechLang": "tr-TR",
+    "langLabel": "Türkçe",
+    "quickFacts": {
+      "plug": "Type C / F (230V · 兩腳圓插)",
+      "tipping": "餐廳習慣留 5–10% 小費，熱氣球與導遊可給小額現金",
+      "water": "自來水不可生飲，只飲用瓶裝水",
+      "payment": "信用卡普及；市集與街邊小食備里拉現金（匯率波動大建議按需兌換）",
+      "taxFree": "指定 Global Blue / Planet 商戶消費達標可於伊斯坦堡機場退 VAT"
+    },
+    "attractions": [
+      { "name": "伊斯坦堡藍色清真寺與聖索菲亞", "en": "Blue Mosque & Hagia Sophia", "city": "Istanbul", "lat": 41.0054, "lng": 28.9768, "tip": "避開禮拜時段入場，入清真寺脫鞋並遮肩膝/女性戴頭巾" },
+      { "name": "卡帕多奇亞熱氣球", "en": "Cappadocia Göreme", "city": "Nevşehir", "lat": 38.6431, "lng": 34.8289, "tip": "極受風速影響，建議排 2–3 個清晨留作後備" },
+      { "name": "棉花堡溫泉石灰華與以弗所古城", "en": "Pamukkale", "city": "Denizli", "lat": 37.9204, "lng": 29.1211, "tip": "須赤腳踏入白色石灰池保護地貌" }
+    ],
+    "foods": [
+      { "name": "土耳其烤肉與陶罐燉肉", "local": "Döner / Adana Kebab / Testi Kebabı", "tip": "卡帕多奇亞現場敲開陶罐極具儀式感" },
+      { "name": "果仁蜜餅與土耳其紅茶／咖啡", "local": "Baklava & Türk Çayı", "tip": "配無糖紅茶中和酥脆蜂蜜甜香" },
+      { "name": "伊斯坦堡博斯普魯斯烤鯖魚包", "local": "Balık Ekmek", "tip": "加拉塔橋邊現烤擠檸檬必試" }
+    ],
+    "souvenirs": [
+      { "name": "土耳其軟糖 (Lokum)、果仁蜜餅與蘋果茶", "tip": "選 Hafiz Mustafa 等百年老字號品質穩定" },
+      { "name": "玫瑰水、手工彩繪瓷碗與藍眼睛 (Nazar)", "tip": "大巴扎購物記得禮貌還價（約 6–7 折起談）" }
+    ],
+    "etiquette": {
+      "dos": ["進入清真寺前脫鞋、保持安靜、衣著端莊", "伊斯坦堡搭計程車務必用 BiTaksi / Uber 或確認司機按錶收費", "接受店主奉上的免費蘋果茶或紅茶不代表必須購買，但保持微笑禮貌"],
+      "donts": ["提防街頭「擦鞋刷掉地上」與陌生人熱情邀約去酒吧的典型宰客陷阱", "切勿未經同意拍當地人或損毀任何印有國父凱末爾肖像的物品", "緊急統一號碼為 112"]
+    },
+    "phrases": [
+      { "cat": "greeting", "local": "Merhaba! / Teşekkür ederim", "phonetic": "Mehr-ha-BA / Teh-shek-KOOR eh-deh-reem", "zh": "你好／謝謝", "en": "Hello / Thank you" },
+      { "cat": "dining", "local": "Hesap, lütfen.", "phonetic": "Heh-SAHP, LOOT-fen", "zh": "唔該埋單。", "en": "The check, please." },
+      { "cat": "shopping", "local": "Bu ne kadar?", "phonetic": "Boo neh kah-DAHR?", "zh": "請問這個多少錢？", "en": "How much is this?" },
+      { "cat": "emergency", "local": "İmdat! 112'yi arayın!", "phonetic": "Eem-DAHT! Call 112!", "zh": "救命！請打 112！", "en": "Help! Call 112!" }
+    ]
+  }
+}

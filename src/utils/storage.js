@@ -14,6 +14,12 @@ export function buildDefaultState() {
     customJpyPerHkd: '',
     userProfile: {
       homePassports: [],
+      insurance: {
+        provider: '',
+        hotline: '',
+        policyNo: '',
+        medicalNote: '',
+      },
     },
     trips,
     activeTripId: trips[0].id,
@@ -75,12 +81,23 @@ export function syncLocalStorageMirror(state, updatedAt = Date.now()) {
   }
 }
 
+function normalizeInsurance(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  return {
+    provider: typeof obj.provider === 'string' ? obj.provider : '',
+    hotline: typeof obj.hotline === 'string' ? obj.hotline : '',
+    policyNo: typeof obj.policyNo === 'string' ? obj.policyNo : '',
+    medicalNote: typeof obj.medicalNote === 'string' ? obj.medicalNote : '',
+  };
+}
+
 function normalizeUserProfile(rawProfile) {
   const passports = Array.isArray(rawProfile?.homePassports)
     ? rawProfile.homePassports.map((c) => String(c || '').toUpperCase()).filter(Boolean)
     : [];
   return {
     homePassports: Array.from(new Set(passports)),
+    insurance: normalizeInsurance(rawProfile?.insurance),
   };
 }
 

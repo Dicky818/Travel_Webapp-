@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Calculator, Languages, RefreshCw, X } from 'lucide-react';
-import { PHRASEBOOK_CARDS } from '../data/phrasebookData';
+import { ArrowRight, Calculator, Languages, RefreshCw } from 'lucide-react';
 import {
   CURRENCY_CODES,
   CURRENCY_META,
@@ -9,7 +8,7 @@ import {
   convertCurrency,
   formatMoney,
 } from '../utils/currency';
-import { pickLocalized, t } from '../utils/i18n';
+import { t } from '../utils/i18n';
 
 const QUICK_JPY = [500, 1000, 3000, 5000, 10000, 30000];
 
@@ -21,6 +20,7 @@ export default function ToolsPanel({
   customJpyPerHkd,
   onSetCustomJpyRate,
   onRefreshFx,
+  onOpenGuideCulture,
 }) {
   const [fxAmount, setFxAmount] = useState(5000);
   const [fxFrom, setFxFrom] = useState(tripDefaultCurrency || 'JPY');
@@ -32,10 +32,6 @@ export default function ToolsPanel({
   const [couponPct, setCouponPct] = useState(5);
   const [cardFeePct, setCardFeePct] = useState(1.95);
 
-  // Phrasebook
-  const [phraseCat, setPhraseCat] = useState('all');
-  const [activePhrase, setActivePhrase] = useState(null);
-
   const taxResult = computeTaxFreeJapan({
     priceJpy: taxPrice,
     isTaxIncluded: taxIncluded,
@@ -43,10 +39,6 @@ export default function ToolsPanel({
     cardFeePct,
     jpyPerHkd: effectiveRates.JPY,
   });
-
-  const filteredPhrases = PHRASEBOOK_CARDS.filter(
-    (p) => phraseCat === 'all' || p.cat === phraseCat,
-  );
 
   const displayedCurrencies = showAllCurrencies
     ? CURRENCY_CODES
@@ -249,68 +241,38 @@ export default function ToolsPanel({
         </div>
       </div>
 
-      {/* Japan Point-and-Speak Phrasebook */}
-      <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          <Languages size={16} color="#0b5cab" />
+      {/* Shortcut to Upgraded 28-Country Phrasebook & Destination Guide */}
+      <div
+        className="panel-card"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          flexWrap: 'wrap',
+          background: '#f8fbff',
+          borderColor: '#bfdbfe',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 200 }}>
+          <Languages size={18} color="#0b5cab" />
           <div>
             <h3 className="panel-title">{t(lang, 'tools.phraseTitle')}</h3>
-            <p className="panel-subtitle">{t(lang, 'tools.phraseSubtitle')}</p>
+            <p className="panel-subtitle">{t(lang, 'tools.phraseMovedHint')}</p>
           </div>
         </div>
-
-        <div className="pill-scroll">
-          {['all', 'dining', 'allergy', 'shopping', 'transit', 'emergency'].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`pill-btn ${phraseCat === cat ? 'active' : ''}`}
-              onClick={() => setPhraseCat(cat)}
-            >
-              {t(lang, `tools.phraseCat.${cat}`)}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {filteredPhrases.map((card) => (
-            <button
-              key={card.id}
-              type="button"
-              className="phrase-card"
-              onClick={() => setActivePhrase(card)}
-            >
-              <div className="phrase-jp">{card.jp}</div>
-              <div className="phrase-romaji">{card.romaji}</div>
-              <div className="phrase-meaning">{pickLocalized(card.meaning, lang)}</div>
-            </button>
-          ))}
-        </div>
+        {onOpenGuideCulture && (
+          <button
+            type="button"
+            id="tools-open-guide-btn"
+            className="btn btn-sm btn-primary"
+            onClick={onOpenGuideCulture}
+          >
+            <span>{t(lang, 'tools.phraseOpenGuideBtn')}</span>
+            <ArrowRight size={13} />
+          </button>
+        )}
       </div>
-
-      {activePhrase && (
-        <div className="modal-backdrop" onClick={() => setActivePhrase(null)}>
-          <div className="modal-card narrow" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <strong>{t(lang, `tools.phraseCat.${activePhrase.cat}`)}</strong>
-              <button type="button" className="btn btn-icon" onClick={() => setActivePhrase(null)}>
-                <X size={16} />
-              </button>
-            </div>
-            <div className="modal-body" style={{ textAlign: 'center', padding: '24px 18px' }}>
-              <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.4, color: '#0f172a' }}>
-                {activePhrase.jp}
-              </div>
-              <div style={{ fontSize: 13.5, color: '#0b5cab', fontWeight: 600 }}>
-                {activePhrase.romaji}
-              </div>
-              <div style={{ fontSize: 14, color: '#475569', marginTop: 6 }}>
-                {pickLocalized(activePhrase.meaning, lang)}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
