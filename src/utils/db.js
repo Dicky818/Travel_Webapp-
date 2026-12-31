@@ -125,7 +125,7 @@ export async function getAllCachedRoutes() {
   }
 }
 
-const MAX_MEDIA_BLOBS = 200;
+export const MAX_MEDIA_BLOBS = 600;
 const MAX_OCR_CACHE_ENTRIES = 100;
 
 export async function saveMediaBlob({ id, tripId = '', kind = 'receipt', dataUrl, mimeType = 'image/jpeg', name = '' }) {
@@ -194,6 +194,41 @@ export async function deleteTripMediaBlobs(tripId, kind = '') {
     return true;
   } catch {
     return false;
+  }
+}
+
+export async function getMediaStorageStats() {
+  const db = getDb();
+  if (!db) return { count: 0, maxCount: MAX_MEDIA_BLOBS, approxKb: 0 };
+  try {
+    const rows = await db.mediaBlobs.toArray();
+    let totalBytes = 0;
+    for (const r of rows) {
+      totalBytes += typeof r?.dataUrl === 'string' ? r.dataUrl.length : 0;
+    }
+    return {
+      count: rows.length,
+      maxCount: MAX_MEDIA_BLOBS,
+      approxKb: Math.round(totalBytes / 1024),
+    };
+  } catch {
+    return { count: 0, maxCount: MAX_MEDIA_BLOBS, approxKb: 0 };
+  }
+}
+
+export async function pruneOrphanMediaBlobs(referencedIds = []) {
+  const db = getDb();
+  if (!db) return 0;
+  try {
+    const keepSet = referencedIds instanceof Set ? referencedIds : new Set(referencedIds || []);
+    const allKeys = await db.mediaBlobs.toCollection().primaryKeys();
+    const orphans = allKeys.filter((k) => !keepSet.has(k));
+    if (orphans.length > 0) {
+      await db.mediaBlobs.bulkDelete(orphans);
+    }
+    return orphans.length;
+  } catch {
+    return 0;
   }
 }
 

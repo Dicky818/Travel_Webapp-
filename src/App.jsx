@@ -15,6 +15,7 @@ import JapanRailPanel from './components/JapanRailPanel';
 import KpiStrip from './components/KpiStrip';
 import MobileBottomNav from './components/MobileBottomNav';
 import PackingPanel from './components/PackingPanel';
+import PhotoTripDiscoveryModal from './components/PhotoTripDiscoveryModal';
 import PrivateSyncModal from './components/PrivateSyncModal';
 import StopEditorModal from './components/StopEditorModal';
 import SummaryPanel from './components/SummaryPanel';
@@ -33,7 +34,12 @@ import {
 } from './services/routingApi';
 import { fetchJapanWeather } from './services/weatherApi';
 import { getEffectiveRates } from './utils/currency';
-import { deleteMediaBlob, deleteTripMediaBlobs, getAllCachedRoutes } from './utils/db';
+import {
+  deleteMediaBlob,
+  deleteTripMediaBlobs,
+  getAllCachedRoutes,
+  pruneOrphanMediaBlobs,
+} from './utils/db';
 import { computeExpenseSummary } from './utils/expenses';
 import { haversineKm } from './utils/geo';
 import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
@@ -93,6 +99,7 @@ export default function App() {
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [photoDiscoveryOpen, setPhotoDiscoveryOpen] = useState(false);
   const [geoImportOpen, setGeoImportOpen] = useState(false);
   const [sharedTripPreview, setSharedTripPreview] = useState(null);
   const [tripModal, setTripModal] = useState({ open: false, mode: 'new' });
@@ -800,6 +807,168 @@ export default function App() {
     notify(t(lang, 'passport.stampSavedToast', { title: newStamp.title }));
   };
 
+  const handleMergePhotoTripsIntoActive = (discoveredTrips = []) => {
+    if (!activeTrip || !Array.isArray(discoveredTrips) || discoveredTrips.length === 0) return;
+    const newStamps = [];
+    const newFootprints = [];
+    const existingKeys = new Set(
+      (activeTrip.stamps || []).map((s) => `${String(s.title || '').trim().toLowerCase()}|${s.date || ''}`),
+    );
+
+    discoveredTrips.forEach((dtr) => {
+      (dtr.spots || []).forEach((sp) => {
+        const draft = sp.stampDraft ? createStampRecord(sp.stampDraft) : null;
+        if (draft) {
+          const fp = `${draft.title.toLowerCase()}|${draft.date}`;
+          if (!existingKeys.has(fp)) {
+            existingKeys.add(fp);
+            newStamps.push(draft);
+          }
+        }
+      });
+      (dtr.photos || []).forEach((ph) => {
+        if (Number.isFinite(Number(ph.lat)) && Number.isFinite(Number(ph.lng))) {
+          newFootprints.push({
+            id: ph.id,
+            name: ph.name || 'Photo',
+            lat: ph.lat,
+            lng: ph.lng,
+            takenAt: ph.takenAt || null,
+            direction: ph.direction ?? null,
+            dayIndex: null,
+            mediaId: ph.mediaId || null,
+            inferredLocation: Boolean(ph.inferredLocation),
+          });
+        }
+      });
+    });
+
+    updateActiveTrip((tr) => ({
+      ...tr,
+      stamps: [...newStamps, ...(tr.stamps || [])],
+      photoFootprints: [...(tr.photoFootprints || []), ...newFootprints],
+    }));
+    setActiveTab('passport');
+    setMobileView('panel');
+    notify(t(lang, 'photoDiscovery.mergedToast', { stamps: newStamps.length, photos: newFootprints.length }));
+  };
+
+  const handleCreateDiscoveredTrips = (discoveredTrips = []) => {
+    if (!Array.isArray(discoveredTrips) || discoveredTrips.length === 0) return;
+    const createdTrips = discoveredTrips.map((dtr, idx) => {
+      const tripId = `trip_photo_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+      const spotsByDate = new Map();
+      (dtr.spots || []).forEach((sp) => {
+        const dt = sp.date || dtr.startDate;
+        if (!spotsByDate.has(dt)) spotsByDate.set(dt, []);
+        spotsByDate.get(dt).push(sp);
+      });
+      const sortedDates = Array.from(spotsByDate.keys()).sort();
+      const days = (sortedDates.length ? sortedDates : [dtr.startDate]).map((dt, dIdx) => {
+        const daySpots = spotsByDate.get(dt) || [];
+        return {
+          id: `day_${tripId}_${dIdx + 1}`,
+          date: dt,
+          title: `Day ${dIdx + 1} · ${dtr.region || dtr.country}`,
+          stops: daySpots.map((sp, sIdx) => ({
+            id: `st_${tripId}_${dIdx}_${sIdx}`,
+            name: sp.title,
+            category: 'sight',
+            lat: sp.lat,
+            lng: sp.lng,
+            time: sp.takenAt ? String(sp.takenAt).slice(11, 16) : '10:00',
+            modeFromPrev: 'walk',
+            highlights: sp.inferredCount > 0 ? `📷 ${sp.photoCount}` : `📷 ${sp.photoCount}`,
+            notes: '',
+            booked: false,
+          })),
+        };
+      });
+
+      const stamps = (dtr.spots || []).map((sp) =>
+        createStampRecord({
+          ...(sp.stampDraft || {}),
+          title: sp.title,
+          country: sp.country || dtr.country,
+          city: sp.city || dtr.region,
+          date: sp.date || dtr.startDate,
+          lat: sp.lat,
+          lng: sp.lng,
+          photoMediaIds: (sp.mediaIds || []).slice(0, 6),
+        }),
+      );
+
+      const photoFootprints = (dtr.photos || [])
+        .filter((ph) => Number.isFinite(Number(ph.lat)) && Number.isFinite(Number(ph.lng)))
+        .map((ph) => ({
+          id: ph.id,
+          name: ph.name || 'Photo',
+          lat: ph.lat,
+          lng: ph.lng,
+          takenAt: ph.takenAt || null,
+          direction: ph.direction ?? null,
+          dayIndex: Math.max(0, sortedDates.indexOf(String(ph.takenAt || '').slice(0, 10))),
+          mediaId: ph.mediaId || null,
+          inferredLocation: Boolean(ph.inferredLocation),
+        }));
+
+      return {
+        id: tripId,
+        title: dtr.title || `${dtr.region || dtr.country} ${dtr.startDate?.slice(0, 7) || ''}`.trim(),
+        country: dtr.country || 'JP',
+        region: dtr.region || dtr.country || '',
+        defaultCurrency: getDefaultCurrencyForCountry(dtr.country || 'JP'),
+        startDate: dtr.startDate || new Date().toISOString().slice(0, 10),
+        budgetHkd: 15000,
+        members: ['Me'],
+        flights: [],
+        accommodations: [],
+        days,
+        wishlist: [],
+        importedTracks: [],
+        photoFootprints,
+        expenses: [],
+        packing: [],
+        stamps,
+        snapshots: [],
+      };
+    });
+
+    setAppState((prev) => ({
+      ...prev,
+      trips: [...createdTrips, ...(prev.trips || [])],
+      activeTripId: createdTrips[0].id,
+    }));
+    setActiveDayIndex(-1);
+    setActiveTab('passport');
+    setMobileView('panel');
+    notify(t(lang, 'photoDiscovery.createdToast', { n: createdTrips.length }));
+  };
+
+  const handlePruneOrphanMedia = async () => {
+    const keepIds = new Set();
+    (appState.trips || []).forEach((tr) => {
+      (tr.stamps || []).forEach((st) => {
+        (st.photoMediaIds || []).forEach((id) => keepIds.add(id));
+      });
+      (tr.photoFootprints || []).forEach((pf) => {
+        if (pf?.mediaId) keepIds.add(pf.mediaId);
+      });
+      (tr.flights || []).forEach((fl) => {
+        if (fl?.boardingPassMediaId) keepIds.add(fl.boardingPassMediaId);
+      });
+      (tr.expenses || []).forEach((ex) => {
+        if (ex?.receiptMediaId) keepIds.add(ex.receiptMediaId);
+      });
+    });
+    const removed = await pruneOrphanMediaBlobs(keepIds);
+    notify(
+      removed > 0
+        ? t(lang, 'passport.pruneDoneToast', { n: removed })
+        : t(lang, 'passport.pruneNoneToast'),
+    );
+  };
+
   return (
     <ErrorBoundary>
       <div className="app-shell">
@@ -953,7 +1122,11 @@ export default function App() {
                   setActiveTab('aviation');
                   setMobileView('panel');
                 }}
+                onUpdateTripFlights={(nextFlights) =>
+                  updateActiveTrip((tr) => ({ ...tr, flights: nextFlights }))
+                }
                 onStampStop={handleStampStopFromItinerary}
+                onNotify={notify}
               />
             )}
 
@@ -1191,6 +1364,12 @@ export default function App() {
                     if (window.innerWidth <= 820) setMobileView('map');
                   }
                 }}
+                onOpenPhotoDiscovery={() => setPhotoDiscoveryOpen(true)}
+                onSelectTrip={(id) => {
+                  setAppState((p) => ({ ...p, activeTripId: id }));
+                  setActiveDayIndex(-1);
+                }}
+                onPruneOrphanMedia={handlePruneOrphanMedia}
                 onSaveStamp={handleSaveStamp}
                 onBatchAddStamps={handleBatchAddStamps}
                 onDeleteStamp={handleDeleteStamp}
@@ -1241,6 +1420,10 @@ export default function App() {
                   setActiveTab('passport');
                   setMobileView('panel');
                 }}
+                onOpenPhotoDiscovery={() => setPhotoDiscoveryOpen(true)}
+                onUpdateTripFlights={(nextFlights) =>
+                  updateActiveTrip((tr) => ({ ...tr, flights: nextFlights }))
+                }
                 onNotify={notify}
               />
             )}
@@ -1488,6 +1671,17 @@ export default function App() {
           days={activeTrip?.days || []}
           onClose={() => setGeoImportOpen(false)}
           onConfirmImport={handleImportGeoData}
+        />
+
+        <PhotoTripDiscoveryModal
+          lang={lang}
+          isOpen={photoDiscoveryOpen}
+          activeTripId={activeTrip?.id || ''}
+          activeTripTitle={activeTrip?.title || ''}
+          onClose={() => setPhotoDiscoveryOpen(false)}
+          onMergeIntoActiveTrip={handleMergePhotoTripsIntoActive}
+          onCreateDiscoveredTrips={handleCreateDiscoveredTrips}
+          onNotify={notify}
         />
 
         {toast && <div className="toast-pill">{toast}</div>}

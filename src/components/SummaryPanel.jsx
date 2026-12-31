@@ -23,6 +23,8 @@ export default function SummaryPanel({
   onImportPhotoFootprints,
   onClearPhotoFootprints,
   onOpenPassport,
+  onOpenPhotoDiscovery,
+  onUpdateTripFlights,
   onNotify,
 }) {
   const fileRef = useRef(null);
@@ -175,6 +177,18 @@ export default function SummaryPanel({
               <span>{t(lang, 'nav.passport')}</span>
             </button>
           )}
+          {onOpenPhotoDiscovery && (
+            <button
+              type="button"
+              id="summary-photo-discovery-btn"
+              className="btn btn-sm"
+              style={{ borderColor: '#4f46e5', color: '#4f46e5', fontWeight: 700 }}
+              onClick={onOpenPhotoDiscovery}
+            >
+              <Camera size={13} />
+              <span>{t(lang, 'photoDiscovery.shortBtn')}</span>
+            </button>
+          )}
           <button
             type="button"
             id="open-share-trip-btn"
@@ -293,7 +307,12 @@ export default function SummaryPanel({
       </div>
 
       {/* Flights & Accommodations */}
-      <FlightsHotelsCard lang={lang} trip={trip} />
+      <FlightsHotelsCard
+        lang={lang}
+        trip={trip}
+        onUpdateTripFlights={onUpdateTripFlights}
+        onNotify={onNotify}
+      />
 
       {/* Chart + Settlement */}
       <div className="grid-2">

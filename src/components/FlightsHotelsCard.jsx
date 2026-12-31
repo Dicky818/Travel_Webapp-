@@ -1,6 +1,8 @@
-import { Building2, Plane } from 'lucide-react';
+import { useState } from 'react';
+import { Building2, Plane, Ticket } from 'lucide-react';
 import { formatMoney } from '../utils/currency';
 import { t } from '../utils/i18n';
+import BoardingPassModal from './BoardingPassModal';
 
 function getFlightStatusTagClass(status) {
   if (status === 'cancelled') return 'tag tag-red';
@@ -9,11 +11,20 @@ function getFlightStatusTagClass(status) {
   return 'tag tag-green';
 }
 
-export default function FlightsHotelsCard({ lang, trip, onOpenAviation }) {
+export default function FlightsHotelsCard({
+  lang,
+  trip,
+  onOpenAviation,
+  onUpdateTripFlights,
+  onNotify,
+}) {
   const flights = trip?.flights || [];
   const accommodations = trip?.accommodations || [];
+  const [activeBpFlightId, setActiveBpFlightId] = useState('');
 
   if (flights.length === 0 && accommodations.length === 0) return null;
+
+  const activeBpFlight = flights.find((f) => f.id === activeBpFlightId) || null;
 
   return (
     <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -52,6 +63,7 @@ export default function FlightsHotelsCard({ lang, trip, onOpenAviation }) {
             const metaLine = [
               fl.terminal ? `T${String(fl.terminal).replace(/^T/i, '')}` : '',
               fl.gate ? `Gate ${fl.gate}` : '',
+              fl.boardingPassNote || '',
               fl.aircraftType || '',
               fl.bookingRef ? `#${fl.bookingRef}` : '',
             ]
@@ -94,9 +106,26 @@ export default function FlightsHotelsCard({ lang, trip, onOpenAviation }) {
                     </div>
                   )}
                 </div>
-                <span className={getFlightStatusTagClass(statusKey)} style={{ flexShrink: 0 }}>
-                  {statusLabel}
-                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                  <span className={getFlightStatusTagClass(statusKey)}>
+                    {statusLabel}
+                  </span>
+                  {(fl.boardingPassMediaId || onUpdateTripFlights) && (
+                    <button
+                      type="button"
+                      className="btn btn-xs"
+                      style={
+                        fl.boardingPassMediaId
+                          ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                          : undefined
+                      }
+                      onClick={() => setActiveBpFlightId(fl.id)}
+                    >
+                      <Ticket size={11} />
+                      <span>{t(lang, 'aviation.boardingPassBtn')}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -139,6 +168,23 @@ export default function FlightsHotelsCard({ lang, trip, onOpenAviation }) {
           ))}
         </div>
       )}
+
+      <BoardingPassModal
+        lang={lang}
+        isOpen={Boolean(activeBpFlight)}
+        flight={activeBpFlight}
+        tripId={trip?.id || ''}
+        onClose={() => setActiveBpFlightId('')}
+        onUpdateFlight={
+          onUpdateTripFlights
+            ? (updatedFl) => {
+                const nextList = flights.map((f) => (f.id === updatedFl.id ? updatedFl : f));
+                onUpdateTripFlights(nextList);
+              }
+            : null
+        }
+        onNotify={onNotify}
+      />
     </div>
   );
 }

@@ -15,8 +15,10 @@ import {
   RefreshCw,
   Route,
   Search,
+  Ticket,
   TowerControl,
   Trash2,
+  Upload,
   Wind,
   X,
 } from 'lucide-react';
@@ -38,8 +40,10 @@ import {
   searchAircraftEncyclopedia,
 } from '../services/aviationApi';
 import { iso2ToFlag } from '../services/destinationGuideService';
+import { deleteMediaBlob, saveMediaBlob } from '../utils/db';
 import { haversineKm } from '../utils/geo';
 import { t } from '../utils/i18n';
+import BoardingPassModal, { compressBoardingPassImage } from './BoardingPassModal';
 
 const POPULAR_AIRPORT_CHIPS = [
   'HKG',
@@ -98,6 +102,8 @@ function emptyFlightDraft(defaultDate = '') {
     gate: '',
     aircraftType: '',
     bookingRef: '',
+    boardingPassMediaId: '',
+    boardingPassNote: '',
   };
 }
 
@@ -124,6 +130,7 @@ export default function AviationHubPanel({
   onNotify,
 }) {
   const paneScrollRef = useRef(null);
+  const bpFileRef = useRef(null);
   const [subTab, setSubTab] = useState(initialSubTab || 'flights');
   const [flightQuery, setFlightQuery] = useState('');
 
@@ -139,9 +146,11 @@ export default function AviationHubPanel({
   const [aircraftLookupQuery, setAircraftLookupQuery] = useState('');
   const [liveAircraftInfo, setLiveAircraftInfo] = useState({ loading: false, data: null, route: null, error: false });
 
-  // Editable Trip Flights form state
+  // Editable Trip Flights form & Boarding Pass Wallet modal state
   const [flightFormOpen, setFlightFormOpen] = useState(false);
   const [flightDraft, setFlightDraft] = useState(() => emptyFlightDraft(trip?.startDate));
+  const [bpUploadBusy, setBpUploadBusy] = useState(false);
+  const [activeBpFlightId, setActiveBpFlightId] = useState('');
 
   // Airports search & selection
   const [airportSearch, setAirportSearch] = useState('');
@@ -352,6 +361,29 @@ export default function AviationHubPanel({
     setFlightFormOpen(true);
   };
 
+  const handleUploadDraftBoardingPass = async (file) => {
+    if (!file) return;
+    setBpUploadBusy(true);
+    try {
+      const dataUrl = await compressBoardingPassImage(file, 1400, 0.88);
+      const mediaId = `bp_draft_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      const ok = await saveMediaBlob({
+        id: mediaId,
+        tripId: trip?.id || '',
+        kind: 'boarding_pass',
+        dataUrl,
+        mimeType: 'image/jpeg',
+        name: file.name || 'boarding_pass.jpg',
+      });
+      if (ok) {
+        setFlightDraft((p) => ({ ...p, boardingPassMediaId: mediaId }));
+        onNotify?.(t(lang, 'aviation.bpSavedToast'));
+      }
+    } finally {
+      setBpUploadBusy(false);
+    }
+  };
+
   const handleSaveFlightForm = (e) => {
     e.preventDefault();
     const cleanNo = String(flightDraft.flightNo || '').trim().toUpperCase();
@@ -372,6 +404,8 @@ export default function AviationHubPanel({
       gate: String(flightDraft.gate || '').trim().toUpperCase(),
       aircraftType: String(flightDraft.aircraftType || '').trim().toUpperCase(),
       bookingRef: String(flightDraft.bookingRef || '').trim().toUpperCase(),
+      boardingPassMediaId: String(flightDraft.boardingPassMediaId || '').trim(),
+      boardingPassNote: String(flightDraft.boardingPassNote || '').trim(),
     };
     const exists = tripFlights.some((f) => f.id === nextFlight.id);
     const nextList = exists
@@ -383,6 +417,10 @@ export default function AviationHubPanel({
   };
 
   const handleDeleteFlight = (id, flightNo) => {
+    const doomed = tripFlights.find((f) => f.id === id);
+    if (doomed?.boardingPassMediaId) {
+      deleteMediaBlob(doomed.boardingPassMediaId);
+    }
     const nextList = tripFlights.filter((f) => f.id !== id);
     onUpdateTripFlights?.(nextList);
     onNotify?.(t(lang, 'aviation.flightDeletedToast', { flightNo }));
@@ -1086,6 +1124,68 @@ export default function AviationHubPanel({
                   </div>
                 </div>
 
+                <div className="grid-2" style={{ gap: 7, alignItems: 'end' }}>
+                  <div>
+                    <label className="form-label">{t(lang, 'aviation.fieldSeat')}</label>
+                    <input
+                      id="flight-form-seat"
+                      type="text"
+                      className="input num"
+                      value={flightDraft.boardingPassNote}
+                      onChange={(e) => setFlightDraft((p) => ({ ...p, boardingPassNote: e.target.value }))}
+                      placeholder="32A · Group 2"
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      id="flight-form-bp-upload-btn"
+                      className="btn btn-xs"
+                      disabled={bpUploadBusy}
+                      style={
+                        flightDraft.boardingPassMediaId
+                          ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                          : undefined
+                      }
+                      onClick={() => bpFileRef.current?.click()}
+                    >
+                      <Upload size={11} />
+                      <span>
+                        {bpUploadBusy
+                          ? t(lang, 'common.loading')
+                          : flightDraft.boardingPassMediaId
+                            ? t(lang, 'aviation.bpAttachedBadge')
+                            : t(lang, 'aviation.bpUploadBtn')}
+                      </span>
+                    </button>
+                    {flightDraft.boardingPassMediaId && (
+                      <button
+                        type="button"
+                        className="btn btn-xs"
+                        style={{ color: '#dc2626' }}
+                        onClick={() => {
+                          deleteMediaBlob(flightDraft.boardingPassMediaId);
+                          setFlightDraft((p) => ({ ...p, boardingPassMediaId: '' }));
+                        }}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    )}
+                    <input
+                      ref={bpFileRef}
+                      id="flight-form-bp-file-input"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleUploadDraftBoardingPass(f);
+                        e.target.value = '';
+                      }}
+                    />
+                  </div>
+                </div>
+
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
                   <button type="submit" id="flight-form-save-btn" className="btn btn-xs btn-primary">
                     {t(lang, 'common.save')}
@@ -1151,10 +1251,11 @@ export default function AviationHubPanel({
                         {fl.arrTime ? `–${fl.arrTime}` : ''}
                         {distKm > 0 ? ` · ${distKm.toLocaleString()} km (~${formatDurationHm(estimateFlightDurationMin(distKm))})` : ''}
                       </div>
-                      {(fl.terminal || fl.gate || fl.aircraftType || fl.bookingRef) && (
+                      {(fl.terminal || fl.gate || fl.boardingPassNote || fl.aircraftType || fl.bookingRef) && (
                         <div className="pill-row" style={{ flexWrap: 'wrap' }}>
                           {fl.terminal && <span className="tag num">T{String(fl.terminal).replace(/^T/i, '')}</span>}
                           {fl.gate && <span className="tag num">Gate {fl.gate}</span>}
+                          {fl.boardingPassNote && <span className="tag tag-green num">{fl.boardingPassNote}</span>}
                           {fl.aircraftType && (
                             <span className="tag tag-blue num">
                               {fl.aircraftType}
@@ -1165,6 +1266,24 @@ export default function AviationHubPanel({
                         </div>
                       )}
                       <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          id={`flight-bp-btn-${fl.id}`}
+                          className="btn btn-xs flight-bp-btn"
+                          style={
+                            fl.boardingPassMediaId
+                              ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                              : undefined
+                          }
+                          onClick={() => setActiveBpFlightId(fl.id)}
+                        >
+                          <Ticket size={11} />
+                          <span>
+                            {fl.boardingPassMediaId
+                              ? t(lang, 'aviation.boardingPassBtn')
+                              : t(lang, 'aviation.addBoardingPassShort')}
+                          </span>
+                        </button>
                         {decoded && (
                           <>
                             <a href={decoded.fr24Url} target="_blank" rel="noopener noreferrer" className="btn btn-xs">
@@ -1636,6 +1755,23 @@ export default function AviationHubPanel({
           ) : null}
         </>
       )}
+
+      <BoardingPassModal
+        lang={lang}
+        isOpen={Boolean(activeBpFlightId)}
+        flight={tripFlights.find((f) => f.id === activeBpFlightId) || null}
+        tripId={trip?.id || ''}
+        onClose={() => setActiveBpFlightId('')}
+        onUpdateFlight={
+          onUpdateTripFlights
+            ? (updatedFl) => {
+                const nextList = tripFlights.map((f) => (f.id === updatedFl.id ? updatedFl : f));
+                onUpdateTripFlights(nextList);
+              }
+            : null
+        }
+        onNotify={onNotify}
+      />
     </div>
   );
 }

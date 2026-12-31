@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v3.1.0';
+export const APP_VERSION = 'v3.2.0';
 export const APP_RELEASE_DATE = '2026-12-31';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v3.2.0',
+    date: '2026-12-31',
+    title: {
+      'zh-HK': '相簿 EXIF 智慧聚類發現旅程、跨年度旅行年曆與離線登機證卡夾',
+      en: 'Smart EXIF Photo-to-Trip Discovery, Cross-Year Travel Calendar & Offline Boarding Pass Wallet',
+      ja: '写真EXIF自動クラスタリング・年間トラベルカレンダー＆オフライン搭乗券ウォレット',
+      'zh-CN': '相册 EXIF 智能聚类发现旅程、跨年度旅行年历与离线登机牌卡夹',
+      ko: '사진 EXIF 자동 여행 발견, 연도별 여행 캘린더 & 오프라인 탑승권 지갑',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**相簿 EXIF 智慧聚類精靈（`PhotoTripDiscoveryModal`）**：純本機瀏覽器一次讀取多張相片（絕不上傳雲端），依 `48 小時` 時間間隔或 `300 公里` 地理跳躍自動拆分過往旅程、同日 `350 公尺` 內合併為護照印章，並為遺失 GPS 的相片（如 WhatsApp／聊天軟件接收）於 `4 小時` 內按時間軸智慧補位，優先使用 181 國邊界＋5,341 機場＋地標離線免費命名，支援一鍵「建立為新回憶旅程」或「合併印章進目前旅程」',
+          en: 'Added **Smart Photo-to-Trip EXIF Discovery (`PhotoTripDiscoveryModal`)**: 100% local in-browser batch EXIF scan (zero cloud uploads) that splits candidate trips across >48h gaps or >300 km jumps, merges same-day spots within 350m into passport stamps, temporally interpolates missing-GPS photos (e.g. WhatsApp) within 4 hours, resolves place names offline via bundled 181-country polygons + 5,341 airports + landmarks (with optional keyless Photon refine), and imports as new memory trips or merges into the active trip',
+          ja: '**写真EXIF自動クラスタリング（`PhotoTripDiscoveryModal`）**を新設：端末内のみで複数写真を一括解析し、48時間超・300km超移動で旅を自動分割、同日350m以内をスタンプ統合、GPS無し写真も前後4時間内の時間軸から自動補完。オフライン地名解決（181地域＋5,341空港）で新規思い出旅程作成または現在旅程への統合に対応',
+          'zh-CN': '新增**相册 EXIF 智能聚类向导（`PhotoTripDiscoveryModal`）**：纯本机浏览器一次读取多张照片（绝不上传云端），按 `48 小时` 时间间隔或 `300 公里` 地理跳跃自动拆分过往旅程、同日 `350 米` 内合并为护照印章，并为丢失 GPS 的照片（如微信／WhatsApp 接收）在 `4 小时` 内按时间轴智能补位，优先离线免费命名，支持一键创建新回忆旅程或合并印章进当前旅程',
+          ko: '**사진 EXIF 자동 여행 발견(`PhotoTripDiscoveryModal`)** 추가: 100% 기기 내 로컬 EXIF 스캔으로 48시간·300km 기준 자동 여행 분리, 350m 내 스팟 스탬프 통합, 4시간 내 GPS 미포함 사진 시간축 자동 보완 및 오프라인 지명 해결(181개국·5,341 공항) 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '於數位旅遊護照新增第三子分頁**跨年度旅行年曆（`TravelCalendarView`）**：支援跨年份切換、12 個月出遊色塊格子、年度旅程／出遊天數／造訪國家／最活躍月份統計與居住地排除開關，點選任一月份旅程卡片即可直達切換',
+          en: 'Added **Cross-Year Travel Calendar (`TravelCalendarView`)** as the 3rd sub-tab inside Digital Travel Passport: year switcher, 12-month visual travel cards, annual stats (trips, days, countries, peak month), home-country exclusion sync, and 1-tap trip switching',
+          ja: 'デジタル旅パスポート第3タブに**年間トラベルカレンダー（`TravelCalendarView`）**を追加：年切替・12ヶ月カード表示・年間統計（旅行数・日数・訪問国・最多月）・居住国除外連動とワンタップ旅程切替に対応',
+          'zh-CN': '于数字旅游护照新增第三子分页**跨年度旅行年历（`TravelCalendarView`）**：支持跨年份切换、12 个月出游色块格子、年度旅程／出游天数／造访国家／最活跃月份统计与居住地排除开关，点选任一月份旅程卡片即可直达切换',
+          ko: '디지털 여행 여권 3번째 탭에 **연도별 여행 캘린더(`TravelCalendarView`)** 추가: 연도 전환, 12개월 카드, 연간 통계(여행 수·일수·국가·최다 여행 월), 거주 국가 제외 연동 및 원탭 여행 전환 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**離線登機證卡夾（`BoardingPassModal`）**：於航班表單與航班卡片支援填寫座位／登機組別並本機附加高解析度登機證 QR 截圖（存於 Dexie IndexedDB `boarding_pass`），行程頁與航班頁一鍵開啟純白高對比全螢幕掃碼檢視器，機場離線也能秒開使用',
+          en: 'Added **Offline Boarding Pass Wallet (`BoardingPassModal`)**: attach seat/boarding group & crisp local QR/barcode screenshots directly on trip flights (stored in Dexie IndexedDB `boarding_pass`), accessible via a 1-tap high-contrast white full-screen scanner view from both Aviation Hub and Itinerary flight cards',
+          ja: '**オフライン搭乗券ウォレット（`BoardingPassModal`）**を新設：座席・搭乗グループ入力と高解像度QRスクリーンショットの端末内保存に対応し、フライト画面・旅程カードの双方からワンタップで白背景高コントラスト表示が可能',
+          'zh-CN': '新增**离线登机牌卡夹（`BoardingPassModal`）**：于航班表单与航班卡片支持填写座位／登机组别并本机附加高分辨率登机牌二维码截图（存于 Dexie IndexedDB `boarding_pass`），行程页与航班页一键开启纯白高对比全屏扫码查看器，机场离线也能秒开使用',
+          ko: '**오프라인 탑승권 지갑(`BoardingPassModal`)** 신설: 좌석·탑승 그룹 입력과 고해상도 QR 스크린샷 로컬 저장을 지원하며 항공 허브 및 일정 카드에서 원탭 고대비 흰 배경 스캐너 뷰로 오프라인 즉시 표시',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '將本機 IndexedDB `mediaBlobs` 容量上限擴充至 **600 張**並於護照設定頁加入媒體庫用量顯示與一鍵「清理未引用縮圖」功能，同步更新專案 Skill `travel-passport-memories`',
+          en: 'Expanded local IndexedDB `mediaBlobs` cap to **600 items** with storage telemetry and 1-tap "Clean Unused Media" orphan pruning inside Passport World settings, and updated `travel-passport-memories` skill',
+          ja: 'ローカル IndexedDB `mediaBlobs` 上限を **600件** に拡大し、容量表示と未使用画像のワンタップ整理機能を追加（`travel-passport-memories` スキル同期済）',
+          'zh-CN': '将本机 IndexedDB `mediaBlobs` 容量上限扩充至 **600 张**并于护照设置页加入媒体库用量显示与一键“清理未引用缩略图”功能，同步更新项目 Skill `travel-passport-memories`',
+          ko: '로컬 IndexedDB `mediaBlobs` 한도를 **600개**로 확장하고 여권 설정에 용량 표시 및 미사용 썸네일 원탭 정리 기능을 추가(`travel-passport-memories` 스킬 동기화)',
+        },
+      },
+    ],
+  },
   {
     version: 'v3.1.0',
     date: '2026-12-31',

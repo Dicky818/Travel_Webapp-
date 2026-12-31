@@ -2,11 +2,14 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v3.1.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v3.2.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v3.1.0` · 2026-12-31)
+## 最新版本更新 (`v3.2.0` · 2026-12-31)
+
+- **(`v3.2.0`) Phase 2 相簿 EXIF 智慧聚類發現過往旅程（`PhotoTripDiscoveryModal`）**：純本機瀏覽器一次掃描多張相片（零雲端上傳），自動按 `48 小時` 或 `300 公里` 跳躍拆分候選旅程、同日 `350 公尺` 內合併為護照印章，並為 WhatsApp／聊天軟件遺失 GPS 的相片於 `4 小時` 內按時間軸智慧補位；優先以 181 國邊界＋5,341 機場＋地標離線免費命名（附選配免費 Photon 線上補全），支援一鍵建立新回憶旅程或合併至目前旅程。
+- **(`v3.2.0`) 跨年度旅行年曆（`TravelCalendarView`）& 離線登機證卡夾（`BoardingPassModal`）**：數位旅遊護照新增第三子分頁 12 個月跨年度旅遊年曆（支援居住地排除與一鍵切換旅程）；旅程航班新增座位／登機組別與高解析度登機證 QR 截圖本機儲存（IndexedDB `mediaBlobs` 擴充至 600 張並支援未引用縮圖一鍵清理），於航班頁與行程卡片秒開白底高對比掃碼畫面。
 
 - **(`v3.1.0`) Phase 1 數位旅遊護照與全自訂 SVG 印章（`TravelPassportPanel`）**：100% 本機免帳號零上傳，支援 4 種復古外框（圓形／橢圓／方框／盾牌）、6 種印泥色、32 款地點圖示與傾斜角隨時自訂；支援行程景點一鍵匯入／打卡蓋章、500m 現場 GPS 實地抵達驗證、本機 IndexedDB 相片回憶附加、203 國過往足跡補登與居住地排除開關。
 - **(`v3.1.0`) MapLibre 原生 3D 旋轉地球儀 & 已訪國家高亮圖層**：免新套件啟用 MapLibre GL JS 原生 `globe` 投影，搭配按需懶載入 181 國離線邊界庫（`global-world-countries.json`，約 45 KB gzip，補齊 HK/MO/SG/MV 多邊形），在 3D 地球表面同步點亮已訪國家、規劃中旅程國家與跨洲大圓航線；同步新增獨立專案 Skill `travel-passport-memories`。

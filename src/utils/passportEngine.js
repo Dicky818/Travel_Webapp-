@@ -365,3 +365,136 @@ export function computePassportStats(
     allStamps,
   };
 }
+
+function parseYmdUtc(ymd) {
+  if (!ymd) return null;
+  const clean = String(ymd).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+  const d = new Date(`${clean}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Pure cross-year 12-month Travel Calendar aggregator.
+ * Respects `userProfile.homeCountry` & `includeHomeInStats`, handles multi-month trips cleanly,
+ * and returns available years + selected year's 12 monthly buckets and KPIs.
+ */
+export function buildTravelCalendarModel(trips = [], userProfile = {}, selectedYear = null) {
+  const homeCountry = String(userProfile?.homeCountry || '').trim().toUpperCase();
+  const includeHome = Boolean(userProfile?.includeHomeInStats);
+  const currentYear = new Date().getUTCFullYear();
+  const yearSet = new Set([currentYear]);
+
+  const normalizedTrips = [];
+  for (const tr of trips || []) {
+    if (!tr) continue;
+    const country = String(tr.country || 'JP').trim().toUpperCase();
+    const isHomeExcluded = Boolean(homeCountry && !includeHome && country === homeCountry);
+    const daysCount = Math.max(1, Array.isArray(tr.days) ? tr.days.length : 1);
+    const firstDayDate = tr.days?.[0]?.date || tr.startDate || '';
+    const startDt = parseYmdUtc(firstDayDate);
+    if (!startDt) continue;
+
+    const endDt = new Date(startDt.getTime());
+    endDt.setUTCDate(endDt.getUTCDate() + daysCount - 1);
+
+    for (let y = startDt.getUTCFullYear(); y <= endDt.getUTCFullYear(); y += 1) {
+      yearSet.add(y);
+    }
+
+    normalizedTrips.push({
+      id: tr.id,
+      title: tr.title || tr.region || country,
+      country,
+      region: tr.region || '',
+      startDt,
+      endDt,
+      startYmd: startDt.toISOString().slice(0, 10),
+      endYmd: endDt.toISOString().slice(0, 10),
+      daysCount,
+      stampCount: Array.isArray(tr.stamps) ? tr.stamps.length : 0,
+      isHomeExcluded,
+    });
+  }
+
+  const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+  const targetYear =
+    Number.isFinite(Number(selectedYear)) && yearSet.has(Number(selectedYear))
+      ? Number(selectedYear)
+      : availableYears[0];
+
+  const months = Array.from({ length: 12 }, (_, idx) => ({
+    month: idx + 1,
+    trips: [],
+    travelDays: 0,
+  }));
+
+  const yearTripIds = new Set();
+  const yearCountries = new Set();
+  let yearTotalDays = 0;
+  let yearTotalStamps = 0;
+  let excludedHomeTripCount = 0;
+
+  for (const tr of normalizedTrips) {
+    if (tr.endDt.getUTCFullYear() < targetYear || tr.startDt.getUTCFullYear() > targetYear) {
+      continue;
+    }
+    if (tr.isHomeExcluded) {
+      excludedHomeTripCount += 1;
+      continue;
+    }
+
+    yearTripIds.add(tr.id);
+    if (/^[A-Z]{2}$/.test(tr.country)) yearCountries.add(tr.country);
+    yearTotalStamps += tr.stampCount;
+
+    for (let m = 0; m < 12; m += 1) {
+      const mStart = new Date(Date.UTC(targetYear, m, 1));
+      const mEnd = new Date(Date.UTC(targetYear, m + 1, 0));
+      const overlapStart = tr.startDt > mStart ? tr.startDt : mStart;
+      const overlapEnd = tr.endDt < mEnd ? tr.endDt : mEnd;
+      if (overlapStart <= overlapEnd) {
+        const overlapDays = Math.round((overlapEnd.getTime() - overlapStart.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+        yearTotalDays += overlapDays;
+        months[m].travelDays += overlapDays;
+        months[m].trips.push({
+          id: tr.id,
+          title: tr.title,
+          country: tr.country,
+          region: tr.region,
+          startDay: overlapStart.getUTCDate(),
+          endDay: overlapEnd.getUTCDate(),
+          overlapDays,
+          totalDays: tr.daysCount,
+          stampCount: tr.stampCount,
+        });
+      }
+    }
+  }
+
+  let busiestMonth = null;
+  let maxMonthDays = 0;
+  for (const m of months) {
+    m.trips.sort((a, b) => a.startDay - b.startDay);
+    if (m.travelDays > maxMonthDays) {
+      maxMonthDays = m.travelDays;
+      busiestMonth = { month: m.month, days: m.travelDays };
+    }
+  }
+
+  return {
+    selectedYear: targetYear,
+    availableYears,
+    months,
+    stats: {
+      totalTrips: yearTripIds.size,
+      totalDays: yearTotalDays,
+      visitedCountries: Array.from(yearCountries).sort(),
+      countryCount: yearCountries.size,
+      totalStamps: yearTotalStamps,
+      busiestMonth,
+      excludedHomeTripCount,
+    },
+  };
+}
+

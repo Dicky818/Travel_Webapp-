@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Calendar,
+  Camera,
   CheckCircle2,
   Globe,
+  HardDrive,
   ImagePlus,
   Layers,
   MapPin,
@@ -17,7 +20,12 @@ import {
 } from 'lucide-react';
 import { loadGlobalAirports } from '../services/airportService';
 import { iso2ToFlag, loadEmergencyDataset } from '../services/destinationGuideService';
-import { deleteMediaBlob, getMediaBlob, saveMediaBlob } from '../utils/db';
+import {
+  deleteMediaBlob,
+  getMediaBlob,
+  getMediaStorageStats,
+  saveMediaBlob,
+} from '../utils/db';
 import { t } from '../utils/i18n';
 import {
   STAMP_ICON_IDS,
@@ -30,6 +38,7 @@ import {
   verifyGpsProximity,
 } from '../utils/passportEngine';
 import PassportStampSvg, { StampGlyph } from './PassportStampSvg';
+import TravelCalendarView from './TravelCalendarView';
 
 const POPULAR_COUNTRY_CHIPS = [
   'JP',
@@ -520,6 +529,9 @@ export default function TravelPassportPanel({
   onToggleGlobeMode,
   onToggleVisitedLayer,
   onOpenGlobeFootprint,
+  onOpenPhotoDiscovery,
+  onSelectTrip,
+  onPruneOrphanMedia,
   onSaveStamp,
   onBatchAddStamps,
   onDeleteStamp,
@@ -527,11 +539,12 @@ export default function TravelPassportPanel({
   onLocatePlace,
   onNotify,
 }) {
-  const [subTab, setSubTab] = useState('book'); // 'book' | 'world'
+  const [subTab, setSubTab] = useState('book'); // 'book' | 'world' | 'calendar'
   const [scope, setScope] = useState('active'); // 'active' | 'all'
   const [countrySearch, setCountrySearch] = useState('');
   const [countryCatalog, setCountryCatalog] = useState([]);
   const [airportStore, setAirportStore] = useState(null);
+  const [mediaStats, setMediaStats] = useState(null);
   const [editorState, setEditorState] = useState({ open: false, stamp: null, targetTripId: '' });
   const [gpsCheckinBusy, setGpsCheckinBusy] = useState(false);
 
@@ -555,10 +568,15 @@ export default function TravelPassportPanel({
         if (active) setAirportStore(store);
       })
       .catch(() => {});
+    getMediaStorageStats()
+      .then((st) => {
+        if (active) setMediaStats(st);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [trips]);
 
   const countryByCode = useMemo(() => {
     const map = new Map();
@@ -714,7 +732,7 @@ export default function TravelPassportPanel({
             marginTop: 10,
           }}
         >
-          <div className="pill-row">
+          <div className="pill-row" style={{ flexWrap: 'wrap' }}>
             <button
               type="button"
               id="passport-open-globe-btn"
@@ -747,6 +765,24 @@ export default function TravelPassportPanel({
               <Navigation size={12} />
               <span>{gpsCheckinBusy ? t(lang, 'common.loading') : t(lang, 'passport.gpsCheckinBtn')}</span>
             </button>
+
+            {onOpenPhotoDiscovery && (
+              <button
+                type="button"
+                id="passport-photo-discovery-btn"
+                className="btn btn-xs"
+                style={{
+                  background: 'rgba(99,102,241,0.28)',
+                  color: '#eef2ff',
+                  borderColor: 'rgba(199,210,254,0.48)',
+                  fontWeight: 700,
+                }}
+                onClick={() => onOpenPhotoDiscovery()}
+              >
+                <Camera size={12} />
+                <span>{t(lang, 'photoDiscovery.shortBtn')}</span>
+              </button>
+            )}
           </div>
 
           <div className="pill-row">
@@ -779,6 +815,21 @@ export default function TravelPassportPanel({
             >
               <Globe size={12} />
               <span>{t(lang, 'passport.tabWorld')}</span>
+            </button>
+            <button
+              type="button"
+              id="passport-subtab-calendar"
+              className="btn btn-xs"
+              style={{
+                background: subTab === 'calendar' ? '#ffffff' : 'rgba(255,255,255,0.12)',
+                color: subTab === 'calendar' ? '#0f172a' : '#e2e8f0',
+                borderColor: 'rgba(255,255,255,0.28)',
+                fontWeight: 700,
+              }}
+              onClick={() => setSubTab('calendar')}
+            >
+              <Calendar size={12} />
+              <span>{t(lang, 'passport.tabCalendar')}</span>
             </button>
           </div>
         </div>
@@ -1150,7 +1201,62 @@ export default function TravelPassportPanel({
               })}
             </div>
           </div>
+
+          {mediaStats && (
+            <div
+              className="panel-card"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+                padding: '9px 12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#475569' }}>
+                <HardDrive size={14} color="#0b5cab" />
+                <span className="num">
+                  {t(lang, 'passport.mediaStorageStatus', {
+                    count: mediaStats.count,
+                    max: mediaStats.maxCount,
+                    mb: (mediaStats.approxKb / 1024).toFixed(1),
+                  })}
+                </span>
+              </div>
+              {onPruneOrphanMedia && mediaStats.count > 0 && (
+                <button
+                  type="button"
+                  id="passport-prune-media-btn"
+                  className="btn btn-xs"
+                  onClick={async () => {
+                    await onPruneOrphanMedia();
+                    const fresh = await getMediaStorageStats();
+                    setMediaStats(fresh);
+                  }}
+                >
+                  <Trash2 size={11} />
+                  <span>{t(lang, 'passport.pruneMediaBtn')}</span>
+                </button>
+              )}
+            </div>
+          )}
         </>
+      )}
+
+      {/* ==================== TAB 3: CROSS-YEAR TRAVEL CALENDAR ==================== */}
+      {subTab === 'calendar' && (
+        <TravelCalendarView
+          lang={lang}
+          trips={trips}
+          activeTripId={activeTrip?.id || ''}
+          userProfile={userProfile}
+          onSelectTrip={(tripId) => {
+            onSelectTrip?.(tripId);
+            setSubTab('book');
+          }}
+          onUpdateUserProfile={onUpdateUserProfile}
+        />
       )}
 
       <StampEditorModal

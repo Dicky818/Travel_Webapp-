@@ -1,0 +1,266 @@
+import { useMemo, useState } from 'react';
+import { Calendar, Flame, Globe, MapPin, Stamp } from 'lucide-react';
+import { iso2ToFlag } from '../services/destinationGuideService';
+import { t } from '../utils/i18n';
+import { buildTravelCalendarModel } from '../utils/passportEngine';
+
+const TRIP_PILL_COLORS = [
+  { bg: '#eff6ff', border: '#93c5fd', text: '#1d4ed8' },
+  { bg: '#ecfdf5', border: '#6ee7b7', text: '#047857' },
+  { bg: '#fef3c7', border: '#fcd34d', text: '#b45309' },
+  { bg: '#f5f3ff', border: '#c4b5fd', text: '#6d28d9' },
+  { bg: '#fff1f2', border: '#fda4af', text: '#be123c' },
+];
+
+function formatMonthLabel(monthNum, lang) {
+  try {
+    const locale =
+      lang === 'zh-HK'
+        ? 'zh-Hant-HK'
+        : lang === 'zh-CN'
+          ? 'zh-Hans-CN'
+          : lang === 'ja'
+            ? 'ja-JP'
+            : lang === 'ko'
+              ? 'ko-KR'
+              : 'en-US';
+    return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2026, monthNum - 1, 1)),
+    );
+  } catch {
+    return `${monthNum}M`;
+  }
+}
+
+export default function TravelCalendarView({
+  lang,
+  trips = [],
+  activeTripId = '',
+  userProfile = {},
+  onSelectTrip,
+  onUpdateUserProfile,
+}) {
+  const defaultYear = useMemo(() => {
+    const active = (trips || []).find((tr) => tr.id === activeTripId);
+    const activeStart = active?.days?.[0]?.date || active?.startDate || '';
+    const m = String(activeStart).match(/^(\d{4})-/);
+    if (m) return Number(m[1]);
+    return new Date().getUTCFullYear();
+  }, [trips, activeTripId]);
+
+  const [selectedYear, setSelectedYear] = useState(null);
+
+  const model = useMemo(
+    () => buildTravelCalendarModel(trips, userProfile, selectedYear ?? defaultYear),
+    [trips, userProfile, selectedYear, defaultYear],
+  );
+
+  const tripColorById = useMemo(() => {
+    const map = new Map();
+    let idx = 0;
+    model.months.forEach((m) => {
+      m.trips.forEach((tr) => {
+        if (!map.has(tr.id)) {
+          map.set(tr.id, TRIP_PILL_COLORS[idx % TRIP_PILL_COLORS.length]);
+          idx += 1;
+        }
+      });
+    });
+    return map;
+  }, [model]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Year Switcher + Annual Summary Card */}
+      <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Calendar size={15} color="#0b5cab" />
+            <strong style={{ fontSize: 13 }}>{t(lang, 'passport.calendarTitle')}</strong>
+          </div>
+          <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+            {model.availableYears.map((yr) => (
+              <button
+                key={yr}
+                type="button"
+                id={`calendar-year-${yr}`}
+                className={`pill-btn num ${model.selectedYear === yr ? 'active' : ''}`}
+                onClick={() => setSelectedYear(yr)}
+              >
+                {yr}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 4-stat Annual KPI strip */}
+        <div className="grid-4" style={{ gap: 6 }}>
+          <div className="stat-box" style={{ padding: '6px 8px' }}>
+            <div className="stat-label">{t(lang, 'passport.calStatTrips')}</div>
+            <div className="stat-val num" style={{ fontSize: 14, color: '#0b5cab' }}>
+              {model.stats.totalTrips}
+            </div>
+          </div>
+          <div className="stat-box" style={{ padding: '6px 8px' }}>
+            <div className="stat-label">{t(lang, 'passport.calStatDays')}</div>
+            <div className="stat-val num" style={{ fontSize: 14, color: '#047857' }}>
+              {model.stats.totalDays}D
+            </div>
+          </div>
+          <div className="stat-box" style={{ padding: '6px 8px' }}>
+            <div className="stat-label">{t(lang, 'passport.calStatCountries')}</div>
+            <div className="stat-val num" style={{ fontSize: 14 }}>
+              {model.stats.countryCount}
+            </div>
+          </div>
+          <div className="stat-box" style={{ padding: '6px 8px' }}>
+            <div className="stat-label">{t(lang, 'passport.calStatPeak')}</div>
+            <div className="stat-val num" style={{ fontSize: 13, color: '#b45309' }}>
+              {model.stats.busiestMonth
+                ? `${formatMonthLabel(model.stats.busiestMonth.month, lang)} (${model.stats.busiestMonth.days}D)`
+                : '—'}
+            </div>
+          </div>
+        </div>
+
+        {/* Country flags & home-exclusion indicator */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+            {model.stats.visitedCountries.length > 0 ? (
+              model.stats.visitedCountries.map((iso) => (
+                <span key={iso} className="tag tag-green num" style={{ fontSize: 11 }}>
+                  {iso2ToFlag(iso)} {iso}
+                </span>
+              ))
+            ) : (
+              <span style={{ fontSize: 11.5, color: '#64748b' }}>
+                {t(lang, 'passport.calEmptyYear', { year: model.selectedYear })}
+              </span>
+            )}
+          </div>
+
+          {userProfile?.homeCountry && onUpdateUserProfile && (
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#475569', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={Boolean(userProfile.includeHomeInStats)}
+                onChange={(e) => onUpdateUserProfile({ includeHomeInStats: e.target.checked })}
+              />
+              <span>
+                {t(lang, 'passport.includeHomeLabel')} ({iso2ToFlag(userProfile.homeCountry)} {userProfile.homeCountry})
+              </span>
+            </label>
+          )}
+        </div>
+      </div>
+
+      {/* 12-Month Calendar Grid */}
+      <div id="passport-calendar-grid" className="passport-calendar-grid">
+        {model.months.map((m) => {
+          const hasTrips = m.trips.length > 0;
+          const isBusiest = model.stats.busiestMonth?.month === m.month && m.travelDays > 0;
+          return (
+            <div
+              key={m.month}
+              className={`passport-month-card ${hasTrips ? 'has-trips' : ''} ${isBusiest ? 'is-peak' : ''}`}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                <strong style={{ fontSize: 12, color: hasTrips ? '#0f172a' : '#64748b' }}>
+                  {formatMonthLabel(m.month, lang)}
+                </strong>
+                {hasTrips ? (
+                  <span
+                    className={`tag num ${isBusiest ? 'tag-amber' : 'tag-blue'}`}
+                    style={{ fontSize: 10, padding: '1px 5px' }}
+                  >
+                    {isBusiest && <Flame size={9} />}
+                    {m.travelDays}D
+                  </span>
+                ) : (
+                  <span className="num" style={{ fontSize: 10, color: '#cbd5e1' }}>
+                    {String(m.month).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+
+              {hasTrips ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+                  {m.trips.map((tr) => {
+                    const palette = tripColorById.get(tr.id) || TRIP_PILL_COLORS[0];
+                    const isActive = tr.id === activeTripId;
+                    const dayRange =
+                      tr.startDay === tr.endDay
+                        ? `${tr.startDay}`
+                        : `${tr.startDay}–${tr.endDay}`;
+                    return (
+                      <button
+                        key={`${m.month}_${tr.id}`}
+                        type="button"
+                        className="passport-cal-trip-btn"
+                        style={{
+                          background: palette.bg,
+                          borderColor: isActive ? palette.text : palette.border,
+                          color: palette.text,
+                          boxShadow: isActive ? `0 0 0 1px ${palette.text}` : undefined,
+                        }}
+                        onClick={() => onSelectTrip?.(tr.id)}
+                        title={tr.title}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                          <span style={{ flexShrink: 0 }}>{iso2ToFlag(tr.country)}</span>
+                          <span
+                            style={{
+                              fontWeight: 700,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            {tr.title}
+                          </span>
+                        </div>
+                        <div
+                          className="num"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            fontSize: 10,
+                            opacity: 0.85,
+                            marginTop: 1,
+                          }}
+                        >
+                          <span>
+                            {m.month}/{dayRange}
+                          </span>
+                          {tr.stampCount > 0 && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                              <Stamp size={9} /> {tr.stampCount}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ fontSize: 10.5, color: '#cbd5e1', marginTop: 'auto', paddingTop: 6 }}>
+                  <Globe size={11} style={{ verticalAlign: 'middle', opacity: 0.55 }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {model.stats.excludedHomeTripCount > 0 && (
+        <div style={{ fontSize: 11.5, color: '#64748b', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <MapPin size={12} />
+          <span>
+            {t(lang, 'passport.calExcludedHomeHint', { n: model.stats.excludedHomeTripCount })}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

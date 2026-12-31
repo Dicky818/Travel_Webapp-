@@ -2027,6 +2027,58 @@ a.btn-primary {
   border-color: #fde68a;
 }
 
+.passport-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.passport-month-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.passport-month-card.has-trips {
+  background: #fafcff;
+  border-color: #bfdbfe;
+}
+
+.passport-month-card.is-peak {
+  border-color: #f59e0b;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+}
+
+.passport-cal-trip-btn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.passport-cal-trip-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+@media (max-width: 520px) {
+  .passport-calendar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 440px) {
   .passport-icon-picker {
     grid-template-columns: repeat(6, minmax(0, 1fr));
