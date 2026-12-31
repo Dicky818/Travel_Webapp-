@@ -2,11 +2,16 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v3.3.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v4.0.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v3.3.0` · 2026-12-31)
+## 最新版本更新 (`v4.0.0` · 2026-12-31)
+
+- **(`v4.0.0`) 工程現代化**：全站 `src/` 遷移至 **Strict TypeScript**（`.ts/.tsx`，`npm run typecheck` 零錯誤、零 `any`）；`App` 與 `JapanMapCanvas` 拆分為模組／Hooks（`src/components/map/*`、`src/hooks/*`、`src/context/AppContext.tsx`），面板／彈窗／地圖以 `React.lazy` + `Suspense` 按需載入，主程式包由約 1.5 MB 降至約 0.7 MB；4 個非預設語言包與 CJK 字型按需載入（`ensureLocaleLoaded` / `fontLoader`）。
+- **(`v4.0.0`) 品質門檻**：新增 **Vitest**（`npm run test`，23 項）與嚴格 oxlint；GitHub Actions 部署前依序執行 `typecheck → lint → check:i18n → test → build`。同時修正相片足跡國家判定（最小多邊形優先）與相片行程線上補全逾時參數錯置。
+
+## 先前版本 (`v3.3.0` · 2026-12-31)
 
 - **(`v3.3.0`) Phase 3 純瀏覽器 Canvas 2D 護照分享卡（`PassportShareModal`）& MapLibre 旅途回放動畫（`TripReplayOverlay`）**：一鍵繪製 `9:16`（IG Story / WhatsApp）與 `1:1` 高解析度 PNG（深藍護照／復古米紙雙主題、終身世界足跡護照卡與單趟旅程 4 格相片通行證，支援 `Web Share API`）；並支援 MapLibre 相機沿每日景點飛行回放（`1x / 2x` 倍速、復古印章彈出與選配原生 `MediaRecorder` `.webm` 短片錄製）。
 - **(`v3.3.0`) 圖文相片回憶書 PDF（`exportTripPhotoBookPdf`）& `.gtp-memories.zip` 旅伴回憶包交換**：升級 `@react-pdf/renderer` 產出含深藍護照封面、復古印章與本機相片格之可自印 A4 回憶書 PDF；並複用 `fflate` 將印章、相片足跡與縮圖打包為單一 `.gtp-memories.zip` 供 AirDrop／WhatsApp 離線交換無損去重合併。

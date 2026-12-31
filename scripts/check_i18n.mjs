@@ -1,8 +1,8 @@
-import en from '../src/locales/en.js';
-import ja from '../src/locales/ja.js';
-import ko from '../src/locales/ko.js';
-import zhCN from '../src/locales/zhCN.js';
-import zhHK from '../src/locales/zhHK.js';
+import en from '../src/locales/en.ts';
+import ja from '../src/locales/ja.ts';
+import ko from '../src/locales/ko.ts';
+import zhCN from '../src/locales/zhCN.ts';
+import zhHK from '../src/locales/zhHK.ts';
 
 const baseKeys = Object.keys(zhHK).sort();
 const targets = { en, ja, 'zh-CN': zhCN, ko };

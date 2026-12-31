@@ -27,10 +27,14 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
-      - name: Run Lint (no-undef)
+      - name: TypeScript Strict Typecheck
+        run: npm run typecheck
+      - name: Run Strict Lint (oxlint)
         run: npm run lint
       - name: Verify 5-Language i18n Parity
         run: npm run check:i18n
+      - name: Run Unit Tests (Vitest)
+        run: npm run test
       - name: Build production bundle
         run: npm run build
       - name: Setup Pages

@@ -3,22 +3,22 @@ name: i18n-and-packing-rules
 description: >-
   Maintains strict 5-language parity (zh-HK, en, ja, zh-CN, ko) and PackPoint-style
   country-aware smart packing heuristics in Global Travel Pro. Use whenever adding UI strings,
-  modifying src/locales/*, or tuning src/utils/packingEngine.js.
+  modifying src/locales/*, or tuning src/utils/packingEngine.ts.
 ---
 
 # 5-Language i18n & Smart Packing Rules
 
 ## 1. Strict 5-Locale Parity
 - Supported codes: `zh-HK` (source of truth), `en`, `ja`, `zh-CN`, `ko`.
-- Locale dictionaries live in `src/locales/{zhHK,en,ja,zhCN,ko}.js`.
-- Whenever adding a UI key to `zhHK.js`, add corresponding translations to all 4 other locale files in the same edit.
+- Locale dictionaries live in `src/locales/{zhHK,en,ja,zhCN,ko}.ts`. Only `zhHK` is bundled synchronously; `en/ja/zhCN/ko` are lazy chunks loaded via `ensureLocaleLoaded(lang)` (`src/utils/i18n.ts`, UI gated by `useLocaleReady`), and CJK/Latin web fonts are injected per language by `src/utils/fontLoader.ts` (no eager Google Fonts `<link>` in `index.html`).
+- Whenever adding a UI key to `zhHK.ts`, add corresponding translations to all 4 other locale files in the same edit.
 - Always validate with:
   ```bash
   npm run check:i18n
   ```
-- Dynamic data objects (gourmet dishes, packing items, phrases, destination guides, changelog items) use `pickLocalized(obj, lang)` from `src/utils/i18n.js` with safe `zh-HK` / `en` fallback.
+- Dynamic data objects (gourmet dishes, packing items, phrases, destination guides, changelog items) use `pickLocalized(obj, lang)` from `src/utils/i18n.ts` with safe `zh-HK` / `en` fallback.
 
-## 2. Country-Aware Smart Packing Rule Engine (`src/utils/packingEngine.js`)
+## 2. Country-Aware Smart Packing Rule Engine (`src/utils/packingEngine.ts`)
 - Inputs: `days`, `country` (ISO2, defaults to `'JP'`), `weatherMode` (`auto`/`cool`/`hot`/`cold`), `minTempC`, `maxTempC`, `rainProbPct`, `activities`, `laundry`.
 - `laundry: true` caps clothing quantities to `Math.min(days, Math.ceil(days / 2) + 1)`.
 - **Japan (`country === 'JP'`) essentials always preserved**:
