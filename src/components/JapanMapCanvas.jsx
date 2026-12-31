@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box,
   Crosshair,
+  Globe,
   Layers,
   Maximize2,
   Navigation,
@@ -49,10 +50,12 @@ import {
   buildMeasureGeoJson,
   buildNationwideRailGeoJson,
   buildRailHighlightGeoJson,
+  buildVisitedCountriesGeoJson,
   getMapStyle,
   isValidLatLng,
 } from '../utils/mapStyleBuilder';
 import { parseFormattedNoteLines } from '../utils/noteFormatter';
+import { loadWorldCountriesGeoJson } from '../utils/passportEngine';
 
 let maplibrePromise = null;
 function loadMapLibre() {
@@ -189,6 +192,7 @@ function extractAirportIata(raw) {
 }
 
 const VECTOR_SOURCE_IDS = [
+  'jp-visited-countries',
   'jp-nationwide-rail-solid',
   'jp-nationwide-rail-shinkansen',
   'jp-imported-tracks',
@@ -207,6 +211,31 @@ function ensureCustomSourcesAndLayers(map) {
       map.addSource(id, { type: 'geojson', data: EMPTY_FC });
     }
   });
+
+  if (!map.getLayer('jp-visited-countries-fill')) {
+    map.addLayer({
+      id: 'jp-visited-countries-fill',
+      type: 'fill',
+      source: 'jp-visited-countries',
+      paint: {
+        'fill-color': ['get', 'fillColor'],
+        'fill-opacity': ['get', 'fillOpacity'],
+      },
+    });
+  }
+
+  if (!map.getLayer('jp-visited-countries-line')) {
+    map.addLayer({
+      id: 'jp-visited-countries-line',
+      type: 'line',
+      source: 'jp-visited-countries',
+      paint: {
+        'line-color': ['get', 'lineColor'],
+        'line-width': 1.4,
+        'line-opacity': 0.85,
+      },
+    });
+  }
 
   if (!map.getLayer('jp-nationwide-rail-solid')) {
     map.addLayer({
@@ -616,6 +645,12 @@ export default function JapanMapCanvas({
   showFlightArcs = true,
   onToggleFlightArcs,
   previewFlightArc = null,
+  globeMode = false,
+  onToggleGlobeMode,
+  showVisitedCountries = false,
+  onToggleVisitedCountries,
+  visitedCountryCodes = [],
+  plannedCountryCodes = [],
   nationwideRailToggles,
   onToggleNationwideRailLayer,
   onSetAllNationwideRailLayers,
@@ -647,6 +682,10 @@ export default function JapanMapCanvas({
   const onAdsbStatusChangeRef = useRef(onAdsbStatusChange);
   onAdsbStatusChangeRef.current = onAdsbStatusChange;
   const flightArcsFcRef = useRef(EMPTY_FC);
+  const worldCountriesFcRef = useRef(null);
+  const visitedCountriesFcRef = useRef(EMPTY_FC);
+  const globeModeRef = useRef(globeMode);
+  globeModeRef.current = globeMode;
   const railDotMarkersRef = useRef([]);
   const railLabelMarkersRef = useRef([]);
   const osmMarkersRef = useRef(createOsmCategoryMap(() => []));
@@ -874,6 +913,24 @@ export default function JapanMapCanvas({
     [safeFlyTo],
   );
 
+  const applyGlobeCamera = useCallback((map, animate = true) => {
+    if (!map) return;
+    const width = containerRef.current?.clientWidth || window.innerWidth || 800;
+    const targetZoom = width < 520 ? 1.15 : 2.1;
+    const targetPitch = width < 520 ? 8 : 18;
+    try {
+      if (map.getZoom() > targetZoom + 0.8) {
+        if (animate) {
+          map.easeTo({ zoom: targetZoom, pitch: targetPitch, bearing: 0, duration: 750 });
+        } else {
+          map.jumpTo({ zoom: targetZoom, pitch: targetPitch, bearing: 0 });
+        }
+      }
+    } catch {
+      // Ignore camera race
+    }
+  }, []);
+
   const flushPendingViewport = useCallback(() => {
     const map = mapRef.current;
     const container = containerRef.current;
@@ -886,12 +943,14 @@ export default function JapanMapCanvas({
       // Ignore
     }
     pendingViewportRef.current = null;
-    if (pending.type === 'bounds') {
+    if (pending.type === 'globe' || globeModeRef.current) {
+      applyGlobeCamera(map, false);
+    } else if (pending.type === 'bounds') {
       safeFitBounds(pending.points, { ...pending.options, animate: false });
     } else if (pending.type === 'flyTo') {
       safeFlyTo(pending.lat, pending.lng, pending.zoom, { ...pending.options, duration: 0.45 });
     }
-  }, [safeFitBounds, safeFlyTo]);
+  }, [applyGlobeCamera, safeFitBounds, safeFlyTo]);
 
   const flushPendingViewportRef = useRef(flushPendingViewport);
   flushPendingViewportRef.current = flushPendingViewport;
@@ -985,6 +1044,13 @@ export default function JapanMapCanvas({
 
         map.on('style.load', () => {
           ensureCustomSourcesAndLayers(map);
+          if (typeof map.setProjection === 'function') {
+            try {
+              map.setProjection({ type: globeModeRef.current ? 'globe' : 'mercator' });
+            } catch {
+              // Ignore styles incompatible with globe projection
+            }
+          }
           styleReadyRef.current = true;
           syncAllVectorSourcesRef.current?.();
           bindLineInteractions();
@@ -1181,6 +1247,7 @@ export default function JapanMapCanvas({
   }, [measurePoints]);
 
   syncAllVectorSourcesRef.current = () => {
+    setGeoJsonSource(mapRef.current, 'jp-visited-countries', visitedCountriesFcRef.current);
     syncNationwideRail();
     syncImportedTracks();
     setGeoJsonSource(mapRef.current, 'jp-flight-arcs', flightArcsFcRef.current);
@@ -1209,6 +1276,73 @@ export default function JapanMapCanvas({
   useEffect(() => {
     syncMeasure();
   }, [syncMeasure, mapReady]);
+
+  // Toggle native MapLibre GL JS 3D Globe vs Mercator projection
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (typeof map.setProjection === 'function') {
+      try {
+        map.setProjection({ type: globeMode ? 'globe' : 'mercator' });
+      } catch {
+        // Ignore projection switch errors while style is loading
+      }
+    }
+    if (globeMode) {
+      const container = containerRef.current;
+      if (!container || container.clientWidth < 120 || container.clientHeight < 120) {
+        pendingViewportRef.current = { type: 'globe' };
+      } else {
+        pendingViewportRef.current = null;
+        applyGlobeCamera(map, true);
+      }
+    }
+  }, [globeMode, mapReady, applyGlobeCamera]);
+
+  // Lazy-load 181-country Natural Earth 110m GeoJSON & sync visited/planned choropleth layer
+  useEffect(() => {
+    if (!mapReady) return undefined;
+    let active = true;
+
+    const applyVisited = (fc) => {
+      if (!active) return;
+      visitedCountriesFcRef.current = fc;
+      if (styleReadyRef.current) {
+        setGeoJsonSource(mapRef.current, 'jp-visited-countries', fc);
+      }
+    };
+
+    const enabled = Boolean(showVisitedCountries || globeMode);
+    if (!enabled || (visitedCountryCodes.length === 0 && plannedCountryCodes.length === 0)) {
+      applyVisited(EMPTY_FC);
+      return () => {
+        active = false;
+      };
+    }
+
+    const renderWith = (worldFc) => {
+      applyVisited(buildVisitedCountriesGeoJson(worldFc, visitedCountryCodes, plannedCountryCodes));
+    };
+
+    if (worldCountriesFcRef.current) {
+      renderWith(worldCountriesFcRef.current);
+      return () => {
+        active = false;
+      };
+    }
+
+    loadWorldCountriesGeoJson()
+      .then((worldFc) => {
+        if (!active || !worldFc) return;
+        worldCountriesFcRef.current = worldFc;
+        renderWith(worldFc);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [showVisitedCountries, globeMode, visitedCountryCodes, plannedCountryCodes, mapReady]);
 
   // Sync Great-Circle Flight Arcs (trip.flights + live adsbdb preview route)
   useEffect(() => {
@@ -2393,6 +2527,18 @@ export default function JapanMapCanvas({
         </div>
 
         <div className="map-toolbar-group">
+          {onToggleGlobeMode && (
+            <button
+              type="button"
+              id="map-globe-toggle-btn"
+              className={`map-pill ${globeMode ? 'active' : ''}`}
+              onClick={() => onToggleGlobeMode(!globeMode)}
+            >
+              <Globe size={13} />
+              <span>{t(lang, 'map.globeToggle')}</span>
+            </button>
+          )}
+
           <button
             type="button"
             id="map-3d-toggle-btn"
@@ -2616,6 +2762,23 @@ export default function JapanMapCanvas({
               {showAdsbRadar && adsbVisibleCount !== null && (
                 <span className="tag tag-green num" style={{ fontSize: 10, padding: '0 6px' }}>
                   {adsbVisibleCount}
+                </span>
+              )}
+            </label>
+          )}
+
+          {onToggleVisitedCountries && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                id="visited-countries-toggle"
+                checked={Boolean(showVisitedCountries || globeMode)}
+                onChange={(e) => onToggleVisitedCountries(e.target.checked)}
+              />
+              <span style={{ flex: 1 }}>{t(lang, 'map.overlayVisitedCountries')}</span>
+              {visitedCountryCodes.length > 0 && (
+                <span className="tag tag-green num" style={{ fontSize: 10, padding: '0 6px' }}>
+                  {visitedCountryCodes.length}
                 </span>
               )}
             </label>

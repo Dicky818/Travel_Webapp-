@@ -12,6 +12,8 @@ function cloneTripPayload(trip) {
       wishlist: trip.wishlist || [],
       importedTracks: trip.importedTracks || [],
       photoFootprints: trip.photoFootprints || [],
+      flights: trip.flights || [],
+      stamps: trip.stamps || [],
       expenses: trip.expenses || [],
       packing: trip.packing || [],
     }),

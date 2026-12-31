@@ -6,6 +6,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Stamp,
   TrainFront,
   Trash2,
   Utensils,
@@ -88,6 +89,8 @@ export default function DetailDrawer({
   onToggleBookmark,
   onToggleVisited,
   onDeletePhotoFootprint,
+  onStampStop,
+  stampedStopIds = [],
   savedGourmetIds,
   visitedGourmetIds,
 }) {
@@ -313,6 +316,29 @@ export default function DetailDrawer({
                   <span>{t(lang, 'map.openGoogleMaps')}</span>
                   <ExternalLink size={12} />
                 </a>
+                {onStampStop && (
+                  <button
+                    type="button"
+                    id="detail-stamp-stop-btn"
+                    className="btn"
+                    style={
+                      stampedStopIds.includes(detail.stop.id)
+                        ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                        : { borderColor: '#1d4ed8', color: '#1d4ed8', fontWeight: 700 }
+                    }
+                    onClick={() => {
+                      onStampStop(detail.dayIndex, detail.stop);
+                      onClose();
+                    }}
+                  >
+                    <Stamp size={14} />
+                    <span>
+                      {stampedStopIds.includes(detail.stop.id)
+                        ? t(lang, 'passport.stampedBadge')
+                        : t(lang, 'passport.stampStopBtn')}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"

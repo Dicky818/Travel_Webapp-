@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v3.0.0';
-export const APP_RELEASE_DATE = '2026-12-30';
+export const APP_VERSION = 'v3.1.0';
+export const APP_RELEASE_DATE = '2026-12-31';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v3.1.0',
+    date: '2026-12-31',
+    title: {
+      'zh-HK': '數位旅遊護照與原生 3D 地球儀：可自訂手蓋 SVG 印章、GPS 現場打卡與已訪國家足跡',
+      en: 'Digital Travel Passport & Native 3D Globe: Custom SVG Stamps, GPS Check-in & Visited Countries Footprint',
+      ja: 'デジタル旅パスポート＆3D地球儀：カスタムSVGスタンプ・GPS現場チェックイン・訪問国ハイライト',
+      'zh-CN': '数字旅游护照与原生 3D 地球仪：可自定义手盖 SVG 印章、GPS 现场打卡与已访国家足迹',
+      ko: '디지털 여행 여권 & 3D 지구본: 커스텀 SVG 스탬프, GPS 현장 체크인 및 방문 국가 하이라이트',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**數位旅遊護照中心（`TravelPassportPanel`）與全可自訂復古手蓋 SVG 印章**：支援 4 種外框（圓形／橢圓／方框／盾牌）、6 種經典印泥色、32 款精選地點圖示與手蓋傾斜角微調；支援一鍵「從本行程匯入景點印章」、現場 GPS 定位驗證（500m 實地抵達徽章）及純本機相片回憶附加（零帳號、絕不上傳雲端）',
+          en: 'Added **Digital Travel Passport (`TravelPassportPanel`) & fully customizable vintage SVG Stamps**: 4 frame shapes (Circle / Oval / Rect / Shield), 6 vintage ink colors, 32 place icons & hand-stamped tilt control — with 1-tap import from trip stops, live 500m GPS verification, and local-only IndexedDB stamp photos (zero sign-up, zero cloud uploads)',
+          ja: '**デジタル旅パスポート（`TravelPassportPanel`）＆完全カスタム SVG スタンプ**を新設：4種類の枠・6色のインク・32種のアイコン・角度調整に対応し、旅程スポットからの一括作成・500m以内 GPS 現地認証・端末内写真添付（アカウント不要・クラウド送信ゼロ）を実現',
+          'zh-CN': '新增**数字旅游护照中心（`TravelPassportPanel`）与全可自定义复古手盖 SVG 印章**：支持 4 种外框（圆形／椭圆／方框／盾牌）、6 种经典印泥色、32 款精选地点图标与手盖倾斜角微调；支持一键“从本行程导入景点印章”、现场 GPS 定位验证（500m 实地抵达徽章）及纯本机照片回忆附加（零账号、绝不上传云端）',
+          ko: '**디지털 여행 여권(`TravelPassportPanel`) 및 완전 커스텀 SVG 스탬프** 신설: 4가지 프레임·6가지 잉크·32종 아이콘·기울기 조절 지원, 일정 일괄 가져오기·500m 이내 GPS 현장 인증·기기 내 사진 첨부(계정 불필요·클라우드 업로드 없음)',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '啟用 **MapLibre 原生 3D 旋轉地球儀（`setProjection({ type: "globe" })`）** 與按需懶載入 **181 國離線世界邊界庫**（`global-world-countries.json`，約 45 KB gzip，特別補齊香港／澳門／新加坡／馬爾代夫等精簡多邊形），自動以綠色點亮已訪國家、琥珀色標註規劃中旅程國家，並於 3D 地球表面同步呈現跨洲大圓航線',
+          en: 'Enabled **native MapLibre 3D Spinning Globe (`setProjection({ type: "globe" })`)** with lazy-loaded **181-country Natural Earth 110m boundaries** (`global-world-countries.json`, ~45 KB gzip, including HK / MO / SG / MV), highlighting visited countries in emerald, planned trips in amber, and intercontinental great-circle arcs across the globe',
+          ja: '**MapLibre ネイティブ 3D 地球儀投影**および遅延読込の**世界181地域ポリゴン（約45 KB gzip、香港・マカオ・シンガポール等も補完）**を搭載。訪問済の国をエメラルド、予定中の国をアンバーで彩り、3D地球上に大圏フライト航路を描画',
+          'zh-CN': '启用 **MapLibre 原生 3D 旋转地球仪（`setProjection({ type: "globe" })`）** 与按需懒加载 **181 国离线世界边界库**（`global-world-countries.json`，约 45 KB gzip，特别补齐香港／澳门／新加坡／马尔代夫等精简多边形），自动以绿色点亮已访国家、琥珀色标注规划中旅程国家，并于 3D 地球表面同步呈现跨洲大圆航线',
+          ko: '**MapLibre 네이티브 3D 지구본 투영** 및 지연 로드 **181개국 경계 데이터**(~45 KB gzip, 홍콩·마카오·싱가포르 등 포함) 탑재 — 방문 국가는 에메랄드, 계획 여행 국가는 앰버로 강조하고 3D 지구본 위에 대권 항로를 표시',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**跨旅程世界覆蓋率統計（已訪國家／195 國）、居住地排除開關（`homeCountry` / `includeHomeInStats`）與 203 國過往足跡補登**，並於行程景點卡與詳情抽屜加入一鍵「打卡蓋章」按鈕',
+          en: 'Added **lifetime world coverage tracker (visited / 195), home country exclusion toggle (`homeCountry` / `includeHomeInStats`), and 203-territory manual past-country picker**, plus 1-tap "Stamp Check-in" buttons on itinerary stops & detail drawer',
+          ja: '**生涯訪問国カバレッジ（/195カ国）・居住国の集計除外スイッチ・203地域の過去訪問国追加**を搭載し、旅程カードと詳細ドロワーにワンタップ「スタンプ押印」ボタンを追加',
+          'zh-CN': '新增**跨旅程世界覆盖率统计（已访国家／195 国）、居住地排除开关（`homeCountry` / `includeHomeInStats`）与 203 国过往足迹补登**，并于行程景点卡与详情抽屉加入一键“打卡盖章”按钮',
+          ko: '**평생 방문 국가 커버리지(/195개국), 거주 국가 제외 토글 및 203개 지역 과거 방문 국가 추가** 기능을 도입하고 일정 카드·상세 드로어에 원탭 "체크인 스탬프" 버튼을 추가',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '新增獨立專案 Skill `travel-passport-memories` 規範數位護照資料模型與隱私邊界，並同步將 `stamps` 與 `flights` 納入行程快照備份',
+          en: 'Added dedicated workspace skill `travel-passport-memories` documenting passport schema & local-first privacy invariants, and included `stamps` & `flights` inside trip revision snapshots',
+          ja: '専用スキル `travel-passport-memories` を新設し、旅スナップショットに `stamps`・`flights` を統合',
+          'zh-CN': '新增独立项目 Skill `travel-passport-memories` 规范数字护照数据模型与隐私边界，并同步将 `stamps` 与 `flights` 纳入行程快照备份',
+          ko: '독립 프로젝트 스킬 `travel-passport-memories`를 신설하고 여행 스냅샷에 `stamps`와 `flights`를 포함',
+        },
+      },
+    ],
+  },
   {
     version: 'v3.0.0',
     date: '2026-12-30',

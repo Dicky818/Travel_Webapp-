@@ -2,11 +2,14 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v3.0.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v3.1.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v3.0.0` · 2026-12-30)
+## 最新版本更新 (`v3.1.0` · 2026-12-31)
+
+- **(`v3.1.0`) Phase 1 數位旅遊護照與全自訂 SVG 印章（`TravelPassportPanel`）**：100% 本機免帳號零上傳，支援 4 種復古外框（圓形／橢圓／方框／盾牌）、6 種印泥色、32 款地點圖示與傾斜角隨時自訂；支援行程景點一鍵匯入／打卡蓋章、500m 現場 GPS 實地抵達驗證、本機 IndexedDB 相片回憶附加、203 國過往足跡補登與居住地排除開關。
+- **(`v3.1.0`) MapLibre 原生 3D 旋轉地球儀 & 已訪國家高亮圖層**：免新套件啟用 MapLibre GL JS 原生 `globe` 投影，搭配按需懶載入 181 國離線邊界庫（`global-world-countries.json`，約 45 KB gzip，補齊 HK/MO/SG/MV 多邊形），在 3D 地球表面同步點亮已訪國家、規劃中旅程國家與跨洲大圓航線；同步新增獨立專案 Skill `travel-passport-memories`。
 
 - **(`v3.0.0`) Phase 4 免 Key 實時 ADS-B 空域雷達 & `adsbdb` 機型／航線解析**：新增可開關 OpenSky Network 實時飛機圖層（預設關閉、限距 `4.5°×4.5°`、30 秒節流＋HTTP 429 90 秒冷卻、航向旋轉分色 SVG 圖釘），點擊高空飛機或輸入航班號／註冊號即時串接 `adsbdb.com` 取得真機照片、機型、註冊號、所屬航司與實際執飛航線。
 - **(`v3.0.0`) MapLibre GPU 大圓航線 & 可編輯旅程航班 ＋ 232 款商用客機百科**：以跨國際換日線球面 SLERP 演算法繪製旅程與速查航班大圓弧線（支援一鍵縮放檢視）；升級旅程航班完整 CRUD（準點／登機中／延誤＋分鐘／取消／降落、客運大樓、閘口、機型、訂位代號，同步行程卡片與 `.ics` 匯出），並內建 232 款客機規格離線百科。
@@ -54,19 +57,20 @@
 
 ## 核心功能模組
 
-1. **時間軸行程規劃 & 口袋名單池**：支援 `@dnd-kit` 拖拉及手機單手上下調整順序、跨日編輯、航班／住宿預訂速覽（含狀態／延誤／閘口／機型徽章）、分段 Emoji 備註與「必拍亮點」、自動計算真實道路／OSM 鐵道路線及 KML/KMZ/GPX 軌跡匯入。
-2. **MapLibre GL JS 3D 互動地圖**：SVG 幾何編號標記（`D1·1`）、**每日獨立 Day 圖層**、OpenFreeMap 3D / GSI / OSM 底圖切換、測距尺、相片 GPS 足跡、**跨換日線大圓航線 GPU 圖層**、**全球 5,341 座商業機場 SVG 圖層**、**OpenSky 實時 ADS-B 雷達圖層**與 **12 類全日本 893,652 筆離線 OSM 設施圖層**（日本外自動回退 Overpass）。
-3. **當地緊急求助與全球旅遊文化中心 (`v2.4.0`)**：203 國官方核實離線警消救護號碼、10 國籍雙重護照 24H 領保熱線與駐當地使領館、現場 SOS 工具卡（GPS 複製／全螢幕求救卡／本機保險卡）、28 國 Tier-1 離線文化景點美食手信禮儀與 Web Speech API 語音片語、175 國 Tier-2 線上旅行概覽。
-4. **全球航班與機場樞紐 (`v3.0.0`)**：零 API Key 純前端架構，內建 **5,341 座商業機場**與 **232 款客機規格**離線索引、Open-Meteo 機場起降氣象風險判讀、**OpenSky 實時 ADS-B 雷達＋`adsbdb.com` 實時機型／航線解析**、可編輯旅程航班管理（同步 `.ics` 匯出）、IATA→ICAO 呼號解碼與 FR24 / FlightAware 實時延誤取消直連。
-5. **日本全國鐵路查詢中心（日本深度模式）**：精選新幹線與特急班次速覽、全國 667 條分線查詢、9,248 座真實車站檢索、鐵路周遊券相容篩選與點對點估算器。
-6. **個人美食收藏中心**：純個人餐廳管理（表單新增、JSON 批次匯入匯出、Tabelog 參考評分、需預約／現場排地圖標籤、私人倉庫 `gourmet.json` 備份同步）。
-7. **HKD 基準 22 幣種記賬、收據 OCR 與彈性分帳**：支援 22 種即時匯率、收據 OCR 自動記帳、`Is_Settled` 結清標記、均分／比例／自訂分帳與最少轉帳次數演算法。
-8. **多國條件智慧打包清單 (PackPoint 邏輯)**：連動 Open-Meteo 天氣預報與目的地國家（日本自動保留 VJW／Suica，海外自動切換簽證／保險／萬能轉插）。
-9. **雙層版本歷程、5 國語言 & 零伺服器協作**：行程快照 Diff 回溯、5 語系即時切換（`zh-HK`, `en`, `ja`, `zh-CN`, `ko`）、`#share=` QR 分享、Yjs CRDT GitHub 私人倉庫同步、`.ics` 行事曆與 A4 PDF 手冊匯出。
+1. **時間軸行程規劃 & 口袋名單池**：支援 `@dnd-kit` 拖拉及手機單手上下調整順序、跨日編輯、一鍵景點「打卡蓋章」、航班／住宿預訂速覽（含狀態／延誤／閘口／機型徽章）、分段 Emoji 備註與「必拍亮點」、自動計算真實道路／OSM 鐵道路線及 KML/KMZ/GPX 軌跡匯入。
+2. **MapLibre GL JS 3D 互動地圖 & 原生 3D 地球儀 (`v3.1.0`)**：SVG 幾何編號標記（`D1·1`）、**原生 3D 旋轉地球儀與 181 國已訪國家足跡高亮**、**每日獨立 Day 圖層**、OpenFreeMap 3D / GSI / OSM 底圖切換、測距尺、相片 GPS 足跡、**跨換日線大圓航線 GPU 圖層**、**全球 5,341 座商業機場 SVG 圖層**、**OpenSky 實時 ADS-B 雷達圖層**與 **12 類全日本 893,652 筆離線 OSM 設施圖層**（日本外自動回退 Overpass）。
+3. **數位旅遊護照與足跡牆 (`v3.1.0`)**：100% 本機免登入，提供 4 外框 × 6 印泥 × 32 圖示全自訂復古手蓋 SVG 印章、500m 現場 GPS 驗證打卡、本機相片附加、一鍵從行程景點匯入印章、全球 203 國過往足跡補登、居住地排除設定與世界覆蓋率統計。
+4. **當地緊急求助與全球旅遊文化中心 (`v2.4.0`)**：203 國官方核實離線警消救護號碼、10 國籍雙重護照 24H 領保熱線與駐當地使領館、現場 SOS 工具卡（GPS 複製／全螢幕求救卡／本機保險卡）、28 國 Tier-1 離線文化景點美食手信禮儀與 Web Speech API 語音片語、175 國 Tier-2 線上旅行概覽。
+5. **全球航班與機場樞紐 (`v3.0.0`)**：零 API Key 純前端架構，內建 **5,341 座商業機場**與 **232 款客機規格**離線索引、Open-Meteo 機場起降氣象風險判讀、**OpenSky 實時 ADS-B 雷達＋`adsbdb.com` 實時機型／航線解析**、可編輯旅程航班管理（同步 `.ics` 匯出）、IATA→ICAO 呼號解碼與 FR24 / FlightAware 實時延誤取消直連。
+6. **日本全國鐵路查詢中心（日本深度模式）**：精選新幹線與特急班次速覽、全國 667 條分線查詢、9,248 座真實車站檢索、鐵路周遊券相容篩選與點對點估算器。
+7. **個人美食收藏中心**：純個人餐廳管理（表單新增、JSON 批次匯入匯出、Tabelog 參考評分、需預約／現場排地圖標籤、私人倉庫 `gourmet.json` 備份同步）。
+8. **HKD 基準 22 幣種記賬、收據 OCR 與彈性分帳**：支援 22 種即時匯率、收據 OCR 自動記帳、`Is_Settled` 結清標記、均分／比例／自訂分帳與最少轉帳次數演算法。
+9. **多國條件智慧打包清單 (PackPoint 邏輯)**：連動 Open-Meteo 天氣預報與目的地國家（日本自動保留 VJW／Suica，海外自動切換簽證／保險／萬能轉插）。
+10. **雙層版本歷程、5 國語言 & 零伺服器協作**：行程快照 Diff 回溯、5 語系即時切換（`zh-HK`, `en`, `ja`, `zh-CN`, `ko`）、`#share=` QR 分享、Yjs CRDT GitHub 私人倉庫同步、`.ics` 行事曆與 A4 PDF 手冊匯出。
 
 ## 響應式介面設計
 
-- **桌面端 (`> 820px`)**：左側規劃面板＋右側持久化 MapLibre 地圖左右分欄，頂部 5 主分頁＋「工具箱 ▾」下拉選單。
+- **桌面端 (`> 820px`)**：左側規劃面板＋右側持久化 MapLibre 地圖左右分欄，頂部 5 主分頁＋「工具箱 ▾」下拉選單（內含旅遊護照、打包清單、換算工具、日本鐵路、總覽匯出）。
 - **手機端 (`<= 820px`)**：單手操作優先，底部固定 5 大導覽分頁、水平滑動 KPI 指標列與上滑抽屜面板。
 
 ## 本地開發與驗證
@@ -82,6 +86,7 @@ npm run dev
 ## 專案專屬 Antigravity Skills
 
 - `.agents/skills/travel-webapp-architecture/SKILL.md`
+- `.agents/skills/travel-passport-memories/SKILL.md`
 - `.agents/skills/global-aviation-pipeline/SKILL.md`
 - `.agents/skills/destination-safety-culture-guide/SKILL.md`
 - `.agents/skills/i18n-and-packing-rules/SKILL.md`

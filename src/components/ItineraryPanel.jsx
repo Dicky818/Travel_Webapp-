@@ -28,6 +28,7 @@ import {
   Pencil,
   Plus,
   Route,
+  Stamp,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -97,12 +98,14 @@ function SortableStopCard({
   color,
   selectedStopId,
   ratesFromHkd,
+  isStamped,
   onMoveStop,
   onLocateStop,
   onOpenStopDetail,
   onSendToWishlist,
   onOpenEditStop,
   onDeleteStop,
+  onStampStop,
 }) {
   const {
     attributes,
@@ -215,6 +218,22 @@ function SortableStopCard({
         </div>
 
         <div className="pill-row">
+          {onStampStop && (
+            <button
+              type="button"
+              className="btn btn-xs"
+              style={
+                isStamped
+                  ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                  : undefined
+              }
+              title={isStamped ? t(lang, 'passport.stampedBadge') : t(lang, 'passport.stampStopBtn')}
+              onClick={() => onStampStop(dIdx, stop)}
+            >
+              <Stamp size={11} />
+              {isStamped && <span>{t(lang, 'passport.stampedShort')}</span>}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-xs"
@@ -274,6 +293,7 @@ export default function ItineraryPanel({
   onClearImportedTracks,
   onLocateTrack,
   onOpenAviation,
+  onStampStop,
 }) {
   const [subView, setSubView] = useState('timeline');
 
@@ -285,6 +305,7 @@ export default function ItineraryPanel({
 
   const days = trip?.days || [];
   const wishlist = trip?.wishlist || [];
+  const stampedStopIdSet = new Set((trip?.stamps || []).map((st) => st.sourceStopId).filter(Boolean));
 
   const visibleDays =
     activeDayIndex === -1
@@ -537,12 +558,14 @@ export default function ItineraryPanel({
                                 color={color}
                                 selectedStopId={selectedStopId}
                                 ratesFromHkd={ratesFromHkd}
+                                isStamped={stampedStopIdSet.has(stop.id)}
                                 onMoveStop={onMoveStop}
                                 onLocateStop={onLocateStop}
                                 onOpenStopDetail={onOpenStopDetail}
                                 onSendToWishlist={onSendToWishlist}
                                 onOpenEditStop={onOpenEditStop}
                                 onDeleteStop={onDeleteStop}
+                                onStampStop={onStampStop}
                               />
                             </div>
                           );

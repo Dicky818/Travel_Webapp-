@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Trash2, Upload } from 'lucide-react';
+import { Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Stamp, Trash2, Upload } from 'lucide-react';
 import { formatMoney } from '../utils/currency';
 import { EXPENSE_CATEGORIES, computeSettlements } from '../utils/expenses';
 import { computeTripDistanceKm } from '../utils/geo';
@@ -22,6 +22,7 @@ export default function SummaryPanel({
   onOpenGeoImport,
   onImportPhotoFootprints,
   onClearPhotoFootprints,
+  onOpenPassport,
   onNotify,
 }) {
   const fileRef = useRef(null);
@@ -162,6 +163,18 @@ export default function SummaryPanel({
             <Printer size={13} />
             <span>{t(lang, 'summary.printPdf')}</span>
           </button>
+          {onOpenPassport && (
+            <button
+              type="button"
+              id="summary-open-passport-btn"
+              className="btn btn-sm"
+              style={{ borderColor: '#047857', color: '#047857', fontWeight: 700 }}
+              onClick={onOpenPassport}
+            >
+              <Stamp size={13} />
+              <span>{t(lang, 'nav.passport')}</span>
+            </button>
+          )}
           <button
             type="button"
             id="open-share-trip-btn"

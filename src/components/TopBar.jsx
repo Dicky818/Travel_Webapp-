@@ -17,6 +17,7 @@ import {
   Plane,
   Plus,
   Sparkles,
+  Stamp,
   TrainFront,
   Trash2,
   Upload,
@@ -36,6 +37,7 @@ const PRIMARY_DESKTOP_TABS = [
 ];
 
 const TOOLBOX_TABS = [
+  { id: 'passport', icon: Stamp, key: 'nav.passport' },
   { id: 'packing', icon: Briefcase, key: 'nav.packing' },
   { id: 'tools', icon: Coins, key: 'nav.tools' },
   { id: 'rail', icon: TrainFront, key: 'nav.rail', jpBadge: true },

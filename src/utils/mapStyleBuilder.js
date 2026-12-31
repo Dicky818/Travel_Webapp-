@@ -353,6 +353,48 @@ export function buildFlightArcsGeoJson(arcs = []) {
   return { type: 'FeatureCollection', features };
 }
 
+export function buildVisitedCountriesGeoJson(
+  worldFc,
+  visitedIsoList = [],
+  plannedIsoList = [],
+) {
+  if (!Array.isArray(worldFc?.features)) return EMPTY_FC;
+  const visitedSet = new Set(
+    (Array.isArray(visitedIsoList) ? visitedIsoList : Array.from(visitedIsoList || [])).map((c) =>
+      String(c || '').toUpperCase(),
+    ),
+  );
+  const plannedSet = new Set(
+    (Array.isArray(plannedIsoList) ? plannedIsoList : Array.from(plannedIsoList || [])).map((c) =>
+      String(c || '').toUpperCase(),
+    ),
+  );
+  if (visitedSet.size === 0 && plannedSet.size === 0) return EMPTY_FC;
+
+  const features = [];
+  for (const feat of worldFc.features) {
+    const iso = String(feat?.properties?.iso || '').toUpperCase();
+    if (!iso) continue;
+    const isVisited = visitedSet.has(iso);
+    const isPlanned = !isVisited && plannedSet.has(iso);
+    if (!isVisited && !isPlanned) continue;
+
+    features.push({
+      type: 'Feature',
+      properties: {
+        iso,
+        name: feat.properties?.name || iso,
+        status: isVisited ? 'visited' : 'planned',
+        fillColor: isVisited ? '#0d9468' : '#d97706',
+        fillOpacity: isVisited ? 0.34 : 0.24,
+        lineColor: isVisited ? '#047857' : '#b45309',
+      },
+      geometry: feat.geometry,
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 /**
  * Lightweight extension hook for future PMTiles offline vector archives (`pmtiles://`).
  * Callers can dynamically import `pmtiles` and register its Protocol handler without

@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Plane,
   Sparkles,
+  Stamp,
   TrainFront,
   Utensils,
   Wallet,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import { t } from '../utils/i18n';
 
-const MORE_DRAWER_TABS = ['gourmet', 'expenses', 'packing', 'tools', 'rail', 'summary'];
+const MORE_DRAWER_TABS = ['passport', 'gourmet', 'expenses', 'packing', 'tools', 'rail', 'summary'];
 
 export default function MobileBottomNav({
   lang,
@@ -51,6 +52,16 @@ export default function MobileBottomNav({
             </div>
             <div className="drawer-body">
               <div className="grid-2">
+                <button
+                  type="button"
+                  id="mobile-more-passport-btn"
+                  className={`btn ${isTab('passport') ? 'btn-primary' : ''}`}
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => openPanelTab('passport')}
+                >
+                  <Stamp size={16} />
+                  <span>{t(lang, 'nav.passport')}</span>
+                </button>
                 <button
                   type="button"
                   className={`btn ${isTab('gourmet') ? 'btn-primary' : ''}`}

@@ -14,6 +14,9 @@ export function buildDefaultState() {
     customJpyPerHkd: '',
     userProfile: {
       homePassports: [],
+      homeCountry: '',
+      includeHomeInStats: false,
+      visitedCountriesManual: [],
       insurance: {
         provider: '',
         hotline: '',
@@ -91,12 +94,24 @@ function normalizeInsurance(raw) {
   };
 }
 
+function normalizeIso2(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(clean) ? clean : '';
+}
+
 function normalizeUserProfile(rawProfile) {
   const passports = Array.isArray(rawProfile?.homePassports)
-    ? rawProfile.homePassports.map((c) => String(c || '').toUpperCase()).filter(Boolean)
+    ? rawProfile.homePassports.map(normalizeIso2).filter(Boolean)
     : [];
+  const manualCountries = Array.isArray(rawProfile?.visitedCountriesManual)
+    ? rawProfile.visitedCountriesManual.map(normalizeIso2).filter(Boolean)
+    : [];
+  const homeCountry = normalizeIso2(rawProfile?.homeCountry);
   return {
     homePassports: Array.from(new Set(passports)),
+    homeCountry,
+    includeHomeInStats: Boolean(rawProfile?.includeHomeInStats),
+    visitedCountriesManual: Array.from(new Set(manualCountries)),
     insurance: normalizeInsurance(rawProfile?.insurance),
   };
 }

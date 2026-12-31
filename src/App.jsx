@@ -20,6 +20,7 @@ import StopEditorModal from './components/StopEditorModal';
 import SummaryPanel from './components/SummaryPanel';
 import ToolsPanel from './components/ToolsPanel';
 import TopBar from './components/TopBar';
+import TravelPassportPanel from './components/TravelPassportPanel';
 import TripFormModal from './components/TripFormModal';
 import TripVersionDrawer from './components/TripVersionDrawer';
 import { matchCityCoords } from './data/japanCities';
@@ -37,6 +38,7 @@ import { computeExpenseSummary } from './utils/expenses';
 import { haversineKm } from './utils/geo';
 import { applyDocumentLang, pickLocalized, t } from './utils/i18n';
 import { generateSmartPackingList } from './utils/packingEngine';
+import { computePassportStats, createStampRecord } from './utils/passportEngine';
 import { createTripSnapshot } from './utils/snapshots';
 import {
   exportStateAsJson,
@@ -61,6 +63,8 @@ export default function App() {
   const [selectedRadarAircraft, setSelectedRadarAircraft] = useState(null);
   const [showFlightArcs, setShowFlightArcs] = useState(true);
   const [previewFlightArc, setPreviewFlightArc] = useState(null);
+  const [globeMode, setGlobeMode] = useState(false);
+  const [showVisitedCountries, setShowVisitedCountries] = useState(false);
   const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
@@ -704,6 +708,98 @@ export default function App() {
     notify(t(lang, 'snapshots.restoredToast', { label: target.label }));
   };
 
+  // Digital Travel Passport Stats & Stamp Actions
+  const passportStats = useMemo(
+    () => computePassportStats(appState.trips || [], appState.userProfile || {}),
+    [appState.trips, appState.userProfile],
+  );
+
+  const activeTripStampedStopIds = useMemo(
+    () => (activeTrip?.stamps || []).map((st) => st.sourceStopId).filter(Boolean),
+    [activeTrip?.stamps],
+  );
+
+  const handleSaveStamp = (targetTripId, stampObj) => {
+    const tid = targetTripId || activeTrip?.id;
+    if (!tid || !stampObj) return;
+    setAppState((prev) => ({
+      ...prev,
+      trips: (prev.trips || []).map((tr) => {
+        if (tr.id !== tid) return tr;
+        const curr = Array.isArray(tr.stamps) ? tr.stamps : [];
+        const exists = curr.some((s) => s.id === stampObj.id);
+        return {
+          ...tr,
+          stamps: exists ? curr.map((s) => (s.id === stampObj.id ? stampObj : s)) : [stampObj, ...curr],
+        };
+      }),
+    }));
+  };
+
+  const handleBatchAddStamps = (targetTripId, newStamps = []) => {
+    const tid = targetTripId || activeTrip?.id;
+    if (!tid || !Array.isArray(newStamps) || newStamps.length === 0) return;
+    setAppState((prev) => ({
+      ...prev,
+      trips: (prev.trips || []).map((tr) => {
+        if (tr.id !== tid) return tr;
+        const curr = Array.isArray(tr.stamps) ? tr.stamps : [];
+        return { ...tr, stamps: [...newStamps, ...curr] };
+      }),
+    }));
+  };
+
+  const handleDeleteStamp = (targetTripId, stampId) => {
+    const tid = targetTripId || activeTrip?.id;
+    if (!tid || !stampId) return;
+    const trFound = (appState.trips || []).find((tr) => tr.id === tid);
+    const stFound = (trFound?.stamps || []).find((s) => s.id === stampId);
+    if (stFound?.photoMediaIds?.length) {
+      stFound.photoMediaIds.forEach((mid) => deleteMediaBlob(mid));
+    }
+    setAppState((prev) => ({
+      ...prev,
+      trips: (prev.trips || []).map((tr) =>
+        tr.id === tid ? { ...tr, stamps: (tr.stamps || []).filter((s) => s.id !== stampId) } : tr,
+      ),
+    }));
+  };
+
+  const handleStampStopFromItinerary = (dayIdx, stop) => {
+    if (!activeTrip || !stop) return;
+    const already = (activeTrip.stamps || []).find((s) => s.sourceStopId === stop.id);
+    if (already) {
+      setActiveTab('passport');
+      setMobileView('panel');
+      notify(t(lang, 'passport.alreadyStampedToast', { title: stop.name }));
+      return;
+    }
+    const dayObj = activeTrip.days?.[dayIdx];
+    const baseDate = activeTrip.startDate || new Date().toISOString().slice(0, 10);
+    let stampDate = dayObj?.date || baseDate;
+    if (!dayObj?.date && activeTrip.startDate) {
+      const d = new Date(`${String(activeTrip.startDate).slice(0, 10)}T00:00:00Z`);
+      if (!Number.isNaN(d.getTime())) {
+        d.setUTCDate(d.getUTCDate() + Number(dayIdx || 0));
+        stampDate = d.toISOString().slice(0, 10);
+      }
+    }
+    const newStamp = createStampRecord({
+      title: stop.name,
+      category: stop.category,
+      country: activeTrip.country || 'JP',
+      city: activeTrip.region || '',
+      date: stampDate,
+      lat: stop.lat,
+      lng: stop.lng,
+      note: stop.highlights || '',
+      sourceStopId: stop.id,
+      gpsVerified: false,
+    });
+    handleSaveStamp(activeTrip.id, newStamp);
+    notify(t(lang, 'passport.stampSavedToast', { title: newStamp.title }));
+  };
+
   return (
     <ErrorBoundary>
       <div className="app-shell">
@@ -857,6 +953,7 @@ export default function App() {
                   setActiveTab('aviation');
                   setMobileView('panel');
                 }}
+                onStampStop={handleStampStopFromItinerary}
               />
             )}
 
@@ -1073,6 +1170,48 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'passport' && (
+              <TravelPassportPanel
+                lang={lang}
+                trips={appState.trips || []}
+                activeTrip={activeTrip}
+                userProfile={appState.userProfile}
+                globeMode={globeMode}
+                showVisitedLayer={showVisitedCountries}
+                onToggleGlobeMode={(next) => {
+                  setGlobeMode(next);
+                  if (next) setShowVisitedCountries(true);
+                }}
+                onToggleVisitedLayer={setShowVisitedCountries}
+                onOpenGlobeFootprint={() => {
+                  const next = !globeMode;
+                  setGlobeMode(next);
+                  if (next) {
+                    setShowVisitedCountries(true);
+                    if (window.innerWidth <= 820) setMobileView('map');
+                  }
+                }}
+                onSaveStamp={handleSaveStamp}
+                onBatchAddStamps={handleBatchAddStamps}
+                onDeleteStamp={handleDeleteStamp}
+                onUpdateUserProfile={(patch) =>
+                  setAppState((prev) => ({
+                    ...prev,
+                    userProfile: {
+                      ...(prev.userProfile || {}),
+                      ...patch,
+                    },
+                  }))
+                }
+                onLocatePlace={({ lat, lng, zoom = 14 }) => {
+                  setGlobeMode(false);
+                  setFocusTarget({ lat, lng, zoom });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onNotify={notify}
+              />
+            )}
+
             {activeTab === 'summary' && (
               <SummaryPanel
                 lang={lang}
@@ -1097,6 +1236,10 @@ export default function App() {
                   deleteTripMediaBlobs(activeTrip.id, 'photo_footprint');
                   updateActiveTrip((tr) => ({ ...tr, photoFootprints: [] }));
                   notify(t(lang, 'photos.clearedToast'));
+                }}
+                onOpenPassport={() => {
+                  setActiveTab('passport');
+                  setMobileView('panel');
                 }}
                 onNotify={notify}
               />
@@ -1151,6 +1294,15 @@ export default function App() {
               showFlightArcs={showFlightArcs}
               onToggleFlightArcs={setShowFlightArcs}
               previewFlightArc={previewFlightArc}
+              globeMode={globeMode}
+              onToggleGlobeMode={(next) => {
+                setGlobeMode(next);
+                if (next) setShowVisitedCountries(true);
+              }}
+              showVisitedCountries={showVisitedCountries}
+              onToggleVisitedCountries={setShowVisitedCountries}
+              visitedCountryCodes={passportStats.visitedCountries}
+              plannedCountryCodes={passportStats.plannedCountries}
               nationwideRailToggles={nationwideRailToggles}
               onToggleNationwideRailLayer={(catId) =>
                 setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))
@@ -1224,6 +1376,8 @@ export default function App() {
               photoFootprints: (tr.photoFootprints || []).filter((p) => p.id !== photo.id),
             }));
           }}
+          onStampStop={handleStampStopFromItinerary}
+          stampedStopIds={activeTripStampedStopIds}
           savedGourmetIds={validSavedGourmetIds}
           visitedGourmetIds={validVisitedGourmetIds}
         />
