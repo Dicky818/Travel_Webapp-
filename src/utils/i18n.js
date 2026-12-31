@@ -1,8 +1,8 @@
-import en from '../locales/en';
-import ja from '../locales/ja';
-import ko from '../locales/ko';
-import zhCN from '../locales/zhCN';
-import zhHK from '../locales/zhHK';
+import en from '../locales/en.js';
+import ja from '../locales/ja.js';
+import ko from '../locales/ko.js';
+import zhCN from '../locales/zhCN.js';
+import zhHK from '../locales/zhHK.js';
 
 export const SUPPORTED_LANGS = ['zh-HK', 'en', 'ja', 'zh-CN', 'ko'];
 

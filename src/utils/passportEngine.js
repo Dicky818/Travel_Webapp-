@@ -498,3 +498,89 @@ export function buildTravelCalendarModel(trips = [], userProfile = {}, selectedY
   };
 }
 
+/**
+ * Builds ordered geographic waypoints for MapLibre Trip Replay Film.
+ * Matches itinerary stops with corresponding passport stamps (or synthesizes a preview stamp).
+ */
+export function buildTripReplayWaypoints(trip = null) {
+  if (!trip) return [];
+  const stamps = Array.isArray(trip.stamps) ? trip.stamps : [];
+  const stampByStopId = new Map();
+  const stampByTitle = new Map();
+  for (const st of stamps) {
+    if (st.sourceStopId) stampByStopId.set(st.sourceStopId, st);
+    const key = String(st.title || '').trim().toLowerCase();
+    if (key && !stampByTitle.has(key)) stampByTitle.set(key, st);
+  }
+
+  const waypoints = [];
+  const country = String(trip.country || 'JP').toUpperCase();
+  const city = String(trip.region || '').trim();
+
+  (trip.days || []).forEach((day, dIdx) => {
+    const dayDate = day?.date || addDaysYmd(trip.startDate, dIdx);
+    (day?.stops || []).forEach((stop, sIdx) => {
+      const lat = Number(stop?.lat);
+      const lng = Number(stop?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return;
+      }
+      const matched =
+        (stop.id && stampByStopId.get(stop.id)) ||
+        stampByTitle.get(String(stop.name || '').trim().toLowerCase()) ||
+        createStampRecord({
+          id: `replay_preview_${dIdx}_${sIdx}`,
+          title: stop.name || `Stop ${sIdx + 1}`,
+          category: stop.category,
+          country,
+          city,
+          date: dayDate,
+          lat,
+          lng,
+          note: stop.highlights || '',
+        });
+
+      waypoints.push({
+        id: stop.id || `wp_${dIdx}_${sIdx}`,
+        dayIdx: dIdx,
+        dayNumber: dIdx + 1,
+        dayTitle: day.title || '',
+        date: dayDate,
+        time: stop.time || '',
+        name: stop.name || matched.title,
+        lat,
+        lng,
+        highlights: stop.highlights || matched.note || '',
+        stamp: matched,
+        mediaId: matched.photoMediaIds?.[0] || '',
+      });
+    });
+  });
+
+  // If trip has stamps with coords but no stops, fall back to stamps chronologically
+  if (waypoints.length === 0 && stamps.length > 0) {
+    const sorted = [...stamps]
+      .filter((st) => Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lng)))
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    sorted.forEach((st, idx) => {
+      waypoints.push({
+        id: st.id || `wp_st_${idx}`,
+        dayIdx: 0,
+        dayNumber: 1,
+        dayTitle: trip.title || '',
+        date: st.date || trip.startDate || '',
+        time: '',
+        name: st.title,
+        lat: Number(st.lat),
+        lng: Number(st.lng),
+        highlights: st.note || '',
+        stamp: st,
+        mediaId: st.photoMediaIds?.[0] || '',
+      });
+    });
+  }
+
+  return waypoints;
+}
+
+

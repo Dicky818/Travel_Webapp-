@@ -1,4 +1,5 @@
 import { formatMoney } from './currency.js';
+import { getMediaBlob } from './db.js';
 import { EXPENSE_CATEGORIES, computeSettlements } from './expenses.js';
 import { computeTripDistanceKm } from './geo.js';
 import { t } from './i18n.js';
@@ -9,13 +10,34 @@ const CJK_FONT_URL =
 
 let fontRegistered = false;
 
-function buildSafeFilename(title = 'trip') {
+function buildSafeFilename(title = 'trip', suffix = 'booklet') {
   const clean = String(title || 'jp-travel-trip')
     .trim()
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  return `${clean || 'jp-travel-trip'}-booklet.pdf`;
+  return `${clean || 'jp-travel-trip'}-${suffix}.pdf`;
+}
+
+async function ensurePdfCjkFont(Font) {
+  if (fontRegistered) return;
+  try {
+    const checkRes = await fetch(CJK_FONT_URL, { method: 'GET' });
+    if (!checkRes.ok) {
+      throw new Error('OFFLINE_FONT');
+    }
+    const fontBuf = await checkRes.arrayBuffer();
+    const blobUrl = URL.createObjectURL(new Blob([fontBuf], { type: 'font/ttf' }));
+    Font.register({
+      family: CJK_FONT_FAMILY,
+      src: blobUrl,
+    });
+    fontRegistered = true;
+  } catch {
+    const err = new Error('OFFLINE_FONT');
+    err.code = 'OFFLINE_FONT';
+    throw err;
+  }
 }
 
 export async function exportTripBookletPdf({
@@ -30,25 +52,7 @@ export async function exportTripBookletPdf({
 
   const { Document, Page, Text, View, StyleSheet, Font, pdf } = await import('@react-pdf/renderer');
 
-  if (!fontRegistered) {
-    try {
-      const checkRes = await fetch(CJK_FONT_URL, { method: 'GET' });
-      if (!checkRes.ok) {
-        throw new Error('OFFLINE_FONT');
-      }
-      const fontBuf = await checkRes.arrayBuffer();
-      const blobUrl = URL.createObjectURL(new Blob([fontBuf], { type: 'font/ttf' }));
-      Font.register({
-        family: CJK_FONT_FAMILY,
-        src: blobUrl,
-      });
-      fontRegistered = true;
-    } catch {
-      const err = new Error('OFFLINE_FONT');
-      err.code = 'OFFLINE_FONT';
-      throw err;
-    }
-  }
+  await ensurePdfCjkFont(Font);
 
   onProgress?.('rendering');
 
@@ -432,8 +436,304 @@ export async function exportTripBookletPdf({
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = buildSafeFilename(trip.title);
+  a.download = buildSafeFilename(trip.title, 'booklet');
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return { filename: a.download, sizeBytes: blob.size };
+}
+
+/**
+ * Generates a printable A4 Travel Memories Photo Book PDF using lazy @react-pdf/renderer.
+ * Embeds local IndexedDB photos alongside vintage passport stamp headers & memory notes.
+ */
+export async function exportTripPhotoBookPdf({
+  trip,
+  lang = 'zh-HK',
+  onProgress,
+}) {
+  if (!trip) throw new Error('NO_TRIP');
+  onProgress?.('loading');
+
+  const { Document, Image: PdfImage, Page, Text, View, StyleSheet, Font, pdf } = await import(
+    '@react-pdf/renderer'
+  );
+  await ensurePdfCjkFont(Font);
+  onProgress?.('rendering');
+
+  const days = trip.days || [];
+  const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
+  const totalKm = computeTripDistanceKm(days);
+  const stamps = Array.isArray(trip.stamps) ? trip.stamps : [];
+  const footprints = Array.isArray(trip.photoFootprints) ? trip.photoFootprints : [];
+
+  // Build memory entries from stamps first, falling back to stops when no stamps exist
+  const rawEntries =
+    stamps.length > 0
+      ? [...stamps]
+          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+          .map((st) => ({
+            id: st.id,
+            title: st.title || 'Memory',
+            country: String(st.country || trip.country || 'JP').toUpperCase(),
+            city: st.city || trip.region || '',
+            date: st.date || trip.startDate || '',
+            inkColor: st.inkColor || '#0b5cab',
+            note: st.note || '',
+            gpsVerified: Boolean(st.gpsVerified),
+            mediaIds: Array.isArray(st.photoMediaIds) ? st.photoMediaIds.slice(0, 4) : [],
+          }))
+      : days.flatMap((d, dIdx) =>
+          (d.stops || []).map((stop, sIdx) => ({
+            id: stop.id || `stop_${dIdx}_${sIdx}`,
+            title: stop.name || `Stop ${sIdx + 1}`,
+            country: String(trip.country || 'JP').toUpperCase(),
+            city: trip.region || '',
+            date: d.date || trip.startDate || '',
+            inkColor: '#0b5cab',
+            note: stop.highlights || stop.notes || '',
+            gpsVerified: false,
+            mediaIds: footprints
+              .filter((pf) => pf.dayIndex === dIdx && pf.mediaId)
+              .slice(0, 2)
+              .map((pf) => pf.mediaId),
+          })),
+        );
+
+  // Hydrate referenced local IndexedDB photos
+  const allMediaIds = new Set();
+  rawEntries.forEach((e) => e.mediaIds.forEach((id) => allMediaIds.add(id)));
+  footprints.forEach((pf) => {
+    if (pf?.mediaId) allMediaIds.add(pf.mediaId);
+  });
+
+  const mediaUrlMap = new Map();
+  for (const mid of allMediaIds) {
+    const rec = await getMediaBlob(mid).catch(() => null);
+    if (rec?.dataUrl && rec.dataUrl.startsWith('data:image/')) {
+      mediaUrlMap.set(mid, rec.dataUrl);
+    }
+  }
+
+  const entries = rawEntries.map((e) => ({
+    ...e,
+    photos: e.mediaIds.map((mid) => mediaUrlMap.get(mid)).filter(Boolean),
+  }));
+
+  const styles = StyleSheet.create({
+    coverPage: {
+      fontFamily: CJK_FONT_FAMILY,
+      padding: 42,
+      backgroundColor: '#0b1e3d',
+      justifyContent: 'space-between',
+      color: '#ffffff',
+    },
+    coverFrame: {
+      borderWidth: 2,
+      borderColor: '#fbbf24',
+      borderRadius: 12,
+      padding: 28,
+      backgroundColor: '#133163',
+    },
+    coverEyebrow: {
+      fontSize: 10,
+      letterSpacing: 1.8,
+      color: '#fbbf24',
+      marginBottom: 10,
+    },
+    coverTitle: {
+      fontSize: 24,
+      color: '#ffffff',
+      marginBottom: 10,
+    },
+    coverSub: {
+      fontSize: 11,
+      color: '#cbd5e1',
+      marginBottom: 4,
+    },
+    kpiRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginTop: 22,
+    },
+    kpiBox: {
+      width: '47%',
+      backgroundColor: '#1e3a6d',
+      borderWidth: 1,
+      borderColor: '#3b5998',
+      borderRadius: 8,
+      padding: 12,
+    },
+    kpiLabel: {
+      fontSize: 8.5,
+      color: '#93c5fd',
+      marginBottom: 4,
+    },
+    kpiVal: {
+      fontSize: 15,
+      color: '#ffffff',
+    },
+    page: {
+      fontFamily: CJK_FONT_FAMILY,
+      fontSize: 9.5,
+      color: '#0f172a',
+      paddingTop: 30,
+      paddingBottom: 34,
+      paddingHorizontal: 30,
+      backgroundColor: '#fdfbf7',
+    },
+    sectionTitle: {
+      fontSize: 13.5,
+      color: '#0b1e3d',
+      borderBottomWidth: 1.5,
+      borderBottomColor: '#d97706',
+      paddingBottom: 4,
+      marginBottom: 12,
+    },
+    memoryCard: {
+      backgroundColor: '#ffffff',
+      borderWidth: 1,
+      borderColor: '#e2d9c8',
+      borderRadius: 8,
+      padding: 12,
+      marginBottom: 12,
+    },
+    memoryHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+      gap: 8,
+    },
+    stampPill: {
+      borderWidth: 1.5,
+      borderRadius: 6,
+      paddingHorizontal: 7,
+      paddingVertical: 3,
+      fontSize: 8,
+    },
+    memoryTitle: {
+      fontSize: 12,
+      color: '#0f172a',
+    },
+    memoryNote: {
+      fontSize: 9,
+      color: '#334155',
+      marginTop: 4,
+      lineHeight: 1.45,
+    },
+    photoGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 8,
+    },
+    photoItem: {
+      width: '48%',
+      height: 145,
+      borderRadius: 6,
+      objectFit: 'cover',
+    },
+    footer: {
+      position: 'absolute',
+      bottom: 16,
+      left: 30,
+      right: 30,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      fontSize: 7.5,
+      color: '#94a3b8',
+    },
+  });
+
+  const firstDate = days[0]?.date || trip.startDate || '';
+  const lastDate = days[days.length - 1]?.date || firstDate;
+  const dateRange = firstDate && lastDate && firstDate !== lastDate ? `${firstDate} → ${lastDate}` : firstDate;
+
+  const photoBookDoc = (
+    <Document title={`${trip.title || 'Travel'} Photo Book`} author="Global Travel Pro">
+      <Page size="A4" style={styles.coverPage}>
+        <View style={styles.coverFrame}>
+          <Text style={styles.coverEyebrow}>GLOBAL TRAVEL PRO · MEMORIES PHOTO BOOK</Text>
+          <Text style={styles.coverTitle}>{trip.title || 'Travel Memories'}</Text>
+          <Text style={styles.coverSub}>
+            {[String(trip.country || 'JP').toUpperCase(), trip.region || '', dateRange]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <View style={styles.kpiRow}>
+            <View style={styles.kpiBox}>
+              <Text style={styles.kpiLabel}>{t(lang, 'kpi.daysStops')}</Text>
+              <Text style={styles.kpiVal}>
+                {days.length}D · {totalStops}
+              </Text>
+            </View>
+            <View style={styles.kpiBox}>
+              <Text style={styles.kpiLabel}>{t(lang, 'passport.statStamps')}</Text>
+              <Text style={styles.kpiVal}>{stamps.length}</Text>
+            </View>
+            <View style={styles.kpiBox}>
+              <Text style={styles.kpiLabel}>{t(lang, 'kpi.distance')}</Text>
+              <Text style={styles.kpiVal}>{totalKm} km</Text>
+            </View>
+            <View style={styles.kpiBox}>
+              <Text style={styles.kpiLabel}>{t(lang, 'photoBook.kpiPhotos')}</Text>
+              <Text style={styles.kpiVal}>{mediaUrlMap.size}</Text>
+            </View>
+          </View>
+        </View>
+        <Text style={{ fontSize: 8.5, color: '#94a3b8' }}>
+          GLOBAL TRAVEL PRO · 100% LOCAL-FIRST PRINTABLE PHOTO BOOK
+        </Text>
+      </Page>
+
+      <Page size="A4" style={styles.page}>
+        <Text style={styles.sectionTitle}>{t(lang, 'photoBook.memoriesHeading')}</Text>
+        {entries.length === 0 ? (
+          <Text style={{ fontSize: 9.5, color: '#64748b' }}>-</Text>
+        ) : (
+          entries.map((entry) => (
+            <View key={entry.id} style={styles.memoryCard} wrap={false}>
+              <View style={styles.memoryHeader}>
+                <Text style={styles.memoryTitle}>{entry.title}</Text>
+                <Text
+                  style={[
+                    styles.stampPill,
+                    { borderColor: entry.inkColor, color: entry.inkColor },
+                  ]}
+                >
+                  ★ {entry.country} · {entry.date || '----'}
+                  {entry.gpsVerified ? ' · GPS' : ''}
+                </Text>
+              </View>
+              {entry.city ? (
+                <Text style={{ fontSize: 8, color: '#64748b' }}>{entry.city}</Text>
+              ) : null}
+              {entry.note ? <Text style={styles.memoryNote}>{entry.note}</Text> : null}
+              {entry.photos.length > 0 && (
+                <View style={styles.photoGrid}>
+                  {entry.photos.map((src, idx) => (
+                    <PdfImage key={idx} src={src} style={styles.photoItem} />
+                  ))}
+                </View>
+              )}
+            </View>
+          ))
+        )}
+        <View style={styles.footer} fixed>
+          <Text>{trip.title || 'Global Travel Pro'} · Photo Book</Text>
+          <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
+        </View>
+      </Page>
+    </Document>
+  );
+
+  const blob = await pdf(photoBookDoc).toBlob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = buildSafeFilename(trip.title, 'photobook');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { filename: a.download, sizeBytes: blob.size, photoCount: mediaUrlMap.size };
 }

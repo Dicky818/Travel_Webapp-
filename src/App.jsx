@@ -71,6 +71,7 @@ export default function App() {
   const [previewFlightArc, setPreviewFlightArc] = useState(null);
   const [globeMode, setGlobeMode] = useState(false);
   const [showVisitedCountries, setShowVisitedCountries] = useState(false);
+  const [replayActive, setReplayActive] = useState(false);
   const [mobileView, setMobileView] = useState('panel'); // 'panel' | 'map'
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(-1);
@@ -1349,23 +1350,50 @@ export default function App() {
                 trips={appState.trips || []}
                 activeTrip={activeTrip}
                 userProfile={appState.userProfile}
+                expenseHkd={expenseSummary?.totalHkd || 0}
                 globeMode={globeMode}
                 showVisitedLayer={showVisitedCountries}
                 onToggleGlobeMode={(next) => {
                   setGlobeMode(next);
-                  if (next) setShowVisitedCountries(true);
+                  if (next) {
+                    setReplayActive(false);
+                    setShowVisitedCountries(true);
+                  }
                 }}
                 onToggleVisitedLayer={setShowVisitedCountries}
                 onOpenGlobeFootprint={() => {
                   const next = !globeMode;
                   setGlobeMode(next);
                   if (next) {
+                    setReplayActive(false);
                     setShowVisitedCountries(true);
                     if (window.innerWidth <= 820) setMobileView('map');
                   }
                 }}
                 onOpenPhotoDiscovery={() => setPhotoDiscoveryOpen(true)}
+                onStartTripReplay={() => {
+                  setGlobeMode(false);
+                  setReplayActive(true);
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onImportMemoriesArchive={(targetTripId, merged) => {
+                  const tid = targetTripId || activeTrip?.id;
+                  if (!tid || !merged) return;
+                  setAppState((prev) => ({
+                    ...prev,
+                    trips: (prev.trips || []).map((tr) =>
+                      tr.id === tid
+                        ? {
+                            ...tr,
+                            stamps: merged.nextStamps,
+                            photoFootprints: merged.nextFootprints,
+                          }
+                        : tr,
+                    ),
+                  }));
+                }}
                 onSelectTrip={(id) => {
+                  setReplayActive(false);
                   setAppState((p) => ({ ...p, activeTripId: id }));
                   setActiveDayIndex(-1);
                 }}
@@ -1384,6 +1412,7 @@ export default function App() {
                 }
                 onLocatePlace={({ lat, lng, zoom = 14 }) => {
                   setGlobeMode(false);
+                  setReplayActive(false);
                   setFocusTarget({ lat, lng, zoom });
                   if (window.innerWidth <= 820) setMobileView('map');
                 }}
@@ -1486,6 +1515,12 @@ export default function App() {
               onToggleVisitedCountries={setShowVisitedCountries}
               visitedCountryCodes={passportStats.visitedCountries}
               plannedCountryCodes={passportStats.plannedCountries}
+              replayActive={replayActive}
+              onToggleReplay={(next) => {
+                if (next) setGlobeMode(false);
+                setReplayActive(next);
+              }}
+              onNotify={notify}
               nationwideRailToggles={nationwideRailToggles}
               onToggleNationwideRailLayer={(catId) =>
                 setNationwideRailToggles((prev) => ({ ...prev, [catId]: !prev[catId] }))

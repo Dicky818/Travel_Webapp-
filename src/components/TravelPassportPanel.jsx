@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  BookOpen,
   Calendar,
   Camera,
   CheckCircle2,
+  Download,
   Globe,
   HardDrive,
   ImagePlus,
@@ -11,11 +13,14 @@ import {
   MapPin,
   Navigation,
   Pencil,
+  Play,
   Plus,
   Search,
+  Share2,
   Sparkles,
   Stamp,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { loadGlobalAirports } from '../services/airportService';
@@ -37,6 +42,7 @@ import {
   generateStampsFromTrip,
   verifyGpsProximity,
 } from '../utils/passportEngine';
+import PassportShareModal from './PassportShareModal';
 import PassportStampSvg, { StampGlyph } from './PassportStampSvg';
 import TravelCalendarView from './TravelCalendarView';
 
@@ -524,12 +530,15 @@ export default function TravelPassportPanel({
   trips = [],
   activeTrip,
   userProfile = {},
+  expenseHkd = 0,
   globeMode = false,
   showVisitedLayer = false,
   onToggleGlobeMode,
   onToggleVisitedLayer,
   onOpenGlobeFootprint,
   onOpenPhotoDiscovery,
+  onStartTripReplay,
+  onImportMemoriesArchive,
   onSelectTrip,
   onPruneOrphanMedia,
   onSaveStamp,
@@ -539,6 +548,7 @@ export default function TravelPassportPanel({
   onLocatePlace,
   onNotify,
 }) {
+  const zipInputRef = useRef(null);
   const [subTab, setSubTab] = useState('book'); // 'book' | 'world' | 'calendar'
   const [scope, setScope] = useState('active'); // 'active' | 'all'
   const [countrySearch, setCountrySearch] = useState('');
@@ -546,6 +556,9 @@ export default function TravelPassportPanel({
   const [airportStore, setAirportStore] = useState(null);
   const [mediaStats, setMediaStats] = useState(null);
   const [editorState, setEditorState] = useState({ open: false, stamp: null, targetTripId: '' });
+  const [shareOpen, setShareOpen] = useState(false);
+  const [photoBookBusy, setPhotoBookBusy] = useState(false);
+  const [zipBusy, setZipBusy] = useState(false);
   const [gpsCheckinBusy, setGpsCheckinBusy] = useState(false);
 
   useEffect(() => {
@@ -677,6 +690,63 @@ export default function TravelPassportPanel({
     onNotify?.(t(lang, 'passport.importSuccessToast', { n: generated.length }));
   };
 
+  const handleExportPhotoBook = async () => {
+    if (!activeTrip || photoBookBusy) return;
+    setPhotoBookBusy(true);
+    try {
+      const { exportTripPhotoBookPdf } = await import('../utils/pdfExporter');
+      await exportTripPhotoBookPdf({ trip: activeTrip, lang });
+      onNotify?.(t(lang, 'photoBook.exportSuccess'));
+    } catch (err) {
+      if (err?.code === 'OFFLINE_FONT' || err?.message === 'OFFLINE_FONT') {
+        onNotify?.(t(lang, 'summary.pdfOfflineFont'));
+      } else {
+        onNotify?.(t(lang, 'summary.pdfFailed'));
+      }
+    } finally {
+      setPhotoBookBusy(false);
+    }
+  };
+
+  const handleExportZip = async () => {
+    if (!activeTrip || zipBusy) return;
+    setZipBusy(true);
+    try {
+      const { exportTripMemoriesZip } = await import('../utils/memoriesArchive');
+      const res = await exportTripMemoriesZip(activeTrip);
+      onNotify?.(
+        t(lang, 'memoriesZip.exportSuccess', {
+          stamps: res.stampCount,
+          photos: res.mediaCount,
+        }),
+      );
+    } catch {
+      onNotify?.(t(lang, 'memoriesZip.errorToast'));
+    } finally {
+      setZipBusy(false);
+    }
+  };
+
+  const handleImportZipFile = async (file) => {
+    if (!file || !activeTrip || zipBusy) return;
+    setZipBusy(true);
+    try {
+      const { importTripMemoriesZip } = await import('../utils/memoriesArchive');
+      const merged = await importTripMemoriesZip(file, activeTrip);
+      onImportMemoriesArchive?.(activeTrip.id, merged);
+      onNotify?.(
+        t(lang, 'memoriesZip.importSuccess', {
+          stamps: merged.addedStampsCount,
+          photos: merged.restoredMediaCount,
+        }),
+      );
+    } catch {
+      onNotify?.(t(lang, 'memoriesZip.invalidToast'));
+    } finally {
+      setZipBusy(false);
+    }
+  };
+
   return (
     <div className="pane-scroll">
       {/* Vintage Digital Passport Cover Header */}
@@ -781,6 +851,40 @@ export default function TravelPassportPanel({
               >
                 <Camera size={12} />
                 <span>{t(lang, 'photoDiscovery.shortBtn')}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              id="passport-share-card-btn"
+              className="btn btn-xs"
+              style={{
+                background: 'rgba(251,191,36,0.22)',
+                color: '#fef3c7',
+                borderColor: 'rgba(252,211,77,0.52)',
+                fontWeight: 700,
+              }}
+              onClick={() => setShareOpen(true)}
+            >
+              <Share2 size={12} />
+              <span>{t(lang, 'shareCard.openBtn')}</span>
+            </button>
+
+            {onStartTripReplay && (
+              <button
+                type="button"
+                id="passport-replay-btn"
+                className="btn btn-xs"
+                style={{
+                  background: 'rgba(14,165,233,0.24)',
+                  color: '#e0f2fe',
+                  borderColor: 'rgba(125,211,252,0.48)',
+                  fontWeight: 700,
+                }}
+                onClick={() => onStartTripReplay()}
+              >
+                <Play size={12} />
+                <span>{t(lang, 'replay.startBtn')}</span>
               </button>
             )}
           </div>
@@ -1000,6 +1104,65 @@ export default function TravelPassportPanel({
               ))}
             </div>
           )}
+          {/* Memories Export & Buddy Exchange Bar (Photo Book PDF + .gtp-memories.zip) */}
+          <div
+            id="passport-memories-tools-bar"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              flexWrap: 'wrap',
+              paddingTop: 8,
+              borderTop: '1px dashed #e2e8f0',
+            }}
+          >
+            <div className="pill-row" style={{ flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                id="passport-photobook-btn"
+                className="btn btn-xs"
+                disabled={photoBookBusy}
+                style={{ borderColor: '#b45309', color: '#92400e', background: '#fffbeb', fontWeight: 700 }}
+                onClick={handleExportPhotoBook}
+              >
+                <BookOpen size={12} />
+                <span>{photoBookBusy ? t(lang, 'summary.pdfGenerating') : t(lang, 'photoBook.btnLabel')}</span>
+              </button>
+              <button
+                type="button"
+                id="passport-export-zip-btn"
+                className="btn btn-xs"
+                disabled={zipBusy}
+                onClick={handleExportZip}
+              >
+                <Download size={12} />
+                <span>{t(lang, 'memoriesZip.exportBtn')}</span>
+              </button>
+              <button
+                type="button"
+                id="passport-import-zip-btn"
+                className="btn btn-xs"
+                disabled={zipBusy}
+                onClick={() => zipInputRef.current?.click()}
+              >
+                <Upload size={12} />
+                <span>{t(lang, 'memoriesZip.importBtn')}</span>
+              </button>
+              <input
+                ref={zipInputRef}
+                id="passport-import-zip-input"
+                type="file"
+                accept=".zip,application/zip"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleImportZipFile(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -1276,6 +1439,16 @@ export default function TravelPassportPanel({
           setEditorState({ open: false, stamp: null, targetTripId: '' });
           onNotify?.(t(lang, 'passport.stampDeletedToast'));
         }}
+        onNotify={onNotify}
+      />
+
+      <PassportShareModal
+        lang={lang}
+        isOpen={shareOpen}
+        stats={stats}
+        trip={activeTrip}
+        expenseHkd={expenseHkd}
+        onClose={() => setShareOpen(false)}
         onNotify={onNotify}
       />
     </div>

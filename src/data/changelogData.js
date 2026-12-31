@@ -1,7 +1,60 @@
-export const APP_VERSION = 'v3.2.0';
+export const APP_VERSION = 'v3.3.0';
 export const APP_RELEASE_DATE = '2026-12-31';
 
 export const CHANGELOG_RELEASES = [
+  {
+    version: 'v3.3.0',
+    date: '2026-12-31',
+    title: {
+      'zh-HK': '一鍵護照分享卡 PNG、MapLibre 旅途軌跡動畫、圖文相片回憶書 PDF 與旅伴回憶包',
+      en: 'Canvas 2D Travel Pass PNGs, MapLibre Trip Replay Film, Memories Photo Book PDF & Buddy .zip Exchange',
+      ja: 'Canvas 2D シェアカードPNG・MapLibre旅軌跡アニメーション・思い出フォトブックPDF＆旅仲間zip交換',
+      'zh-CN': '一键护照分享卡 PNG、MapLibre 旅途轨迹动画、图文照片回忆书 PDF 与旅伴回忆包',
+      ko: 'Canvas 2D 여권 공유 카드 PNG, MapLibre 여행 리플레이 영상, 포토 추억록 PDF & 동행 .zip 교환',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**純瀏覽器 Canvas 2D 護照／旅程分享卡生成器（`PassportShareModal`）**：支援 `9:16`（IG Story / WhatsApp 狀態）與 `1:1`（貼文）高解析度 PNG、深藍護照／復古米紙雙主題、終身護照卡（離線繪製 181 國世界地圖點亮足跡＋國旗＋復古手蓋印章）與單趟旅程通行證（支援 4 格相片拼貼與預設隱藏花費開關），支援一鍵下載及原生 `Web Share API` 分享',
+          en: 'Added **pure Canvas 2D Travel Pass PNG generator (`PassportShareModal`)**: renders HD `1080×1920` (9:16 Story) & `1080×1080` (1:1 Post) cards in Passport Navy or Vintage Cream themes across Lifetime Passport mode (181-country vector world map + flags + tilted stamps) and Trip Pass mode (4-photo local collage + privacy-first expense toggle), with 1-tap PNG download & native `Web Share API`',
+          ja: '**純ブラウザ Canvas 2D シェアカード生成（`PassportShareModal`）**を追加：9:16 ストーリー＆1:1 投稿の高解像度PNG、ネイビー／ヴィンテージ紙の2テーマ、生涯パスポート（181地域世界地図＋国旗＋スタンプ）＆単一旅パス（4枚写真コラージュ＋支出表示切替）に対応し、PNG保存と `Web Share API` 共有を実現',
+          'zh-CN': '新增**纯浏览器 Canvas 2D 护照／旅程分享卡生成器（`PassportShareModal`）**：支持 `9:16`（Story / 动态）与 `1:1`（贴文）高清 PNG、深蓝护照／复古米纸双主题、终身护照卡（离线绘制 181 国世界地图点亮足迹＋国旗＋复古手盖印章）与单趟旅程通行证（支持 4 格照片拼贴与默认隐藏花费开关），支持一键下载及原生分享',
+          ko: '**순수 브라우저 Canvas 2D 여권/여행 공유 카드(`PassportShareModal`)** 추가: 9:16 스토리·1:1 피드 고화질 PNG, 네이비·빈티지 크림 2종 테마, 평생 여권(181개국 지도·국기·스탬프) 및 단일 여행 패스(4컷 사진 콜라주·지출 표시 토글), PNG 저장 및 `Web Share API` 공유 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增 **MapLibre 旅途軌跡動態回放（`TripReplayOverlay`）**：由數位護照或地圖工具列一鍵啟動相機沿每日景點平滑飛行回放（支援 `1x / 2x` 倍速、暫停／前後跳站與復古印章同步彈出），支援瀏覽器原生 `MediaRecorder` 匯出 `.webm` 回放短片（不支援環境自動降級提示）',
+          en: 'Added **MapLibre Camera Fly-Through Trip Replay (`TripReplayOverlay`)**: launches from Passport or Map toolbar to smoothly fly through every stop in sequence (`1x / 2x` speed, play/pause, prev/next, synced vintage stamp + photo card) with optional native `MediaRecorder` `.webm` clip export and graceful fallback',
+          ja: '**MapLibre 旅軌跡カメラリプレイ（`TripReplayOverlay`）**を搭載：パスポート画面・地図ツールバーからワンタップで各スポットを順番に滑らか飛行（1x/2x速度・一時停止・前後移動・スタンプ＆写真連動表示）し、対応ブラウザでは `.webm` 動画録画保存にも対応',
+          'zh-CN': '新增 **MapLibre 旅途轨迹动态回放（`TripReplayOverlay`）**：由数字护照或地图工具栏一键启动相机沿每日景点平滑飞行回放（支持 `1x / 2x` 倍速、暂停／前后跳站与复古印章同步弹出），支持浏览器原生 `MediaRecorder` 导出 `.webm` 回放短片',
+          ko: '**MapLibre 여행 경로 비행 리플레이(`TripReplayOverlay`)** 탑재: 여권 또는 지도 툴바에서 일정 순회 비행 재생(1x/2x 배속, 일시정지, 이전/다음, 스탬프·사진 카드 연동) 및 지원 브라우저 `.webm` 녹화 내보내기 제공',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '升級 `@react-pdf/renderer` 支援**圖文相片回憶書 PDF 模式（`exportTripPhotoBookPdf`）**：產出含深藍護照封面、復古印章標記、旅程心得與本機 IndexedDB 相片格之可自印 A4 回憶書，與既有「行前攻略手冊 PDF」並列選擇',
+          en: 'Upgraded lazy `@react-pdf/renderer` with **A4 Memories Photo Book PDF mode (`exportTripPhotoBookPdf`)**: generates a printable photo book with Passport Cover, ink-styled stamp badges, memory notes, and embedded local IndexedDB photos alongside the existing pre-trip Travel Booklet PDF',
+          ja: '遅延読込の `@react-pdf/renderer` に **A4 思い出フォトブック PDF モード（`exportTripPhotoBookPdf`）**を追加：パスポート風表紙・スタンプバッジ・感想メモ・端末内写真グリッドを無料書き出し可能',
+          'zh-CN': '升级 `@react-pdf/renderer` 支持**图文照片回忆书 PDF 模式（`exportTripPhotoBookPdf`）**：生成含深蓝护照封面、复古印章标记、旅程心得与本机 IndexedDB 照片格的可自印 A4 回忆书，与既有“行前攻略手册 PDF”并列选择',
+          ko: '지연 로드 `@react-pdf/renderer`에 **A4 포토 추억록 PDF 모드(`exportTripPhotoBookPdf`)** 추가: 여권 스타일 표지·스탬프 배지·추억 메모·로컬 IndexedDB 사진 그리드를 인쇄용 A4 PDF로 무료 출력',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**零伺服器旅伴回憶交換包（`.gtp-memories.zip`）**：複用已安裝的 `fflate` 將本趟旅程的 `stamps`、`photoFootprints` 與縮圖打包成輕量單檔供 AirDrop／WhatsApp 傳送，匯入時自動去重無損合併並還原縮圖至本機 IndexedDB，同步完成專案 Skill 審核更新',
+          en: 'Added **Zero-Server Buddy Memories Archive (`.gtp-memories.zip`)** powered by lazy `fflate`: packages trip `stamps`, `photoFootprints`, and thumbnails for offline AirDrop / WhatsApp exchange with deduplicated merge and IndexedDB media restoration, plus full project skill audit sync',
+          ja: '遅延読込の `fflate` による**サーバー不要の旅仲間思い出交換パック（`.gtp-memories.zip`）**を追加：スタンプ・写真足跡・サムネイルを単一zip化し、重複排除マージ＆IndexedDB復元に対応',
+          'zh-CN': '新增**零服务器旅伴回忆交换包（`.gtp-memories.zip`）**：复用已安装的 `fflate` 将本趟旅程的 `stamps`、`photoFootprints` 与缩略图打包成轻量单档供微信／AirDrop 传送，导入时自动去重无损合并并还原缩略图至本机 IndexedDB，同步完成项目 Skill 审核更新',
+          ko: '지연 로드 `fflate` 기반 **서버 없는 동행 추억 교환 패키지(`.gtp-memories.zip`)** 추가: 스탬프·사진 발자국·썸네일을 단일 zip으로 주고받아 중복 제거 병합 및 로컬 IndexedDB 복원 지원',
+        },
+      },
+    ],
+  },
   {
     version: 'v3.2.0',
     date: '2026-12-31',

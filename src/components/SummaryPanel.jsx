@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Stamp, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Stamp, Trash2, Upload } from 'lucide-react';
 import { formatMoney } from '../utils/currency';
 import { EXPENSE_CATEGORIES, computeSettlements } from '../utils/expenses';
 import { computeTripDistanceKm } from '../utils/geo';
@@ -32,6 +32,7 @@ export default function SummaryPanel({
   const [icsModalOpen, setIcsModalOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const [photoBookBusy, setPhotoBookBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const days = trip?.days || [];
   const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
@@ -112,6 +113,24 @@ export default function SummaryPanel({
     }
   };
 
+  const handleExportPhotoBookPdf = async () => {
+    if (!trip || photoBookBusy) return;
+    setPhotoBookBusy(true);
+    try {
+      const { exportTripPhotoBookPdf } = await import('../utils/pdfExporter');
+      await exportTripPhotoBookPdf({ trip, lang });
+      onNotify?.(t(lang, 'photoBook.exportSuccess'));
+    } catch (err) {
+      if (err?.code === 'OFFLINE_FONT' || err?.message === 'OFFLINE_FONT') {
+        onNotify?.(t(lang, 'summary.pdfOfflineFont'));
+      } else {
+        onNotify?.(t(lang, 'summary.pdfFailed'));
+      }
+    } finally {
+      setPhotoBookBusy(false);
+    }
+  };
+
   const handlePhotoFiles = async (fileList) => {
     const files = Array.from(fileList || []);
     if (!files.length || photoBusy) return;
@@ -160,6 +179,17 @@ export default function SummaryPanel({
           >
             <FileText size={13} />
             <span>{pdfBusy ? t(lang, 'summary.pdfGenerating') : t(lang, 'summary.exportPdfBtn')}</span>
+          </button>
+          <button
+            type="button"
+            id="export-pdf-photobook-btn"
+            className="btn btn-sm"
+            style={{ borderColor: '#b45309', color: '#92400e', background: '#fffbeb', fontWeight: 700 }}
+            disabled={photoBookBusy}
+            onClick={handleExportPhotoBookPdf}
+          >
+            <BookOpen size={13} />
+            <span>{photoBookBusy ? t(lang, 'summary.pdfGenerating') : t(lang, 'photoBook.btnLabel')}</span>
           </button>
           <button type="button" className="btn btn-sm" onClick={() => window.print()}>
             <Printer size={13} />

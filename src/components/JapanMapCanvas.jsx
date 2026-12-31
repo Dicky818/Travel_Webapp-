@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Crosshair,
@@ -6,6 +6,7 @@ import {
   Layers,
   Maximize2,
   Navigation,
+  Play,
   RefreshCw,
   Ruler,
   TrainFront,
@@ -55,7 +56,8 @@ import {
   isValidLatLng,
 } from '../utils/mapStyleBuilder';
 import { parseFormattedNoteLines } from '../utils/noteFormatter';
-import { loadWorldCountriesGeoJson } from '../utils/passportEngine';
+import { buildTripReplayWaypoints, loadWorldCountriesGeoJson } from '../utils/passportEngine';
+import TripReplayOverlay from './TripReplayOverlay';
 
 let maplibrePromise = null;
 function loadMapLibre() {
@@ -651,6 +653,9 @@ export default function JapanMapCanvas({
   onToggleVisitedCountries,
   visitedCountryCodes = [],
   plannedCountryCodes = [],
+  replayActive = false,
+  onToggleReplay,
+  onNotify,
   nationwideRailToggles,
   onToggleNationwideRailLayer,
   onSetAllNationwideRailLayers,
@@ -660,6 +665,7 @@ export default function JapanMapCanvas({
   onOpenRailTab,
   isVisible = true,
 }) {
+  const replayWaypoints = useMemo(() => buildTripReplayWaypoints(trip), [trip]);
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const maplibreglRef = useRef(null);
@@ -2527,6 +2533,20 @@ export default function JapanMapCanvas({
         </div>
 
         <div className="map-toolbar-group">
+          {onToggleReplay && replayWaypoints.length > 0 && (
+            <button
+              type="button"
+              id="map-replay-btn"
+              className={`map-pill ${replayActive ? 'active' : ''}`}
+              onClick={() => {
+                if (!replayActive && globeMode) onToggleGlobeMode?.(false);
+                onToggleReplay(!replayActive);
+              }}
+            >
+              <Play size={13} />
+              <span>{t(lang, 'replay.toolbarBtn')}</span>
+            </button>
+          )}
           {onToggleGlobeMode && (
             <button
               type="button"
@@ -2975,6 +2995,32 @@ export default function JapanMapCanvas({
             </button>
           )}
         </div>
+      )}
+      {replayActive && replayWaypoints.length > 0 && (
+        <TripReplayOverlay
+          lang={lang}
+          tripTitle={trip?.title || ''}
+          waypoints={replayWaypoints}
+          mapCanvasEl={mapRef.current?.getCanvas?.() || null}
+          onFocusWaypoint={(wp, opts) => {
+            const map = mapRef.current;
+            if (!map || !wp) return;
+            try {
+              map.flyTo({
+                center: [wp.lng, wp.lat],
+                zoom: 14.4,
+                pitch: 46,
+                bearing: ((wp.dayNumber || 1) * 16) % 50 - 25,
+                duration: opts?.speed === 2 ? 850 : 1450,
+                essential: true,
+              });
+            } catch {
+              safeFlyTo(wp.lat, wp.lng, 14.4);
+            }
+          }}
+          onClose={() => onToggleReplay?.(false)}
+          onNotify={onNotify}
+        />
       )}
     </div>
   );
