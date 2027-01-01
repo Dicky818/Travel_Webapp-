@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Clock,
@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { buildGourmetLinks } from '../data/gourmetData';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import {
   buildStationTimetableLinks,
   fetchStationPlatformsAndLines,
@@ -148,13 +149,13 @@ function renderNearbyFacilitiesCard(
               fontSize: 12,
               padding: '4px 6px',
               borderRadius: 6,
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-light)',
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <span style={{ color: '#64748b', marginRight: 5 }}>{row.label}</span>
-              <strong style={{ color: '#0f172a' }}>{row.data.name}</strong>
+              <span style={{ color: 'var(--text-muted)', marginRight: 5 }}>{row.label}</span>
+              <strong style={{ color: 'var(--text-primary)' }}>{row.data.name}</strong>
             </div>
             <span className="tag tag-green num" style={{ flexShrink: 0 }}>
               {formatNearbyDistance(row.data.distanceKm)} · {t(lang, 'detail.walkMin', { min: row.data.walkMin })}
@@ -188,6 +189,12 @@ export default function DetailDrawer({
   const [stationLoading, setStationLoading] = useState(false);
   const [nearbyFacilities, setNearbyFacilities] = useState<NearestJapanFacilitiesSummary | null>(null);
   const [photoThumbUrl, setPhotoThumbUrl] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  const isDrawerOpen = Boolean(
+    detail && detail.kind !== 'airport' && detail.kind !== 'radar_aircraft',
+  );
+  useDialogA11y(isDrawerOpen, onClose, dialogRef);
 
   const osmPoi = detail?.kind === 'osm' ? detail.poi : null;
   const osmStationInfo = detail?.kind === 'osm' ? detail.stationInfo ?? null : null;
@@ -279,7 +286,15 @@ export default function DetailDrawer({
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" id="stage2-detail-drawer" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="drawer-panel"
+        id="stage2-detail-drawer"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
           <div style={{ minWidth: 0 }}>
             <strong style={{ fontSize: 14, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -291,7 +306,7 @@ export default function DetailDrawer({
                     ? detail.photo.name || 'Photo'
                     : detail.poi.name}
             </strong>
-            <span style={{ fontSize: 11, color: '#64748b' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               {detail.kind === 'stop'
                 ? `Day ${detail.dayIndex + 1} #${detail.stopIndex + 1} · ${t(lang, `itinerary.cat.${detail.stop.category || 'sight'}`)}`
                 : detail.kind === 'gourmet'
@@ -301,7 +316,12 @@ export default function DetailDrawer({
                     : `OSM · ${detail.poi.operator || detail.poi.brand || detail.poi.category.toUpperCase()}`}
             </span>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -420,8 +440,13 @@ export default function DetailDrawer({
                     className="btn"
                     style={
                       stampedStopIds.includes(detail.stop.id)
-                        ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
-                        : { borderColor: '#1d4ed8', color: '#1d4ed8', fontWeight: 700 }
+                        ? {
+                            borderColor: 'var(--live-green)',
+                            color: 'var(--live-green-text)',
+                            background: 'var(--live-green-bg)',
+                            fontWeight: 700,
+                          }
+                        : { borderColor: 'var(--accent-text)', color: 'var(--accent-text)', fontWeight: 700 }
                     }
                     onClick={() => {
                       onStampStop(detail.dayIndex, detail.stop);
@@ -601,7 +626,7 @@ export default function DetailDrawer({
                     {/* Station Metadata */}
                     <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <TrainFront size={15} color="#0b5cab" />
+                        <TrainFront size={15} color="var(--accent-text)" />
                         <strong style={{ fontSize: 13 }}>{t(lang, 'station.infoTitle')}</strong>
                       </div>
                       <div className="pill-row">
@@ -616,7 +641,7 @@ export default function DetailDrawer({
                     <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                       <strong style={{ fontSize: 13 }}>{t(lang, 'station.platformsTitle')}</strong>
                       {stationLoading ? (
-                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                           {t(lang, 'map.stationLoading')}
                         </div>
                       ) : stationData && stationData.platforms.length > 0 ? (
@@ -631,14 +656,14 @@ export default function DetailDrawer({
                                 gap: 8,
                                 padding: '6px 9px',
                                 borderRadius: 7,
-                                background: '#f8fafc',
-                                border: '1px solid #e2e8f0',
+                                background: 'var(--bg-subtle)',
+                                border: '1px solid var(--border-light)',
                                 fontSize: 12,
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                                 <span className="tag tag-blue num">{pf.ref}</span>
-                                <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                                <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                                   {pf.name || t(lang, 'station.platformItem', { ref: pf.ref })}
                                 </span>
                               </div>
@@ -650,7 +675,7 @@ export default function DetailDrawer({
                           ))}
                         </div>
                       ) : (
-                        <div style={{ fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
                           {t(lang, 'station.noOsmPlatforms')}
                         </div>
                       )}
@@ -660,7 +685,7 @@ export default function DetailDrawer({
                     <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                       <strong style={{ fontSize: 13 }}>{t(lang, 'station.linesTitle')}</strong>
                       {stationLoading ? (
-                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                           {t(lang, 'map.stationLoading')}
                         </div>
                       ) : (() => {
@@ -682,30 +707,30 @@ export default function DetailDrawer({
                                   ? ln.colour.startsWith('#')
                                     ? ln.colour
                                     : `#${ln.colour}`
-                                  : '#0b5cab';
+                                  : 'var(--accent-primary)';
                               return (
                                 <div
                                   key={`${ln.name}_${idx}`}
                                   style={{
                                     padding: '6px 9px',
                                     borderRadius: 7,
-                                    background: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
+                                    background: 'var(--bg-subtle)',
+                                    border: '1px solid var(--border-light)',
                                     borderLeft: `4px solid ${dotColor}`,
                                     fontSize: 12,
                                   }}
                                 >
-                                  <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                     {ln.name}
                                     {ln.ref ? ` (${ln.ref})` : ''}
                                   </div>
                                   {(ln.from || ln.to) && (
-                                    <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                                    <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
                                       {ln.from || '?'} ↔ {ln.to || '?'}
                                     </div>
                                   )}
                                   {ln.operator && (
-                                    <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 1 }}>
+                                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>
                                       {ln.operator}
                                     </div>
                                   )}
@@ -714,7 +739,7 @@ export default function DetailDrawer({
                             })}
                           </div>
                         ) : (
-                          <div style={{ fontSize: 12, color: '#64748b' }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                             {t(lang, 'station.noOsmLines')}
                           </div>
                         );
@@ -724,10 +749,10 @@ export default function DetailDrawer({
                     {/* Live Official Timetable Links (Pure Real Data Policy - Option 3B) */}
                     <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Clock size={14} color="#0d9468" />
+                        <Clock size={14} color="var(--live-green)" />
                         <strong style={{ fontSize: 13 }}>{t(lang, 'station.liveTimetableTitle')}</strong>
                       </div>
-                      <p style={{ margin: 0, fontSize: 11.5, color: '#64748b', lineHeight: 1.45 }}>
+                      <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
                         {t(lang, 'station.liveTimetableDesc')}
                       </p>
                       <div className="grid-2">
@@ -855,10 +880,10 @@ export default function DetailDrawer({
               <>
                 <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Camera size={16} color="#db2777" />
+                    <Camera size={16} color="var(--purple-text)" />
                     <div>
                       <strong style={{ fontSize: 13.5 }}>{p.name || 'Photo'}</strong>
-                      <div style={{ fontSize: 11, color: '#64748b' }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         {t(lang, 'photos.detailSubtitle')}
                         {photoDayIndex !== null && Number.isFinite(photoDayIndex)
                           ? ` · Day ${photoDayIndex + 1}`
@@ -870,7 +895,7 @@ export default function DetailDrawer({
                     <img
                       src={photoThumbUrl}
                       alt={p.name || 'Photo footprint'}
-                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}
+                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-light)' }}
                     />
                   )}
                   <div className="grid-2">

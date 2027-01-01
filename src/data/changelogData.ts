@@ -19,10 +19,64 @@ export interface QuickGuideSection {
   body: Record<LangCode, string>;
 }
 
-export const APP_VERSION = 'v4.0.0';
-export const APP_RELEASE_DATE = '2026-12-31';
+import { APP_RELEASE_DATE, APP_VERSION } from './appVersion';
+
+export { APP_RELEASE_DATE, APP_VERSION };
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: 'v4.1.0',
+    date: '2027-01-01',
+    title: {
+      'zh-HK': '前端現代化：原生暗黑模式＋OpenFreeMap Dark 夜間底圖、⌘K 全域指令列、30 步復原、Deep-Link 與合規離線體檢',
+      en: 'Frontend Modernization: Native Dark Mode + OpenFreeMap Dark Basemap, ⌘K Command Palette, 30-Step Undo/Redo, Deep-Link & Offline Readiness',
+      ja: 'フロントエンド刷新：ダークモード＆OpenFreeMap Dark夜間地図・⌘Kコマンドパレット・30ステップUndo/Redo・ディープリンク＆オフライン診断',
+      'zh-CN': '前端现代化：原生暗黑模式＋OpenFreeMap Dark 夜间底图、⌘K 全局命令面板、30 步撤销、Deep-Link 与合规离线体检',
+      ko: '프런트엔드 현대화: 다크 모드 & OpenFreeMap Dark 야간 지도, ⌘K 명령 팔레트, 30단계 실행 취소, 딥링크 및 오프라인 준비 점검',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '推出**原生自適應暗黑模式（System / Light / Dark）**：系統清算全站 360+ 處硬編碼色碼為語義 CSS 變數、聯動 `<meta name="theme-color">` 與 Chart.js 圖表配色，並新增免費免 Key 的 **OpenFreeMap Dark** 夜間底圖隨主題自動切換',
+          en: 'Added **Native Adaptive Dark Mode (System / Light / Dark)**: migrated 360+ inline hex colors to semantic CSS variables, synced `<meta name="theme-color">` and Chart.js palettes, and added zero-key **OpenFreeMap Dark** night basemap with automatic theme sync',
+          ja: '**ネイティブダークモード（システム／ライト／ダーク）**を搭載：360箇所以上の固定カラーをCSS変数へ統合し、`<meta name="theme-color">` やChart.js配色を連動。キー不要の **OpenFreeMap Dark** 夜間地図へ自動切替',
+          'zh-CN': '推出**原生自适应暗黑模式（System / Light / Dark）**：系统清算全站 360+ 处硬编码色码为语义 CSS 变量、联动 `<meta name="theme-color">` 与 Chart.js 图表配色，并新增免费免 Key 的 **OpenFreeMap Dark** 夜间底图随主题自动切换',
+          ko: '**네이티브 다크 모드(시스템/라이트/다크)** 추가: 360개 이상의 인라인 색상을 시맨틱 CSS 변수로 전환하고 `<meta name="theme-color">`·Chart.js 및 무키 **OpenFreeMap Dark** 야간 지도를 자동 연동',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**全域快速指令列（`⌘K / Ctrl+K`，手機由 TopBar 搜尋鈕一鍵觸發）**與 **30 步復原／重做（`⌘Z / ⌘⇧Z`＋Toast 撤銷鈕）**：秒搜行程景點、5,341 全球機場、203 國緊急與文化指南、快速切頁，並支援即時匯率算式（如 `5000 JPY`、`120 EUR to HKD`）',
+          en: 'Added **Global Command Palette (`⌘K / Ctrl+K` + mobile TopBar button)** & **30-Step Undo/Redo (`⌘Z / ⌘⇧Z` + Toast Undo)**: instant search across stops, 5,341 global airports, 203 countries, and live 22-currency conversion expressions (e.g. `5000 JPY`)',
+          ja: '**コマンドパレット（`⌘K / Ctrl+K`・スマホ上部検索ボタン）**＆**30ステップ Undo/Redo（`⌘Z / ⌘⇧Z`・トースト取消）**を追加：スポット・世界5,341空港・203カ国ガイドを瞬時に検索し、`5000 JPY` などの為替換算も即表示',
+          'zh-CN': '新增**全局快速命令面板（`⌘K / Ctrl+K`，手机由 TopBar 搜索钮一键触发）**与 **30 步撤销／重做（`⌘Z / ⌘⇧Z`＋Toast 撤销钮）**：秒搜行程景点、5,341 全球机场、203 国紧急与文化指南、快速切页，并支持实时汇率算式（如 `5000 JPY`）',
+          ko: '**전역 명령 팔레트(`⌘K / Ctrl+K` 및 모바일 상단 검색 버튼)**와 **30단계 실행 취소/다시 실행(`⌘Z / ⌘⇧Z` + 토스트 취소)** 도입: 일정·5,341개 공항·203개국 즉시 검색 및 `5000 JPY` 실시간 환율 계산 지원',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '升級 **Query String Deep-Link 路由（`?trip=&tab=&day=&country=&airport=`，與 `#share=` 100% 隔離）**與全站無障礙（Portal Modal Focus Trap／`Esc`／`role="dialog"`、`aria-live` Toast、Skip Link、`prefers-reduced-motion`）',
+          en: 'Added **Query String Deep-Link Routing (`?trip=&tab=&day=&country=&airport=`, 100% isolated from `#share=`)** and full accessibility upgrades (dialog focus trap/`Esc`/`role="dialog"`, `aria-live` toasts, Skip-to-Content link, `prefers-reduced-motion`)',
+          ja: '**Query String ディープリンク（`?trip=&tab=&day=&country=&airport=`、`#share=` と完全分離）**とアクセシビリティ強化（モーダルフォーカストラップ／`Esc`／`role="dialog"`、`aria-live`、`prefers-reduced-motion`）を実装',
+          'zh-CN': '升级 **Query String Deep-Link 路由（`?trip=&tab=&day=&country=&airport=`，与 `#share=` 100% 隔离）**与全站无障碍（Portal Modal Focus Trap／`Esc`／`role="dialog"`、`aria-live` Toast、Skip Link、`prefers-reduced-motion`）',
+          ko: '**Query String 딥링크 라우팅(`?trip=&tab=&day=&country=&airport=`, `#share=`와 완전 분리)** 및 접근성 업그레이드(모달 포커스 트랩/`Esc`/`role="dialog"`, `aria-live` 토스트, 본문 건너뛰기, `prefers-reduced-motion`) 적용',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '升級原生 **PWA（實體 180/192/512 PNG 及 Maskable 圖示、4 項桌面長按捷徑、Android `share_target` 解析 Google Maps 連結快速入行程）**與**合規離線出發體檢（`OfflineReadinessModal`）**，同時抽出 `appVersion.ts` 將主程式包再由 722 KB 瘦身至 ~624 KB',
+          en: 'Upgraded **PWA (180/192/512 PNG & maskable icons, 4 app shortcuts, Android `share_target` Google Maps quick-add)** & **Compliant Offline Readiness Checker** (zero bulk OSM tile scraping), and split `appVersion.ts` to slim the main bundle from 722 KB down to ~624 KB',
+          ja: '**PWA強化（180/192/512 PNG＆Maskableアイコン・4種ショートカット・Android `share_target` でのGoogleマップ共有スポット登録）**と**規約準拠オフライン準備チェック**を追加。さらに `appVersion.ts` 分離によりメインバンドルを722 KB→約624 KBへ軽量化',
+          'zh-CN': '升级原生 **PWA（实体 180/192/512 PNG 及 Maskable 图标、4 项桌面长按快捷方式、Android `share_target` 解析 Google Maps 链接快速入行程）**与**合规离线出发体检（`OfflineReadinessModal`）**，同时抽出 `appVersion.ts` 将主包由 722 KB 进一步瘦身至 ~624 KB',
+          ko: '**PWA 업그레이드(180/192/512 PNG·마스크 가능 아이콘, 앱 바로가기 4종, Android `share_target` 구글 지도 공유 빠른 추가)** 및 **규정 준수 오프라인 준비 점검** 도입, `appVersion.ts` 분리로 메인 번들 722 KB→약 624 KB 경량화',
+        },
+      },
+    ],
+  },
   {
     version: 'v4.0.0',
     date: '2026-12-31',

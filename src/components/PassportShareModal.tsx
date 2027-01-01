@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Share2, Sparkles, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode } from '../types/travel';
 import { getMediaBlob } from '../utils/db';
 import { t } from '../utils/i18n';
@@ -43,12 +44,15 @@ export default function PassportShareModal({
   onNotify,
 }: PassportShareModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [mode, setMode] = useState<ShareCardMode>('passport'); // 'passport' | 'trip'
   const [aspect, setAspect] = useState<ShareCardAspectKey>('9:16'); // '9:16' | '1:1'
   const [theme, setTheme] = useState<ShareCardThemeKey>('navy'); // 'navy' | 'cream'
   const [showExpenses, setShowExpenses] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [rendering, setRendering] = useState(false);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   const model = useMemo(
     () =>
@@ -146,6 +150,10 @@ export default function PassportShareModal({
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         id="passport-share-modal"
         className="modal-card"
         style={{ maxWidth: 560 }}
@@ -153,10 +161,15 @@ export default function PassportShareModal({
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <Sparkles size={16} color="#0b5cab" />
+            <Sparkles size={16} color="var(--accent-text)" />
             <strong>{t(lang, 'shareCard.modalTitle')}</strong>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -227,7 +240,7 @@ export default function PassportShareModal({
               </div>
 
               {mode === 'trip' && (
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#475569', cursor: 'pointer' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer' }}>
                   <input
                     id="share-card-show-expenses"
                     type="checkbox"
@@ -249,12 +262,12 @@ export default function PassportShareModal({
               alignItems: 'center',
               padding: 12,
               borderRadius: 12,
-              background: '#e2e8f0',
+              background: 'var(--bg-muted)',
               minHeight: 260,
             }}
           >
             {rendering || !previewUrl ? (
-              <div style={{ fontSize: 12.5, color: '#475569' }}>{t(lang, 'common.loading')}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{t(lang, 'common.loading')}</div>
             ) : (
               <img
                 id="share-card-preview-img"
@@ -281,7 +294,7 @@ export default function PassportShareModal({
                 type="button"
                 id="share-card-native-btn"
                 className="btn btn-sm"
-                style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+                style={{ borderColor: 'var(--accent-text)', color: 'var(--accent-text)', fontWeight: 700 }}
                 disabled={rendering || !previewUrl}
                 onClick={() => void handleNativeShare()}
               >

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Briefcase,
   Calendar,
@@ -7,16 +7,21 @@ import {
   FileSpreadsheet,
   History,
   Map,
+  Monitor,
+  Moon,
   MoreHorizontal,
   Plane,
+  ShieldCheck,
   Sparkles,
   Stamp,
+  Sun,
   TrainFront,
   Utensils,
   Wallet,
   X,
 } from 'lucide-react';
-import type { ActiveTabId, LangCode, MobileViewMode } from '../types/travel';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import type { ActiveTabId, LangCode, MobileViewMode, ThemeMode } from '../types/travel';
 import { t } from '../utils/i18n';
 
 const MORE_DRAWER_TABS: readonly ActiveTabId[] = [
@@ -33,6 +38,9 @@ export interface MobileBottomNavProps {
   lang: LangCode;
   activeTab: ActiveTabId;
   mobileView: MobileViewMode;
+  themeMode: ThemeMode;
+  onCycleTheme: () => void;
+  onOpenOfflineChecker: () => void;
   onSelectMobileView: (view: MobileViewMode) => void;
   onSelectTab: (tabId: ActiveTabId) => void;
   onOpenSnapshots: () => void;
@@ -43,12 +51,18 @@ export default function MobileBottomNav({
   lang,
   activeTab,
   mobileView,
+  themeMode,
+  onCycleTheme,
+  onOpenOfflineChecker,
   onSelectMobileView,
   onSelectTab,
   onOpenSnapshots,
   onOpenChangelog,
 }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(moreOpen, () => setMoreOpen(false), drawerRef);
 
   const isTab = (tabId: ActiveTabId): boolean => mobileView === 'panel' && activeTab === tabId;
 
@@ -58,14 +72,34 @@ export default function MobileBottomNav({
     setMoreOpen(false);
   };
 
+  const themeLabel =
+    themeMode === 'dark'
+      ? t(lang, 'theme.dark')
+      : themeMode === 'light'
+        ? t(lang, 'theme.light')
+        : t(lang, 'theme.system');
+
   return (
     <>
       {moreOpen && (
         <div className="drawer-backdrop" onClick={() => setMoreOpen(false)}>
-          <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={drawerRef}
+            className="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(lang, 'nav.more')}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="drawer-header">
               <strong>{t(lang, 'nav.more')}</strong>
-              <button type="button" className="btn btn-icon" onClick={() => setMoreOpen(false)}>
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={() => setMoreOpen(false)}
+                aria-label={t(lang, 'common.close')}
+              >
                 <X size={16} />
               </button>
             </div>
@@ -134,6 +168,35 @@ export default function MobileBottomNav({
                 >
                   <FileSpreadsheet size={16} />
                   <span>{t(lang, 'nav.summary')}</span>
+                </button>
+                <button
+                  type="button"
+                  id="mobile-more-offline-btn"
+                  className="btn"
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenOfflineChecker();
+                  }}
+                >
+                  <ShieldCheck size={16} style={{ color: 'var(--live-green)' }} />
+                  <span>{t(lang, 'offline.menuBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  id="mobile-more-theme-btn"
+                  className="btn"
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={onCycleTheme}
+                >
+                  {themeMode === 'dark' ? (
+                    <Moon size={16} />
+                  ) : themeMode === 'light' ? (
+                    <Sun size={16} />
+                  ) : (
+                    <Monitor size={16} />
+                  )}
+                  <span>{themeLabel}</span>
                 </button>
                 <button
                   type="button"

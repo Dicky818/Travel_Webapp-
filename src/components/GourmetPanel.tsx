@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { GOURMET_CUISINES, buildGourmetLinks } from '../data/gourmetData';
 import { JAPAN_CITIES, type JapanCity } from '../data/japanCities';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { searchJapanPlace, type PlaceSearchResult } from '../services/osmPoiApi';
 import type { GourmetItem, LangCode, TripDay } from '../types/travel';
 import { formatMoney, type FxRatesMap } from '../utils/currency';
@@ -227,6 +228,8 @@ export default function GourmetPanel({
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState('');
   const jsonFileRef = useRef<HTMLInputElement | null>(null);
+  const customModalRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(customModalOpen, () => setCustomModalOpen(false), customModalRef);
 
   // Custom restaurant form state
   const [cName, setCName] = useState('');
@@ -561,7 +564,7 @@ export default function GourmetPanel({
           <div style={{ position: 'relative' }}>
             <Search
               size={14}
-              style={{ position: 'absolute', left: 9, top: 9, color: '#64748b', pointerEvents: 'none' }}
+              style={{ position: 'absolute', left: 9, top: 9, color: 'var(--text-muted)', pointerEvents: 'none' }}
             />
             <input
               id="gourmet-search-input"
@@ -623,7 +626,7 @@ export default function GourmetPanel({
                 <span>{t(lang, 'gourmet.filterVisited')}</span>
               </button>
             </div>
-            <span className="num" style={{ fontSize: 11, color: '#64748b' }}>
+            <span className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               {t(lang, 'gourmet.countShown', { n: filtered.length })}
             </span>
           </div>
@@ -641,10 +644,10 @@ export default function GourmetPanel({
           <div key={item.id} className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
               <div>
-                <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)' }}>
                   {pickLocalized(item.name, lang)}
                 </div>
-                <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                   {item.area} · {t(lang, `gourmet.cuisines.${item.cuisine}`)}
                 </div>
               </div>
@@ -658,7 +661,7 @@ export default function GourmetPanel({
               </div>
             </div>
 
-            <div style={{ fontSize: 12, color: '#334155', background: '#f8fafc', padding: '6px 8px', borderRadius: 6 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', background: 'var(--bg-subtle)', padding: '6px 8px', borderRadius: 6 }}>
               <strong>{t(lang, 'gourmet.mustOrder')}：</strong>
               {pickLocalized(item.mustOrder, lang)}
             </div>
@@ -670,7 +673,7 @@ export default function GourmetPanel({
               <span className={`tag ${item.reservation ? 'tag-red' : 'tag-green'}`}>
                 {item.reservation ? t(lang, 'gourmet.reservationReq') : t(lang, 'gourmet.walkInOk')}
               </span>
-              <span className="num" style={{ color: '#64748b' }}>
+              <span className="num" style={{ color: 'var(--text-muted)' }}>
                 {t(lang, 'gourmet.hours')}: {item.hours}
               </span>
             </div>
@@ -690,7 +693,7 @@ export default function GourmetPanel({
               </a>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingTop: 4, borderTop: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingTop: 4, borderTop: '1px solid var(--border-light)' }}>
               <div className="pill-row">
                 <button
                   type="button"
@@ -778,11 +781,11 @@ export default function GourmetPanel({
             padding: '28px 18px',
           }}
         >
-          <Utensils size={28} color="#0b5cab" />
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a' }}>
+          <Utensils size={28} color="var(--accent-text)" />
+          <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
             {t(lang, 'gourmet.emptyUserTitle')}
           </div>
-          <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', maxWidth: 340, lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)', maxWidth: 340, lineHeight: 1.5 }}>
             {t(lang, 'gourmet.emptyUserDesc')}
           </p>
           <div className="pill-row" style={{ justifyContent: 'center' }}>
@@ -819,8 +822,8 @@ export default function GourmetPanel({
               padding: '22px 16px',
             }}
           >
-            <Utensils size={24} color="#64748b" />
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+            <Utensils size={24} color="var(--text-muted)" />
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
               {t(lang, 'gourmet.emptyTitle')}
             </div>
             <div className="pill-row" style={{ justifyContent: 'center' }}>
@@ -846,7 +849,15 @@ export default function GourmetPanel({
       {customModalOpen &&
         createPortal(
           <div className="modal-backdrop" onClick={() => setCustomModalOpen(false)}>
-            <div className="modal-card narrow" id="gourmet-custom-modal" onClick={(e) => e.stopPropagation()}>
+            <div
+              ref={customModalRef}
+              className="modal-card narrow"
+              id="gourmet-custom-modal"
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="modal-header">
                 <strong>{editingId ? t(lang, 'gourmet.editTitle') : t(lang, 'gourmet.customTitle')}</strong>
                 <button type="button" className="btn btn-icon" onClick={() => setCustomModalOpen(false)}>
@@ -859,8 +870,8 @@ export default function GourmetPanel({
                     display: 'flex',
                     gap: 6,
                     padding: '8px 16px 0',
-                    borderBottom: '1px solid #e2e8f0',
-                    background: '#f8fafc',
+                    borderBottom: '1px solid var(--border-light)',
+                    background: 'var(--bg-subtle)',
                   }}
                 >
                   <button
@@ -890,16 +901,16 @@ export default function GourmetPanel({
                   <div className="modal-body">
                     <div
                       style={{
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
+                        background: 'var(--bg-subtle)',
+                        border: '1px solid var(--border-light)',
                         borderRadius: 8,
                         padding: '9px 10px',
                         fontSize: 12,
-                        color: '#475569',
+                        color: 'var(--text-secondary)',
                         lineHeight: 1.5,
                       }}
                     >
-                      <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
                         {t(lang, 'gourmet.jsonHelpTitle')}
                       </div>
                       <div>{t(lang, 'gourmet.jsonHelpDesc')}</div>
@@ -981,9 +992,9 @@ export default function GourmetPanel({
                             marginTop: 6,
                             padding: '6px 9px',
                             borderRadius: 6,
-                            background: '#fef2f2',
-                            border: '1px solid #fecaca',
-                            color: '#b91c1c',
+                            background: 'var(--danger-red-bg)',
+                            border: '1px solid var(--danger-red-border)',
+                            color: 'var(--danger-red-text)',
                             fontSize: 12,
                           }}
                         >
@@ -992,8 +1003,8 @@ export default function GourmetPanel({
                       )}
                     </div>
 
-                    <details style={{ fontSize: 11.5, color: '#475569' }}>
-                      <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#334155' }}>
+                    <details style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                      <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--text-secondary)' }}>
                         {t(lang, 'gourmet.jsonSamplePreviewTitle')}
                       </summary>
                       <pre
@@ -1001,8 +1012,9 @@ export default function GourmetPanel({
                           marginTop: 6,
                           padding: 9,
                           borderRadius: 8,
-                          background: '#0f172a',
-                          color: '#e2e8f0',
+                          background: 'var(--bg-app)',
+                          border: '1px solid var(--border-light)',
+                          color: 'var(--text-primary)',
                           fontSize: 11,
                           lineHeight: 1.45,
                           overflowX: 'auto',
@@ -1026,7 +1038,7 @@ export default function GourmetPanel({
                 <form onSubmit={handleSaveCustom}>
                   <div className="modal-body">
                     {/* Place keyword lookup via Nominatim */}
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 9 }}>
+                  <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border-light)', borderRadius: 8, padding: 9 }}>
                     <label className="form-label">{t(lang, 'gourmet.customSearchPlace')}</label>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <input
@@ -1059,7 +1071,7 @@ export default function GourmetPanel({
                             key={res.id}
                             type="button"
                             className="dropdown-item"
-                            style={{ background: '#ffffff', border: '1px solid #e2e8f0' }}
+                            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-light)' }}
                             onClick={() => {
                               if (!cName.trim()) setCName(res.name);
                               if (!cArea.trim()) setCArea(res.name);

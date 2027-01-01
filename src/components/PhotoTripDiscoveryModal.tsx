@@ -12,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { loadGlobalAirports } from '../services/airportService';
 import { iso2ToFlag } from '../services/destinationGuideService';
 import type { LangCode } from '../types/travel';
@@ -45,6 +46,7 @@ export default function PhotoTripDiscoveryModal({
   onNotify,
 }: PhotoTripDiscoveryModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<PhotoBatchProgress>({
     current: 0,
@@ -55,6 +57,8 @@ export default function PhotoTripDiscoveryModal({
   const [selectedTripIds, setSelectedTripIds] = useState<Record<string, boolean>>({});
   const [customTitles, setCustomTitles] = useState<Record<string, string>>({});
   const [enrichBusy, setEnrichBusy] = useState(false);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
@@ -130,6 +134,10 @@ export default function PhotoTripDiscoveryModal({
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         id="photo-discovery-modal"
         className="modal-card"
         style={{ maxWidth: 620 }}
@@ -137,10 +145,15 @@ export default function PhotoTripDiscoveryModal({
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <Camera size={16} color="#0b5cab" />
+            <Camera size={16} color="var(--accent-text)" />
             <strong>{t(lang, 'photoDiscovery.title')}</strong>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -154,10 +167,10 @@ export default function PhotoTripDiscoveryModal({
               gap: 8,
               padding: '8px 11px',
               borderRadius: 9,
-              background: '#ecfdf5',
-              border: '1px solid #a7f3d0',
+              background: 'var(--live-green-bg)',
+              border: '1px solid var(--live-green-border)',
               fontSize: 11.5,
-              color: '#065f46',
+              color: 'var(--live-green-text)',
             }}
           >
             <ShieldCheck size={16} style={{ flexShrink: 0 }} />
@@ -174,29 +187,29 @@ export default function PhotoTripDiscoveryModal({
               gap: 8,
               padding: result ? '12px 14px' : '22px 16px',
               borderRadius: 12,
-              border: '2px dashed #93c5fd',
-              background: '#f8fbff',
+              border: '2px dashed var(--info-border)',
+              background: 'var(--bg-selected)',
               textAlign: 'center',
             }}
           >
             {scanning ? (
               <>
-                <div style={{ fontWeight: 800, fontSize: 13, color: '#0b5cab' }}>
+                <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--accent-text)' }}>
                   {t(lang, 'photoDiscovery.scanningProgress', {
                     cur: progress.current,
                     total: progress.total,
                   })}
                 </div>
-                <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+                <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                   {progress.fileName}
                 </div>
               </>
             ) : (
               <>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
                   {t(lang, 'photoDiscovery.dropHint')}
                 </div>
-                <div style={{ fontSize: 11.5, color: '#64748b', maxWidth: 440 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', maxWidth: 440 }}>
                   {t(lang, 'photoDiscovery.algorithmHint')}
                 </div>
                 <div className="pill-row">
@@ -244,19 +257,19 @@ export default function PhotoTripDiscoveryModal({
                 </div>
                 <div className="stat-box" style={{ padding: '6px 8px' }}>
                   <div className="stat-label">{t(lang, 'photoDiscovery.statTrips')}</div>
-                  <div className="stat-val num" style={{ fontSize: 14, color: '#0b5cab' }}>
+                  <div className="stat-val num" style={{ fontSize: 14, color: 'var(--accent-text)' }}>
                     {result.stats.tripCount}
                   </div>
                 </div>
                 <div className="stat-box" style={{ padding: '6px 8px' }}>
                   <div className="stat-label">{t(lang, 'photoDiscovery.statStamps')}</div>
-                  <div className="stat-val num" style={{ fontSize: 14, color: '#047857' }}>
+                  <div className="stat-val num" style={{ fontSize: 14, color: 'var(--live-green-text)' }}>
                     {result.stats.spotCount}
                   </div>
                 </div>
                 <div className="stat-box" style={{ padding: '6px 8px' }}>
                   <div className="stat-label">{t(lang, 'photoDiscovery.statInferred')}</div>
-                  <div className="stat-val num" style={{ fontSize: 14, color: '#b45309' }}>
+                  <div className="stat-val num" style={{ fontSize: 14, color: 'var(--warn-amber)' }}>
                     {result.stats.inferredCount}
                   </div>
                 </div>
@@ -264,8 +277,8 @@ export default function PhotoTripDiscoveryModal({
 
               {discoveredTrips.length === 0 ? (
                 <div className="passport-empty-box">
-                  <Camera size={24} color="#94a3b8" />
-                  <div style={{ fontWeight: 700, fontSize: 12.5, color: '#334155' }}>
+                  <Camera size={24} color="var(--text-muted)" />
+                  <div style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                     {t(lang, 'photoDiscovery.noGpsFoundTitle')}
                   </div>
                   <p className="panel-subtitle" style={{ margin: 0, textAlign: 'center', maxWidth: 380 }}>
@@ -301,8 +314,8 @@ export default function PhotoTripDiscoveryModal({
                         style={{
                           padding: '10px 11px',
                           borderRadius: 10,
-                          border: checked ? '1.5px solid #0b5cab' : '1px solid #e2e8f0',
-                          background: checked ? '#f8fbff' : '#ffffff',
+                          border: checked ? '1.5px solid var(--accent-primary)' : '1px solid var(--border-light)',
+                          background: checked ? 'var(--bg-selected)' : 'var(--bg-surface)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 8,
@@ -311,6 +324,8 @@ export default function PhotoTripDiscoveryModal({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <button
                             type="button"
+                            aria-label={customTitles[tr.id] ?? tr.title}
+                            aria-pressed={checked}
                             onClick={() =>
                               setSelectedTripIds((prev) => ({ ...prev, [tr.id]: !prev[tr.id] }))
                             }
@@ -318,8 +333,8 @@ export default function PhotoTripDiscoveryModal({
                               width: 22,
                               height: 22,
                               borderRadius: 6,
-                              border: checked ? 'none' : '1.5px solid #cbd5e1',
-                              background: checked ? '#0b5cab' : '#ffffff',
+                              border: checked ? 'none' : '1.5px solid var(--border-med)',
+                              background: checked ? 'var(--accent-primary)' : 'var(--bg-surface)',
                               color: '#ffffff',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -371,19 +386,19 @@ export default function PhotoTripDiscoveryModal({
                                 gap: 4,
                                 padding: '3px 7px',
                                 borderRadius: 999,
-                                background: '#ffffff',
-                                border: '1px solid #dbeafe',
+                                background: 'var(--bg-surface)',
+                                border: '1px solid var(--info-border)',
                                 fontSize: 11,
-                                color: '#1e293b',
+                                color: 'var(--text-primary)',
                               }}
                             >
                               <StampGlyph
                                 iconId={sp.stampDraft?.iconId}
                                 size={12}
-                                color={sp.stampDraft?.inkColor || '#0b5cab'}
+                                color={sp.stampDraft?.inkColor || 'var(--accent-text)'}
                               />
                               <span>{sp.title}</span>
-                              <span className="num" style={{ color: '#64748b', fontSize: 10 }}>
+                              <span className="num" style={{ color: 'var(--text-muted)', fontSize: 10 }}>
                                 ({sp.photoCount})
                               </span>
                             </span>
@@ -397,7 +412,7 @@ export default function PhotoTripDiscoveryModal({
                   })}
 
                   {result.stats.unlocatedCount > 0 && (
-                    <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                       {t(lang, 'photoDiscovery.unlocatedNote', { n: result.stats.unlocatedCount })}
                     </div>
                   )}
@@ -417,7 +432,7 @@ export default function PhotoTripDiscoveryModal({
                 type="button"
                 id="photo-discovery-merge-btn"
                 className="btn btn-sm"
-                style={{ borderColor: '#047857', color: '#047857', fontWeight: 700 }}
+                style={{ borderColor: 'var(--live-green)', color: 'var(--live-green-text)', fontWeight: 700 }}
                 onClick={handleMerge}
                 title={activeTripTitle}
               >

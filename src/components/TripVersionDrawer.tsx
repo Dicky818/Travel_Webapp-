@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { History, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode, Trip } from '../types/travel';
 import { formatMoney } from '../utils/currency';
 import { t } from '../utils/i18n';
@@ -27,6 +28,9 @@ export default function TripVersionDrawer({
   onDeleteSnapshot,
 }: TripVersionDrawerProps) {
   const [label, setLabel] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(Boolean(isOpen && trip), onClose, dialogRef);
 
   if (!isOpen || !trip) return null;
 
@@ -40,22 +44,35 @@ export default function TripVersionDrawer({
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" id="trip-snapshots-drawer" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="drawer-panel"
+        id="trip-snapshots-drawer"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <History size={17} color="#0b5cab" />
+            <History size={17} color="var(--accent-text)" />
             <div>
               <strong style={{ fontSize: 14 }}>{t(lang, 'snapshots.title')}</strong>
-              <div style={{ fontSize: 11, color: '#64748b' }}>{trip.title}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{trip.title}</div>
             </div>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
 
         <div className="drawer-body">
-          <p style={{ margin: 0, fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             {t(lang, 'snapshots.subtitle')}
           </p>
 
@@ -74,7 +91,7 @@ export default function TripVersionDrawer({
           </form>
 
           {snapshots.length === 0 ? (
-            <div className="panel-card" style={{ fontSize: 12.5, color: '#64748b' }}>
+            <div className="panel-card" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {t(lang, 'snapshots.empty')}
             </div>
           ) : (
@@ -86,7 +103,7 @@ export default function TripVersionDrawer({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div>
                       <strong style={{ fontSize: 13 }}>{snap.label}</strong>
-                      <div className="num" style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
                         {dateStr} · {diff.oldStopCount} stops
                       </div>
                     </div>
@@ -95,8 +112,8 @@ export default function TripVersionDrawer({
 
                   <div
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-light)',
                       borderRadius: 7,
                       padding: '7px 9px',
                       fontSize: 11.5,
@@ -105,26 +122,26 @@ export default function TripVersionDrawer({
                       gap: 3,
                     }}
                   >
-                    <strong style={{ fontSize: 11, color: '#475569' }}>
+                    <strong style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                       {t(lang, 'snapshots.diffLabel')}
                     </strong>
                     {diff.addedStops.length === 0 && diff.removedStops.length === 0 ? (
-                      <span style={{ color: '#0d9468' }}>{t(lang, 'snapshots.noStopDiff')}</span>
+                      <span style={{ color: 'var(--live-green)' }}>{t(lang, 'snapshots.noStopDiff')}</span>
                     ) : (
                       <>
                         {diff.addedStops.length > 0 && (
-                          <span style={{ color: '#15803d' }}>
+                          <span style={{ color: 'var(--live-green-text)' }}>
                             {t(lang, 'snapshots.added', { items: diff.addedStops.join('、') })}
                           </span>
                         )}
                         {diff.removedStops.length > 0 && (
-                          <span style={{ color: '#b91c1c' }}>
+                          <span style={{ color: 'var(--danger-red)' }}>
                             {t(lang, 'snapshots.removed', { items: diff.removedStops.join('、') })}
                           </span>
                         )}
                       </>
                     )}
-                    <div className="num" style={{ color: '#64748b', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <div className="num" style={{ color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       <span>
                         {t(lang, 'snapshots.daysDiff', {
                           delta: diff.daysDelta >= 0 ? `+${diff.daysDelta}` : diff.daysDelta,

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Crosshair, Search, X } from 'lucide-react';
 import { POPULAR_JAPAN_PRESETS } from '../data/japanCities';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { searchJapanPlace, type PlaceSearchResult } from '../services/osmPoiApi';
 import type { LangCode, Stop, TripDay } from '../types/travel';
 import { pickLocalized, t } from '../utils/i18n';
@@ -51,10 +52,13 @@ export default function StopEditorModal({
   const [lat, setLat] = useState<number | string>(35.6812);
   const [lng, setLng] = useState<number | string>(139.7671);
   const activeFieldRef = useRef<'notes' | 'highlights'>('notes');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<PlaceSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -178,10 +182,23 @@ export default function StopEditorModal({
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" id="stop-editor-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card"
+        id="stop-editor-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <strong>{initialStop ? t(lang, 'itinerary.editStop') : t(lang, 'itinerary.addStop')}</strong>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -189,7 +206,7 @@ export default function StopEditorModal({
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             {/* Search Japan Place */}
-            <div className="panel-card" style={{ background: '#f8fafc' }}>
+            <div className="panel-card" style={{ background: 'var(--bg-subtle)' }}>
               <label className="form-label">{t(lang, 'itinerary.editor.searchJapan')}</label>
               <div style={{ display: 'flex', gap: 6 }}>
                 <input
@@ -209,7 +226,7 @@ export default function StopEditorModal({
                   <span>{searching ? t(lang, 'common.loading') : t(lang, 'itinerary.editor.searchBtn')}</span>
                 </button>
               </div>
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                 {t(lang, 'itinerary.editor.autocompleteHint')}
               </div>
               {searchResults.length > 0 && (
@@ -219,7 +236,7 @@ export default function StopEditorModal({
                       key={res.id}
                       type="button"
                       className="dropdown-item"
-                      style={{ background: '#ffffff', border: '1px solid #e2e8f0' }}
+                      style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-light)' }}
                       onClick={() => {
                         if (!name.trim()) setName(res.name);
                         setLat(Number(res.lat.toFixed(6)));
@@ -367,7 +384,7 @@ export default function StopEditorModal({
                 <label className="form-label" style={{ marginBottom: 0 }}>
                   {t(lang, 'itinerary.editor.notesOnly')}
                 </label>
-                <span style={{ fontSize: 10.5, color: '#64748b' }}>
+                <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                   {t(lang, 'itinerary.editor.quickEmoji')}
                 </span>
               </div>
@@ -405,7 +422,7 @@ export default function StopEditorModal({
                 id="stop-highlights-textarea"
                 className="input"
                 rows={2}
-                style={{ resize: 'vertical', lineHeight: 1.5, background: '#fffbeb', borderColor: '#fde68a' }}
+                style={{ resize: 'vertical', lineHeight: 1.5, background: 'var(--warn-amber-bg)', borderColor: 'var(--warn-amber-border)' }}
                 value={highlights}
                 onFocus={() => {
                   activeFieldRef.current = 'highlights';

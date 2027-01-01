@@ -23,6 +23,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { loadGlobalAirports, type AirportStore } from '../services/airportService';
 import { iso2ToFlag, loadEmergencyDataset } from '../services/destinationGuideService';
 import type { LangCode, Trip, UserProfile } from '../types/travel';
@@ -192,7 +193,7 @@ function StampThumbImage({ mediaId, alt = '' }: StampThumbImageProps) {
         height: 48,
         borderRadius: 6,
         objectFit: 'cover',
-        border: '1px solid #cbd5e1',
+        border: '1px solid var(--border-med)',
         flexShrink: 0,
       }}
     />
@@ -214,6 +215,9 @@ function StampEditorModal({
   const [gpsBusy, setGpsBusy] = useState<boolean>(false);
   const [photoBusy, setPhotoBusy] = useState<boolean>(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (isOpen) {
@@ -310,19 +314,23 @@ function StampEditorModal({
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
         id="stamp-editor-modal"
         className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         style={{ maxWidth: 540 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <Stamp size={16} color="#0b5cab" />
+            <Stamp size={16} color="var(--accent-text)" />
             <strong>
               {isEditing ? t(lang, 'passport.editStampTitle') : t(lang, 'passport.newStampTitle')}
             </strong>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t(lang, 'common.close')}>
             <X size={16} />
           </button>
         </div>
@@ -338,12 +346,12 @@ function StampEditorModal({
                 gap: 6,
                 padding: '14px 12px',
                 borderRadius: 12,
-                background: 'linear-gradient(180deg, #fdfbf7 0%, #f5efe4 100%)',
-                border: '1px dashed #cbd5e1',
+                background: 'linear-gradient(180deg, var(--bg-paper) 0%, var(--bg-paper-end) 100%)',
+                border: '1px dashed var(--border-med)',
               }}
             >
               <PassportStampSvg stamp={draft} size={118} showTilt />
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-primary)', marginTop: 4 }}>
                 {iso2ToFlag(draft.country)} {draft.title || t(lang, 'passport.fieldPlacePlaceholder')}
               </div>
               {draft.gpsVerified && (
@@ -441,7 +449,7 @@ function StampEditorModal({
                         height: 26,
                         borderRadius: '999px',
                         background: ink.hex,
-                        border: draft.inkColor === ink.hex ? '3px solid #0f172a' : '2px solid #ffffff',
+                        border: draft.inkColor === ink.hex ? '3px solid var(--text-primary)' : '2px solid var(--bg-surface)',
                         boxShadow: '0 1px 4px rgba(15,23,42,0.28)',
                         cursor: 'pointer',
                       }}
@@ -1094,8 +1102,8 @@ export default function TravelPassportPanel({
 
           {visibleStamps.length === 0 ? (
             <div className="passport-empty-box">
-              <Stamp size={28} color="#94a3b8" />
-              <div style={{ fontWeight: 700, fontSize: 13, color: '#334155' }}>
+              <Stamp size={28} color="var(--text-muted)" />
+              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-secondary)' }}>
                 {t(lang, 'passport.emptyBookTitle')}
               </div>
               <p className="panel-subtitle" style={{ margin: 0, textAlign: 'center', maxWidth: 360 }}>
@@ -1137,14 +1145,14 @@ export default function TravelPassportPanel({
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      <div style={{ fontWeight: 800, fontSize: 12.5, color: '#0f172a', lineHeight: 1.3 }}>
+                      <div style={{ fontWeight: 800, fontSize: 12.5, color: 'var(--text-primary)', lineHeight: 1.3 }}>
                         {iso2ToFlag(st.country)} {st.title}
                       </div>
-                      <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+                      <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         {[st.city, st.date].filter(Boolean).join(' · ')}
                       </div>
                       {scope === 'all' && st.tripTitle && (
-                        <div style={{ fontSize: 10.5, color: '#0b5cab', fontWeight: 600 }}>
+                        <div style={{ fontSize: 10.5, color: 'var(--accent-text)', fontWeight: 600 }}>
                           {st.tripTitle}
                         </div>
                       )}
@@ -1152,7 +1160,7 @@ export default function TravelPassportPanel({
                         <div
                           style={{
                             fontSize: 11.5,
-                            color: '#334155',
+                            color: 'var(--text-secondary)',
                             marginTop: 2,
                             lineHeight: 1.4,
                             display: '-webkit-box',
@@ -1173,7 +1181,7 @@ export default function TravelPassportPanel({
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 'auto', paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 'auto', paddingTop: 6, borderTop: '1px dashed var(--border-light)' }}>
                       {gpsVerified ? (
                         <span className="tag tag-green" style={{ fontSize: 10 }}>
                           <CheckCircle2 size={10} /> GPS
@@ -1224,7 +1232,7 @@ export default function TravelPassportPanel({
               gap: 6,
               flexWrap: 'wrap',
               paddingTop: 8,
-              borderTop: '1px dashed #e2e8f0',
+              borderTop: '1px dashed var(--border-light)',
             }}
           >
             <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -1233,7 +1241,12 @@ export default function TravelPassportPanel({
                 id="passport-photobook-btn"
                 className="btn btn-xs"
                 disabled={photoBookBusy}
-                style={{ borderColor: '#b45309', color: '#92400e', background: '#fffbeb', fontWeight: 700 }}
+                style={{
+                  borderColor: 'var(--warn-amber-border)',
+                  color: 'var(--warn-amber-text)',
+                  background: 'var(--warn-amber-bg)',
+                  fontWeight: 700,
+                }}
                 onClick={() => void handleExportPhotoBook()}
               >
                 <BookOpen size={12} />
@@ -1334,8 +1347,8 @@ export default function TravelPassportPanel({
                   fontSize: 12,
                   padding: '8px 10px',
                   borderRadius: 8,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
                   cursor: 'pointer',
                 }}
               >
@@ -1384,7 +1397,7 @@ export default function TravelPassportPanel({
                           style={{
                             border: 'none',
                             background: 'transparent',
-                            color: '#047857',
+                            color: 'var(--live-green-text)',
                             cursor: 'pointer',
                             padding: 0,
                             display: 'inline-flex',
@@ -1419,7 +1432,7 @@ export default function TravelPassportPanel({
             <div style={{ position: 'relative' }}>
               <Search
                 size={14}
-                style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }}
+                style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
               />
               <input
                 id="passport-country-search"
@@ -1487,8 +1500,8 @@ export default function TravelPassportPanel({
                 padding: '9px 12px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#475569' }}>
-                <HardDrive size={14} color="#0b5cab" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                <HardDrive size={14} color="var(--accent-text)" />
                 <span className="num">
                   {t(lang, 'passport.mediaStorageStatus', {
                     count: mediaStats.count,

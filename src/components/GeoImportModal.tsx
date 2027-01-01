@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckSquare, MapPin, Route, Square, Upload, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { ImportedTrack, LangCode, Stop, TripDay } from '../types/travel';
 import type { ParsedGeoFileResult } from '../utils/geoImporter';
 import { pickLocalized, t } from '../utils/i18n';
@@ -27,12 +28,15 @@ export default function GeoImportModal({
   onConfirmImport,
 }: GeoImportModalProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [parsing, setParsing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [parsed, setParsed] = useState<ParsedGeoFileResult | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [includeTracks, setIncludeTracks] = useState(true);
   const [targetDayIndex, setTargetDayIndex] = useState(-1); // -1 = wishlist
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen) {
@@ -101,27 +105,40 @@ export default function GeoImportModal({
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card"
+        style={{ maxWidth: 520 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Upload size={16} />
             <span>{t(lang, 'geoImport.title')}</span>
           </strong>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p style={{ margin: 0, fontSize: 12.5, color: '#475569' }}>
+            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
               {t(lang, 'geoImport.subtitle')}
             </p>
 
             <div
               className="panel-card"
               style={{
-                background: '#f8fafc',
+                background: 'var(--bg-subtle)',
                 borderStyle: 'dashed',
                 display: 'flex',
                 alignItems: 'center',
@@ -130,7 +147,7 @@ export default function GeoImportModal({
                 padding: '10px 12px',
               }}
             >
-              <div style={{ minWidth: 0, fontSize: 12.5, color: '#334155' }}>
+              <div style={{ minWidth: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
                 {parsed ? (
                   <strong style={{ wordBreak: 'break-all' }}>{parsed.fileName}</strong>
                 ) : (
@@ -165,9 +182,9 @@ export default function GeoImportModal({
                 style={{
                   padding: '8px 10px',
                   borderRadius: 7,
-                  background: '#fef2f2',
-                  border: '1px solid #fecaca',
-                  color: '#b91c1c',
+                  background: 'var(--danger-red-bg)',
+                  border: '1px solid var(--danger-red-border)',
+                  color: 'var(--danger-red-text)',
                   fontSize: 12,
                 }}
               >
@@ -213,7 +230,7 @@ export default function GeoImportModal({
                       fontSize: 13.5,
                       padding: '8px 10px',
                       borderRadius: 7,
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid var(--border-light)',
                       cursor: 'pointer',
                     }}
                   >
@@ -275,8 +292,8 @@ export default function GeoImportModal({
                               gap: 8,
                               padding: '6px 8px',
                               borderRadius: 6,
-                              border: '1px solid #e2e8f0',
-                              background: checked ? '#f0f9ff' : '#ffffff',
+                              border: '1px solid var(--border-light)',
+                              background: checked ? 'var(--bg-selected)' : 'var(--bg-surface)',
                               cursor: 'pointer',
                               fontSize: 12.5,
                             }}
@@ -288,10 +305,10 @@ export default function GeoImportModal({
                               style={{ marginTop: 2 }}
                             />
                             <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                 {pickLocalized(st.name, lang)}
                               </div>
-                              <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+                              <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                 {Number(st.lat ?? 0).toFixed(4)}, {Number(st.lng ?? 0).toFixed(4)}
                                 {st.notes ? ` · ${st.notes.slice(0, 60)}` : ''}
                               </div>

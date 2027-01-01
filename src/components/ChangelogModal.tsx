@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen, History, Sparkles, X } from 'lucide-react';
 import {
   APP_RELEASE_DATE,
@@ -7,6 +7,7 @@ import {
   QUICK_GUIDE_SECTIONS,
   type ChangelogItemType,
 } from '../data/changelogData';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode } from '../types/travel';
 import { pickLocalized, t } from '../utils/i18n';
 
@@ -30,32 +31,38 @@ export interface ChangelogModalProps {
 export default function ChangelogModal({ lang, isOpen, onClose }: ChangelogModalProps) {
   const [tab, setTab] = useState<ChangelogTab>('changelog');
   const [filterType, setFilterType] = useState<ChangelogFilterType>('all');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   if (!isOpen) return null;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Sparkles size={17} color="#0b5cab" />
+            <Sparkles size={17} color="var(--accent-text)" />
             <div>
               <strong style={{ fontSize: 14 }}>{t(lang, 'changelog.title')}</strong>
-              <div style={{ fontSize: 11, color: '#64748b' }} className="num">
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }} className="num">
                 {APP_VERSION} · {APP_RELEASE_DATE}
               </div>
             </div>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -149,7 +156,7 @@ export default function ChangelogModal({ lang, isOpen, onClose }: ChangelogModal
                   <strong style={{ fontSize: 13.5, display: 'block', marginBottom: 4 }}>
                     {pickLocalized(sec.title, lang)}
                   </strong>
-                  <p style={{ margin: 0, fontSize: 12.5, color: '#334155', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                     {pickLocalized(sec.body, lang)}
                   </p>
                 </div>

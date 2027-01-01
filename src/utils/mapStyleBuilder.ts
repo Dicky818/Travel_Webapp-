@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, Geometry, LineString, Point } from 'ge
 import type { AddProtocolAction, StyleSpecification } from 'maplibre-gl';
 import type { ImportedTrack, NationwideRailToggles, Stop, Trip } from '../types/travel';
 
-export type BasemapId = 'openfreemap' | 'osm' | 'gsi' | 'carto';
+export type BasemapId = 'openfreemap' | 'osm' | 'gsi' | 'carto' | 'carto-dark';
 
 export interface BasemapOption {
   id: BasemapId;
@@ -70,12 +70,14 @@ export const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features
 
 export const BASEMAP_OPTIONS: BasemapOption[] = [
   { id: 'openfreemap', key: 'map.basemapOpenFreeMap' },
+  { id: 'carto-dark', key: 'map.basemapCartoDark' },
   { id: 'osm', key: 'map.basemapOsm' },
   { id: 'gsi', key: 'map.basemapGsi' },
   { id: 'carto', key: 'map.basemapCarto' },
 ];
 
 export const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+export const OPENFREEMAP_DARK_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
 function createRasterStyle({
   id,
@@ -108,6 +110,9 @@ function createRasterStyle({
 }
 
 export function getMapStyle(basemapId: BasemapId | string = 'openfreemap'): StyleSpecification | string {
+  if (basemapId === 'carto-dark') {
+    return OPENFREEMAP_DARK_STYLE_URL;
+  }
   if (basemapId === 'osm') {
     return createRasterStyle({
       id: 'osm',

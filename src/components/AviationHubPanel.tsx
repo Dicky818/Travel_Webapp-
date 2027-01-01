@@ -58,7 +58,8 @@ import { deleteMediaBlob, saveMediaBlob } from '../utils/db';
 import { haversineKm } from '../utils/geo';
 import { t } from '../utils/i18n';
 import type { FlightArcInput } from '../utils/mapStyleBuilder';
-import BoardingPassModal, { compressBoardingPassImage } from './BoardingPassModal';
+import { compressBoardingPassImage } from '../utils/boardingPassImage';
+import BoardingPassModal from './BoardingPassModal';
 
 const POPULAR_AIRPORT_CHIPS: readonly string[] = [
   'HKG',
@@ -596,7 +597,7 @@ export default function AviationHubPanel({
         {wx.risk.reasons?.length > 0 && (
           <div className="pill-row" style={{ flexWrap: 'wrap', marginTop: 4 }}>
             {wx.risk.reasons.map((r) => (
-              <span key={r} className="tag" style={{ background: 'rgba(255,255,255,0.75)' }}>
+              <span key={r} className="tag" style={{ background: 'var(--bg-elevated)' }}>
                 {t(lang, `aviation.wxReason.${r}`)}
               </span>
             ))}
@@ -669,7 +670,7 @@ export default function AviationHubPanel({
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Radio size={15} color={showAdsbRadar ? '#0d9468' : '#0b5cab'} />
+                <Radio size={15} color={showAdsbRadar ? 'var(--live-green)' : 'var(--accent-text)'} />
                 <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.radarTitle')}</strong>
               </div>
               <div className="pill-row">
@@ -709,15 +710,15 @@ export default function AviationHubPanel({
             </div>
 
             {showAdsbRadar ? (
-              <div style={{ fontSize: 11.5, color: '#334155', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {adsbStatus?.loading ? (
                   <span>{t(lang, 'aviation.radarLoading')}</span>
                 ) : adsbStatus?.rateLimited ? (
-                  <span style={{ color: '#b45309', fontWeight: 700 }}>
+                  <span style={{ color: 'var(--warn-amber-text)', fontWeight: 700 }}>
                     {t(lang, 'aviation.radarRateLimited', { sec: adsbStatus.retryAfterSec || 60 })}
                   </span>
                 ) : adsbStatus?.error ? (
-                  <span style={{ color: '#b45309' }}>
+                  <span style={{ color: 'var(--warn-amber-text)' }}>
                     {t(lang, 'aviation.radarError', { err: adsbStatus.error })}
                   </span>
                 ) : (
@@ -725,7 +726,7 @@ export default function AviationHubPanel({
                     <span className="tag tag-green num">
                       {t(lang, 'aviation.radarCount', { n: adsbStatus?.count ?? 0 })}
                     </span>
-                    <span style={{ color: '#64748b' }}>OpenSky Network · 30s</span>
+                    <span style={{ color: 'var(--text-muted)' }}>OpenSky Network · 30s</span>
                   </>
                 )}
               </div>
@@ -745,12 +746,12 @@ export default function AviationHubPanel({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
-                background: '#f8fbff',
-                borderColor: '#93c5fd',
+                background: 'var(--bg-selected)',
+                borderColor: 'var(--info-border)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <strong style={{ fontSize: 13, color: '#0b5cab' }}>
+                <strong style={{ fontSize: 13, color: 'var(--accent-text)' }}>
                   ✈ {selectedRadarAircraft?.callsign || liveAircraftInfo.data?.registration || selectedRadarAircraft?.icao24 || t(lang, 'aviation.aircraftInspectorTitle')}
                 </strong>
                 <button
@@ -809,21 +810,21 @@ export default function AviationHubPanel({
                         <img
                           src={liveAircraftInfo.data.photoThumbUrl}
                           alt={liveAircraftInfo.data.registration || liveAircraftInfo.data.type}
-                          style={{ width: 96, height: 64, objectFit: 'cover', borderRadius: 7, border: '1px solid #cbd5e1' }}
+                          style={{ width: 96, height: 64, objectFit: 'cover', borderRadius: 7, border: '1px solid var(--border-med)' }}
                         />
                       </a>
                     )}
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, color: '#0f172a' }}>
+                      <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>
                         {liveAircraftInfo.data.manufacturer} {liveAircraftInfo.data.type}
                       </div>
-                      <div className="num" style={{ color: '#475569', marginTop: 2 }}>
+                      <div className="num" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
                         {liveAircraftInfo.data.registration ? `Reg ${liveAircraftInfo.data.registration}` : ''}
                         {liveAircraftInfo.data.icaoType ? ` · ${liveAircraftInfo.data.icaoType}` : ''}
                         {liveAircraftInfo.data.owner ? ` · ${liveAircraftInfo.data.owner}` : ''}
                       </div>
                       {liveAircraftInfo.data.specs?.seats && (
-                        <div className="num" style={{ color: '#0b5cab', fontSize: 11, marginTop: 2 }}>
+                        <div className="num" style={{ color: 'var(--accent-text)', fontSize: 11, marginTop: 2 }}>
                           {liveAircraftInfo.data.specs.seats} seats · {liveAircraftInfo.data.specs.layout} ·{' '}
                           {liveAircraftInfo.data.specs.rangeKm.toLocaleString()} km
                         </div>
@@ -873,7 +874,7 @@ export default function AviationHubPanel({
           {/* Quick Flight Number Status & Live Route Lookup */}
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Search size={15} color="#0b5cab" />
+              <Search size={15} color="var(--accent-text)" />
               <h3 className="panel-title">{t(lang, 'aviation.flightLookupTitle')}</h3>
             </div>
             <p className="panel-subtitle" style={{ margin: 0 }}>
@@ -921,15 +922,15 @@ export default function AviationHubPanel({
                   gap: 8,
                   padding: '9px 10px',
                   borderRadius: 9,
-                  background: '#f8fbff',
-                  border: '1px solid #bfdbfe',
+                  background: 'var(--bg-selected)',
+                  border: '1px solid var(--info-border)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a' }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>
                     {quickFlightInfo.iataFlight}
                     {quickFlightInfo.airlineName && (
-                      <span style={{ fontWeight: 600, color: '#0b5cab', marginLeft: 6 }}>
+                      <span style={{ fontWeight: 600, color: 'var(--accent-text)', marginLeft: 6 }}>
                         {lang === 'zh-HK' || lang === 'zh-CN'
                           ? quickFlightInfo.airlineZh || quickFlightInfo.airlineName
                           : quickFlightInfo.airlineName}
@@ -950,19 +951,19 @@ export default function AviationHubPanel({
                       style={{
                         padding: '8px 10px',
                         borderRadius: 8,
-                        background: '#ffffff',
-                        border: '1px solid #93c5fd',
+                        background: 'var(--bg-elevated)',
+                        border: '1px solid var(--info-border)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 6,
                         fontSize: 12,
                       }}
                     >
-                      <div style={{ fontWeight: 800, color: '#0f172a' }}>
+                      <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>
                         {iso2ToFlag(routeData.origin.country)} {routeData.origin.iata} ({routeData.origin.city}) →{' '}
                         {iso2ToFlag(routeData.destination.country)} {routeData.destination.iata} ({routeData.destination.city})
                       </div>
-                      <div className="num" style={{ color: '#475569' }}>
+                      <div className="num" style={{ color: 'var(--text-secondary)' }}>
                         {routeData.distanceKm.toLocaleString()} km · ~{formatDurationHm(routeData.estDurationMin)} · {routeData.source}
                       </div>
                       <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -1028,7 +1029,7 @@ export default function AviationHubPanel({
                 })()}
 
                 {routeLookup.error && (
-                  <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                     {t(lang, 'aviation.routeNotFoundHint')}
                   </div>
                 )}
@@ -1107,8 +1108,8 @@ export default function AviationHubPanel({
                   gap: 8,
                   padding: '10px',
                   borderRadius: 9,
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-med)',
                 }}
               >
                 <div className="grid-2" style={{ gap: 7 }}>
@@ -1288,7 +1289,12 @@ export default function AviationHubPanel({
                       disabled={bpUploadBusy}
                       style={
                         flightDraft.boardingPassMediaId
-                          ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                          ? {
+                              borderColor: 'var(--live-green-border)',
+                              color: 'var(--live-green-text)',
+                              background: 'var(--live-green-bg)',
+                              fontWeight: 700,
+                            }
                           : undefined
                       }
                       onClick={() => bpFileRef.current?.click()}
@@ -1306,7 +1312,7 @@ export default function AviationHubPanel({
                       <button
                         type="button"
                         className="btn btn-xs"
-                        style={{ color: '#dc2626' }}
+                        style={{ color: 'var(--danger-red)' }}
                         onClick={() => {
                           void deleteMediaBlob(flightDraft.boardingPassMediaId);
                           setFlightDraft((p) => ({ ...p, boardingPassMediaId: '' }));
@@ -1376,13 +1382,13 @@ export default function AviationHubPanel({
                         gap: 6,
                         padding: '9px 10px',
                         borderRadius: 8,
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
+                        background: 'var(--bg-subtle)',
+                        border: '1px solid var(--border-light)',
                         fontSize: 12,
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <div style={{ fontWeight: 800, color: '#0b5cab' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--accent-text)' }}>
                           <Plane size={12} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                           {flFlightNo}{' '}
                           {fl.airline || decoded?.airlineZh || decoded?.airlineName
@@ -1396,7 +1402,7 @@ export default function AviationHubPanel({
                           <span className={getStatusTagClass(statusKey)}>{statusLabel}</span>
                         </div>
                       </div>
-                      <div className="num" style={{ color: '#334155' }}>
+                      <div className="num" style={{ color: 'var(--text-secondary)' }}>
                         {flFrom} → {flTo} · {fl.date} {fl.depTime}
                         {fl.arrTime ? `–${fl.arrTime}` : ''}
                         {distKm > 0 ? ` · ${distKm.toLocaleString()} km (~${formatDurationHm(estimateFlightDurationMin(distKm))})` : ''}
@@ -1422,7 +1428,12 @@ export default function AviationHubPanel({
                           className="btn btn-xs flight-bp-btn"
                           style={
                             fl.boardingPassMediaId
-                              ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                              ? {
+                                  borderColor: 'var(--live-green-border)',
+                                  color: 'var(--live-green-text)',
+                                  background: 'var(--live-green-bg)',
+                                  fontWeight: 700,
+                                }
                               : undefined
                           }
                           onClick={() => setActiveBpFlightId(fl.id)}
@@ -1478,7 +1489,7 @@ export default function AviationHubPanel({
                             <button
                               type="button"
                               className="btn btn-xs"
-                              style={{ color: '#dc2626' }}
+                              style={{ color: 'var(--danger-red)' }}
                               onClick={() => handleDeleteFlight(fl.id, flFlightNo)}
                             >
                               <Trash2 size={11} />
@@ -1497,7 +1508,7 @@ export default function AviationHubPanel({
           <div id="aviation-aircraft-card" className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <BookOpen size={15} color="#0b5cab" />
+                <BookOpen size={15} color="var(--accent-text)" />
                 <strong style={{ fontSize: 13 }}>{t(lang, 'aviation.aircraftTitle')}</strong>
               </div>
               <span className="tag num">{Object.keys(airStore?.aircraft || {}).length || 232}</span>
@@ -1534,8 +1545,8 @@ export default function AviationHubPanel({
                   style={{
                     padding: '7px 9px',
                     borderRadius: 8,
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-light)',
                     fontSize: 12,
                     display: 'flex',
                     flexDirection: 'column',
@@ -1543,7 +1554,7 @@ export default function AviationHubPanel({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-                    <strong style={{ color: '#0f172a' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>
                       <span className="tag tag-blue num" style={{ marginRight: 6 }}>{ac.icao}</span>
                       {ac.name}
                     </strong>
@@ -1552,7 +1563,7 @@ export default function AviationHubPanel({
                     )}
                   </div>
                   {ac.seats && (
-                    <div className="num" style={{ fontSize: 11, color: '#475569' }}>
+                    <div className="num" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                       {t(lang, 'aviation.aircraftSpecsLine', {
                         seats: ac.seats,
                         layout: ac.layout,
@@ -1592,7 +1603,7 @@ export default function AviationHubPanel({
             <div style={{ position: 'relative' }}>
               <Search
                 size={14}
-                style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }}
+                style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
               />
               <input
                 id="aviation-airport-input"
@@ -1609,9 +1620,9 @@ export default function AviationHubPanel({
             {airportSearch.trim().length > 0 && (
               <div id="aviation-airport-results" className="aviation-search-list">
                 {storeLoading ? (
-                  <div style={{ padding: 8, fontSize: 12, color: '#64748b' }}>{t(lang, 'common.loading')}</div>
+                  <div style={{ padding: 8, fontSize: 12, color: 'var(--text-muted)' }}>{t(lang, 'common.loading')}</div>
                 ) : searchResults.length === 0 ? (
-                  <div style={{ padding: 8, fontSize: 12, color: '#64748b' }}>
+                  <div style={{ padding: 8, fontSize: 12, color: 'var(--text-muted)' }}>
                     {t(lang, 'aviation.airportNoMatch')}
                   </div>
                 ) : (
@@ -1628,12 +1639,12 @@ export default function AviationHubPanel({
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                         <span>{iso2ToFlag(ap.country)}</span>
                         <span className="tag tag-blue num" style={{ flexShrink: 0 }}>{ap.iata}</span>
-                        {ap.icao && <span className="num" style={{ fontSize: 11, color: '#64748b' }}>{ap.icao}</span>}
+                        {ap.icao && <span className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{ap.icao}</span>}
                         <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {ap.name}
                         </span>
                       </div>
-                      <span style={{ fontSize: 11, color: '#64748b', flexShrink: 0 }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0 }}>
                         {ap.city || ap.country}
                       </span>
                     </button>
@@ -1652,7 +1663,11 @@ export default function AviationHubPanel({
                     type="button"
                     id={`airport-chip-${code}`}
                     className={`pill-btn num ${selectedAirport?.iata === code ? 'active' : ''}`}
-                    style={isTripHub && selectedAirport?.iata !== code ? { borderColor: '#93c5fd', color: '#0b5cab' } : undefined}
+                    style={
+                      isTripHub && selectedAirport?.iata !== code
+                        ? { borderColor: 'var(--info-border)', color: 'var(--accent-text)' }
+                        : undefined
+                    }
                     onClick={() => {
                       setSelectedIata(code);
                       setAirportSearch('');
@@ -1775,13 +1790,13 @@ export default function AviationHubPanel({
                   gap: 8,
                   padding: '10px 11px',
                   borderRadius: 9,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Wind size={14} color="#0b5cab" />
+                    <Wind size={14} color="var(--accent-text)" />
                     <strong style={{ fontSize: 12.5 }}>{t(lang, 'aviation.airportWxTitle')}</strong>
                   </div>
                   <button
@@ -1834,7 +1849,7 @@ export default function AviationHubPanel({
                         </div>
                       </div>
                     </div>
-                    <div style={{ fontSize: 10.5, color: '#64748b' }}>
+                    <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                       {t(lang, 'aviation.wxSourceFooter', {
                         source: weatherState.data.source,
                         time: String(weatherState.data.observedAt || '').replace('T', ' ').slice(0, 16),
@@ -1849,7 +1864,7 @@ export default function AviationHubPanel({
               {/* Verified Live Delays, Cancellations & Official FIDS Links */}
               {airportLinks && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#334155' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--text-secondary)' }}>
                     {t(lang, 'aviation.liveBoardsTitle')}
                   </div>
                   <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -1896,7 +1911,7 @@ export default function AviationHubPanel({
                       </a>
                     )}
                   </div>
-                  <div style={{ fontSize: 10.5, color: '#64748b' }}>
+                  <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                     {t(lang, 'aviation.datasetAttribution', { date: airportStore?.generatedAt || '2026-12-30' })}
                   </div>
                 </div>

@@ -33,7 +33,7 @@ export default class ErrorBoundary extends React.Component<
       return (
         <div style={{ padding: 24, maxWidth: 520, margin: '40px auto' }} className="panel-card">
           <h2 style={{ margin: '0 0 8px' }}>Global Travel Pro</h2>
-          <p style={{ fontSize: 13, color: '#64748b', marginBottom: 14 }}>{this.state.message}</p>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 14 }}>{this.state.message}</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"

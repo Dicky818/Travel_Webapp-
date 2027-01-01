@@ -14,10 +14,12 @@ import type {
   RailHighlightPayload,
 } from './components/map/mapTypes';
 import { AppContext, type AppContextValue } from './context/AppContext';
+import { useDialogA11y } from './hooks/useDialogA11y';
 import { useLiveFxWeather } from './hooks/useLiveFxWeather';
 import { useLocaleReady } from './hooks/useLocaleReady';
 import { useRealRoutes } from './hooks/useRealRoutes';
 import { useTripActions } from './hooks/useTripActions';
+import { useUndoRedo } from './hooks/useUndoRedo';
 import type { LiveAdsbAircraft } from './services/aviationApi';
 import type { GitHubPullResult } from './services/githubSyncApi';
 import type {
@@ -28,6 +30,7 @@ import type {
   MobileViewMode,
   NationwideRailToggles,
   Stop,
+  ThemeMode,
   Trip,
 } from './types/travel';
 import { deleteMediaBlob, deleteTripMediaBlobs } from './utils/db';
@@ -36,6 +39,7 @@ import { t } from './utils/i18n';
 import type { FlightArcInput } from './utils/mapStyleBuilder';
 import { computePassportStats, type AnyStamp } from './utils/passportEngine';
 import type { SharedTripPayload } from './utils/shareLink';
+import { parseShareTargetPayload, type ParsedShareTarget } from './utils/shareTargetParser';
 import {
   exportStateAsJson,
   hydrateAppStateFromIdb,
@@ -43,7 +47,15 @@ import {
   mergeGourmetLists,
   saveAppState,
 } from './utils/storage';
+import {
+  applyThemeToDocument,
+  getNextThemeMode,
+  normalizeThemeMode,
+  subscribeSystemThemeChange,
+  type ResolvedTheme,
+} from './utils/theme';
 import { getDefaultCurrencyForCountry } from './utils/tripImporter';
+import { buildUrlWithQueryState, parseUrlQueryState } from './utils/urlState';
 
 // Code-split all secondary panels, map canvas, and modals out of the initial cold-start bundle
 const JapanMapCanvas = lazy(() => import('./components/JapanMapCanvas'));
@@ -58,10 +70,14 @@ const ToolsPanel = lazy(() => import('./components/ToolsPanel'));
 const TravelPassportPanel = lazy(() => import('./components/TravelPassportPanel'));
 
 const ChangelogModal = lazy(() => import('./components/ChangelogModal'));
+const CommandPaletteModal = lazy(() => import('./components/CommandPaletteModal'));
 const DetailDrawer = lazy(() => import('./components/DetailDrawer'));
 const GeoImportModal = lazy(() => import('./components/GeoImportModal'));
+const OfflineReadinessModal = lazy(() => import('./components/OfflineReadinessModal'));
 const PhotoTripDiscoveryModal = lazy(() => import('./components/PhotoTripDiscoveryModal'));
 const PrivateSyncModal = lazy(() => import('./components/PrivateSyncModal'));
+const ShareTargetModal = lazy(() => import('./components/ShareTargetModal'));
+const ShareTripModal = lazy(() => import('./components/ShareTripModal'));
 const StopEditorModal = lazy(() => import('./components/StopEditorModal'));
 const TripFormModal = lazy(() => import('./components/TripFormModal'));
 const TripVersionDrawer = lazy(() => import('./components/TripVersionDrawer'));
@@ -74,11 +90,35 @@ interface PrefillExpenseDraft {
 }
 
 export default function App() {
-  const [appState, setAppState] = useState<AppState>(() => loadAppState());
-  const [activeTab, setActiveTab] = useState<ActiveTabId>('itinerary');
+  const initialQuery = useMemo(
+    () => (typeof window !== 'undefined' ? parseUrlQueryState(window.location.search) : {}),
+    [],
+  );
+
+  const [appState, setAppState] = useState<AppState>(() => {
+    const loaded = loadAppState();
+    if (
+      initialQuery.tripId &&
+      loaded.trips.some((tr) => tr.id === initialQuery.tripId)
+    ) {
+      return { ...loaded, activeTripId: initialQuery.tripId };
+    }
+    return loaded;
+  });
+  const [activeTab, setActiveTab] = useState<ActiveTabId>(() => {
+    if (initialQuery.tab) return initialQuery.tab;
+    if (initialQuery.airport) return 'aviation';
+    if (initialQuery.country) return 'guide';
+    return 'itinerary';
+  });
   const [guideSubTab, setGuideSubTab] = useState<GuideSubTabId>('emergency');
-  const [aviationSubTab, setAviationSubTab] = useState<AviationSubTabId>('flights');
-  const [selectedAirportCode, setSelectedAirportCode] = useState('');
+  const [guideCountryOverride, setGuideCountryOverride] = useState<string>(
+    () => initialQuery.country || '',
+  );
+  const [aviationSubTab, setAviationSubTab] = useState<AviationSubTabId>(() =>
+    initialQuery.airport ? 'airports' : 'flights',
+  );
+  const [selectedAirportCode, setSelectedAirportCode] = useState(() => initialQuery.airport || '');
   const [showGlobalAirports, setShowGlobalAirports] = useState(false);
   const [showAdsbRadar, setShowAdsbRadar] = useState(false);
   const [adsbRefreshNonce, setAdsbRefreshNonce] = useState(0);
@@ -96,7 +136,9 @@ export default function App() {
   const [replayActive, setReplayActive] = useState(false);
   const [mobileView, setMobileView] = useState<MobileViewMode>('panel');
   const [panelExpanded, setPanelExpanded] = useState(false);
-  const [activeDayIndex, setActiveDayIndex] = useState(-1);
+  const [activeDayIndex, setActiveDayIndex] = useState(() =>
+    initialQuery.dayIndex !== undefined ? initialQuery.dayIndex : -1,
+  );
   const [selectedStopId, setSelectedStopId] = useState('');
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const [nationwideRailToggles, setNationwideRailToggles] = useState<NationwideRailToggles>({
@@ -114,14 +156,25 @@ export default function App() {
   const updateSwRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
   const userEditedRef = useRef(false);
   const skipNextSaveRef = useRef(true);
+  const sharedImportDialogRef = useRef<HTMLDivElement | null>(null);
 
   const [detailPayload, setDetailPayload] = useState<MapDetailPayload | null>(null);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [offlineCheckerOpen, setOfflineCheckerOpen] = useState(false);
+  const [quickShareOpen, setQuickShareOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [photoDiscoveryOpen, setPhotoDiscoveryOpen] = useState(false);
   const [geoImportOpen, setGeoImportOpen] = useState(false);
   const [sharedTripPreview, setSharedTripPreview] = useState<SharedTripPayload | null>(null);
+  const [shareTargetPayload, setShareTargetPayload] = useState<ParsedShareTarget | null>(() =>
+    parseShareTargetPayload({
+      shareTitle: initialQuery.shareTitle,
+      shareText: initialQuery.shareText,
+      shareUrl: initialQuery.shareUrl,
+    }),
+  );
   const [tripModal, setTripModal] = useState<{ open: boolean; mode: 'new' | 'edit' }>({
     open: false,
     mode: 'new',
@@ -138,11 +191,40 @@ export default function App() {
   const [pickMode, setPickMode] = useState(false);
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [prefillExpense, setPrefillExpense] = useState<PrefillExpenseDraft | null>(null);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ msg: string; allowUndo?: boolean } | null>(null);
 
   const lang = appState.lang || 'zh-HK';
+  const themeMode = normalizeThemeMode(appState.theme);
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
+    applyThemeToDocument(themeMode),
+  );
+
   // Subscribe to dynamic locale loads & inject only the active language's CJK font
   useLocaleReady(lang);
+
+  // Sync theme to document root & subscribe to OS preference changes in 'system' mode
+  useEffect(() => {
+    setResolvedTheme(applyThemeToDocument(themeMode));
+    if (themeMode !== 'system') return;
+    return subscribeSystemThemeChange(() => {
+      setResolvedTheme(applyThemeToDocument('system'));
+    });
+  }, [themeMode]);
+
+  const handleChangeTheme = useCallback((nextMode: ThemeMode) => {
+    setAppState((prev) => ({ ...prev, theme: nextMode }));
+  }, []);
+
+  const handleCycleTheme = useCallback(() => {
+    setAppState((prev) => ({ ...prev, theme: getNextThemeMode(normalizeThemeMode(prev.theme)) }));
+  }, []);
+
+  const dismissSharedTripImport = useCallback(() => {
+    setSharedTripPreview(null);
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }, []);
+
+  useDialogA11y(Boolean(sharedTripPreview), dismissSharedTripImport, sharedImportDialogRef);
 
   useEffect(() => {
     if (skipNextSaveRef.current) {
@@ -206,20 +288,147 @@ export default function App() {
     () => appState.trips.find((tr) => tr.id === appState.activeTripId) || appState.trips[0],
     [appState.trips, appState.activeTripId],
   );
+  const activeTripRef = useRef<Trip | undefined>(activeTrip);
+  activeTripRef.current = activeTrip;
 
-  const notify = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((curr) => (curr === msg ? '' : curr));
-    }, 3000);
+  const {
+    recordUndoPoint,
+    consumeUndo,
+    consumeRedo,
+    canUndo,
+    canRedo,
+    undoCount,
+    redoCount,
+  } = useUndoRedo(activeTrip?.id);
+
+  // Bidirectional Query String deep-link sync (?trip=&tab=&day=&country=&airport=), preserving #hash
+  useEffect(() => {
+    if (typeof window === 'undefined' || shareTargetPayload) return;
+    const nextUrl = buildUrlWithQueryState(window.location.href, {
+      tripId: activeTrip?.id,
+      tab: activeTab,
+      dayIndex: activeDayIndex,
+      country: activeTab === 'guide' ? guideCountryOverride || undefined : '',
+      airport: activeTab === 'aviation' ? selectedAirportCode || undefined : '',
+    });
+    const currUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [
+    activeTrip?.id,
+    activeTab,
+    activeDayIndex,
+    guideCountryOverride,
+    selectedAirportCode,
+    shareTargetPayload,
+  ]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = (): void => {
+      const q = parseUrlQueryState(window.location.search);
+      if (q.tab) setActiveTab(q.tab);
+      if (q.dayIndex !== undefined) setActiveDayIndex(q.dayIndex);
+      if (q.airport) {
+        setSelectedAirportCode(q.airport);
+        setAviationSubTab('airports');
+      }
+      if (q.country) setGuideCountryOverride(q.country);
+      if (q.tripId) {
+        setAppState((prev) =>
+          prev.trips.some((tr) => tr.id === q.tripId) ? { ...prev, activeTripId: q.tripId! } : prev,
+        );
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const updateActiveTrip = useCallback((updater: (tr: Trip) => Trip) => {
+  const notify = useCallback((msg: string, allowUndo = false) => {
+    setToast({ msg, allowUndo });
+    setTimeout(() => {
+      setToast((curr) => (curr && curr.msg === msg ? null : curr));
+    }, 3400);
+  }, []);
+
+  const updateActiveTrip = useCallback(
+    (updater: (tr: Trip) => Trip) => {
+      if (activeTripRef.current) {
+        recordUndoPoint(activeTripRef.current);
+      }
+      setAppState((prev) => ({
+        ...prev,
+        trips: prev.trips.map((tr) => (tr.id === prev.activeTripId ? updater(tr) : tr)),
+      }));
+    },
+    [recordUndoPoint],
+  );
+
+  const handleUndo = useCallback(() => {
+    const curr = activeTripRef.current;
+    if (!curr) return;
+    const entry = consumeUndo(curr);
+    if (!entry) return;
     setAppState((prev) => ({
       ...prev,
-      trips: prev.trips.map((tr) => (tr.id === prev.activeTripId ? updater(tr) : tr)),
+      trips: prev.trips.map((tr) => (tr.id === curr.id ? entry.trip : tr)),
     }));
-  }, []);
+    notify(t(lang, 'undo.undoneToast', { left: Math.max(0, undoCount - 1) }), false);
+  }, [consumeUndo, lang, notify, undoCount]);
+
+  const handleRedo = useCallback(() => {
+    const curr = activeTripRef.current;
+    if (!curr) return;
+    const entry = consumeRedo(curr);
+    if (!entry) return;
+    setAppState((prev) => ({
+      ...prev,
+      trips: prev.trips.map((tr) => (tr.id === curr.id ? entry.trip : tr)),
+    }));
+    notify(t(lang, 'undo.redoneToast', { left: Math.max(0, redoCount - 1) }), false);
+  }, [consumeRedo, lang, notify, redoCount]);
+
+  // Global keyboard shortcuts: ⌘K / Ctrl+K (Command Palette) & ⌘Z / ⌘⇧Z (30-step Undo/Redo)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((v) => !v);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isEditable) return;
+
+      if (key === 'z') {
+        if (e.shiftKey) {
+          if (canRedo) {
+            e.preventDefault();
+            handleRedo();
+          }
+        } else if (canUndo) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if (key === 'y' && e.ctrlKey && !e.metaKey && canRedo) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canUndo, canRedo, handleUndo, handleRedo]);
 
   const { fxState, weather, effectiveRates, refreshFx } = useLiveFxWeather(
     activeTrip,
@@ -406,9 +615,20 @@ export default function App() {
     <ErrorBoundary>
       <AppContext.Provider value={contextValue}>
         <div className="app-shell">
+          <a href="#main-content" className="skip-link">
+            {t(lang, 'a11y.skipToContent')}
+          </a>
           <TopBar
             lang={lang}
             onChangeLang={(nextLang) => setAppState((p) => ({ ...p, lang: nextLang }))}
+            themeMode={themeMode}
+            onCycleTheme={handleCycleTheme}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
             trips={appState.trips}
             activeTrip={activeTrip}
             onSelectTrip={(id) => {
@@ -445,6 +665,8 @@ export default function App() {
 
           <main className="workspace-split">
             <section
+              id="main-content"
+              tabIndex={-1}
               className={`planning-pane ${panelExpanded ? 'expanded' : ''} ${mobileView === 'map' ? 'hidden-mobile' : ''}`}
             >
               {activeTab === 'itinerary' && (
@@ -626,6 +848,8 @@ export default function App() {
                     trip={activeTrip}
                     userProfile={appState.userProfile}
                     initialSubTab={guideSubTab}
+                    selectedCountryCode={guideCountryOverride}
+                    onSelectCountryCode={setGuideCountryOverride}
                     onUpdateUserProfile={(nextProfile) =>
                       setAppState((prev) => ({
                         ...prev,
@@ -1011,6 +1235,7 @@ export default function App() {
                       typeof window === 'undefined' ||
                       window.innerWidth > 820)
                   }
+                  resolvedTheme={resolvedTheme}
                 />
               </Suspense>
             </section>
@@ -1020,6 +1245,9 @@ export default function App() {
             lang={lang}
             activeTab={activeTab}
             mobileView={mobileView}
+            themeMode={themeMode}
+            onCycleTheme={handleCycleTheme}
+            onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
             onSelectMobileView={setMobileView}
             onSelectTab={setActiveTab}
             onOpenSnapshots={() => setSnapshotsOpen(true)}
@@ -1164,12 +1392,173 @@ export default function App() {
                 onNotify={notify}
               />
             )}
+
+            {commandPaletteOpen && (
+              <CommandPaletteModal
+                open={commandPaletteOpen}
+                onClose={() => setCommandPaletteOpen(false)}
+                lang={lang}
+                themeMode={themeMode}
+                activeTrip={activeTrip}
+                trips={appState.trips}
+                ratesFromHkd={effectiveRates}
+                baseCurrency={appState.baseCurrency || 'HKD'}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onSelectTab={(tab) => {
+                  setActiveTab(tab);
+                  setMobileView('panel');
+                }}
+                onSelectTrip={(id) => {
+                  setAppState((p) => ({ ...p, activeTripId: id }));
+                  setActiveDayIndex(-1);
+                }}
+                onFocusStop={(stopId, dayIdx, lat, lng) => {
+                  setActiveTab('itinerary');
+                  setSelectedStopId(stopId);
+                  setActiveDayIndex(dayIdx);
+                  if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
+                    setFocusTarget({ lat: Number(lat), lng: Number(lng), zoom: 15, nonce: Date.now() });
+                  }
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onSelectAirport={(iata) => {
+                  setSelectedAirportCode(iata);
+                  setAviationSubTab('airports');
+                  setActiveTab('aviation');
+                  setMobileView('panel');
+                }}
+                onSelectGuideCountry={(iso2) => {
+                  setGuideCountryOverride(iso2);
+                  setActiveTab('guide');
+                  setMobileView('panel');
+                }}
+                onChangeTheme={handleChangeTheme}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                onNewTrip={() => setTripModal({ open: true, mode: 'new' })}
+                onOpenSnapshots={() => setSnapshotsOpen(true)}
+                onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
+                onOpenShareTrip={() => setQuickShareOpen(true)}
+                onExportJson={() => exportStateAsJson(appState)}
+                onToggleGlobe={() => {
+                  setGlobeMode((v) => {
+                    const next = !v;
+                    if (next) setShowVisitedCountries(true);
+                    return next;
+                  });
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+                onStartReplay={() => {
+                  setGlobeMode(false);
+                  setReplayActive(true);
+                  if (window.innerWidth <= 820) setMobileView('map');
+                }}
+              />
+            )}
+
+            {offlineCheckerOpen && (
+              <OfflineReadinessModal
+                open={offlineCheckerOpen}
+                onClose={() => setOfflineCheckerOpen(false)}
+                lang={lang}
+                activeTrip={activeTrip}
+                weatherReady={Boolean(weather && weather.cacheStatus !== 'offline')}
+                onAfterPreload={() => notify(t(lang, 'offline.preloadDone'))}
+              />
+            )}
+
+            {quickShareOpen && (
+              <ShareTripModal
+                lang={lang}
+                isOpen={quickShareOpen}
+                trip={activeTrip}
+                onClose={() => setQuickShareOpen(false)}
+                onNotify={notify}
+              />
+            )}
+
+            {shareTargetPayload && (
+              <ShareTargetModal
+                payload={shareTargetPayload}
+                lang={lang}
+                days={activeTrip?.days || []}
+                defaultLat={Number(activeTrip?.days?.[0]?.stops?.[0]?.lat) || 35.6812}
+                defaultLng={Number(activeTrip?.days?.[0]?.stops?.[0]?.lng) || 139.7671}
+                onClose={() => {
+                  setShareTargetPayload(null);
+                  if (typeof window !== 'undefined') {
+                    window.history.replaceState(
+                      null,
+                      '',
+                      buildUrlWithQueryState(window.location.href, { clearShareTarget: true }),
+                    );
+                  }
+                }}
+                onAddStop={(dIdx, stopData) => {
+                  const newStop: Stop = {
+                    id: `st_share_${Date.now()}`,
+                    name: stopData.name,
+                    category: stopData.category,
+                    time: stopData.time,
+                    stayMin: stopData.stayMin,
+                    lat: stopData.lat,
+                    lng: stopData.lng,
+                    notes: stopData.notes,
+                    modeFromPrev: 'rail',
+                  };
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    days: tr.days.map((d, idx) =>
+                      idx === dIdx ? { ...d, stops: [...(d.stops || []), newStop] } : d,
+                    ),
+                  }));
+                  setActiveTab('itinerary');
+                  setActiveDayIndex(dIdx);
+                  setSelectedStopId(newStop.id);
+                  setFocusTarget({ lat: stopData.lat, lng: stopData.lng, zoom: 15, nonce: Date.now() });
+                  notify(t(lang, 'shareTarget.addedToast', { name: stopData.name }), true);
+                }}
+                onAddWishlist={(item) => {
+                  updateActiveTrip((tr) => ({
+                    ...tr,
+                    wishlist: [
+                      {
+                        id: `wl_share_${Date.now()}`,
+                        name: item.name,
+                        category: item.category,
+                        lat: item.lat,
+                        lng: item.lng,
+                        notes: item.notes,
+                      },
+                      ...(tr.wishlist || []),
+                    ],
+                  }));
+                  setActiveTab('itinerary');
+                  notify(t(lang, 'shareTarget.addedToast', { name: item.name }), true);
+                }}
+              />
+            )}
           </Suspense>
 
-          {toast && <div className="toast-pill">{toast}</div>}
+          {toast && (
+            <div className="toast-pill toast" role="status" aria-live="polite" aria-atomic="true">
+              <span>{toast.msg}</span>
+              {(toast.allowUndo || canUndo) && toast.msg !== t(lang, 'undo.undoneToast', { left: undoCount }) && canUndo && (
+                <button
+                  type="button"
+                  id="toast-undo-btn"
+                  className="toast-action-btn"
+                  onClick={handleUndo}
+                >
+                  {t(lang, 'undo.toastAction')}
+                </button>
+              )}
+            </div>
+          )}
 
           {pwaNeedRefresh && (
-            <div id="pwa-update-toast" className="pwa-update-toast no-print" role="status">
+            <div id="pwa-update-toast" className="pwa-update-toast no-print" role="status" aria-live="polite">
               <span>{t(lang, 'pwa.updateTitle')}</span>
               <div className="pwa-update-actions">
                 <button
@@ -1192,31 +1581,28 @@ export default function App() {
 
           {sharedTripPreview &&
             createPortal(
-              <div
-                className="modal-backdrop"
-                onClick={() => {
-                  setSharedTripPreview(null);
-                  window.history.replaceState(
-                    null,
-                    '',
-                    `${window.location.pathname}${window.location.search}`,
-                  );
-                }}
-              >
+              <div className="modal-backdrop" onClick={dismissSharedTripImport}>
                 <div
+                  ref={sharedImportDialogRef}
                   className="modal-card"
                   id="shared-trip-import-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="shared-trip-import-title"
+                  tabIndex={-1}
                   style={{ maxWidth: 440 }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="modal-header">
-                    <strong style={{ fontSize: 14 }}>{t(lang, 'share.importTitle')}</strong>
+                    <strong id="shared-trip-import-title" style={{ fontSize: 14 }}>
+                      {t(lang, 'share.importTitle')}
+                    </strong>
                   </div>
                   <div
                     className="modal-body"
                     style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
                   >
-                    <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>
                       {sharedTripPreview.title}
                     </div>
                     <div className="pill-row">
@@ -1234,21 +1620,14 @@ export default function App() {
                         {(sharedTripPreview.expenses || []).length} expenses
                       </span>
                     </div>
-                    <p style={{ margin: 0, fontSize: 12, color: '#475569' }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
                       {t(lang, 'share.importDesc')}
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                       <button
                         type="button"
                         className="btn btn-sm"
-                        onClick={() => {
-                          setSharedTripPreview(null);
-                          window.history.replaceState(
-                            null,
-                            '',
-                            `${window.location.pathname}${window.location.search}`,
-                          );
-                        }}
+                        onClick={dismissSharedTripImport}
                       >
                         {t(lang, 'common.cancel')}
                       </button>
@@ -1256,6 +1635,7 @@ export default function App() {
                         type="button"
                         id="confirm-shared-trip-import-btn"
                         className="btn btn-sm btn-primary"
+                        data-autofocus="true"
                         onClick={() => {
                           const newTrip = {
                             ...sharedTripPreview,

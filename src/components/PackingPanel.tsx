@@ -350,8 +350,8 @@ export default function PackingPanel({
                   gap: 8,
                   padding: '6px 8px',
                   borderRadius: 7,
-                  background: item.packed ? '#f8fafc' : '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  background: item.packed ? 'var(--bg-subtle)' : 'var(--bg-surface)',
+                  border: '1px solid var(--border-light)',
                 }}
               >
                 <label
@@ -378,7 +378,7 @@ export default function PackingPanel({
                       fontSize: 12.5,
                       fontWeight: 600,
                       textDecoration: item.packed ? 'line-through' : 'none',
-                      color: item.packed ? '#94a3b8' : '#0f172a',
+                      color: item.packed ? 'var(--text-muted)' : 'var(--text-primary)',
                     }}
                   >
                     {pickLocalized(item.name, lang)}

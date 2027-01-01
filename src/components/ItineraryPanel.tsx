@@ -318,7 +318,12 @@ function SortableStopCard({
               className="btn btn-xs"
               style={
                 isStamped
-                  ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                  ? {
+                      borderColor: 'var(--live-green-border)',
+                      color: 'var(--live-green-text)',
+                      background: 'var(--live-green-bg)',
+                      fontWeight: 700,
+                    }
                   : undefined
               }
               title={isStamped ? t(lang, 'passport.stampedBadge') : t(lang, 'passport.stampStopBtn')}
@@ -532,7 +537,7 @@ export default function ItineraryPanel({
             onNotify={onNotify}
           />
 
-          <div style={{ fontSize: 11, color: '#64748b', padding: '0 2px' }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '0 2px' }}>
             {t(lang, 'itinerary.dragHint')}
           </div>
 
@@ -603,7 +608,7 @@ export default function ItineraryPanel({
                   >
                     <div className="stop-list">
                       {stops.length === 0 ? (
-                        <div style={{ fontSize: 12, color: '#64748b', padding: '8px 4px' }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '8px 4px' }}>
                           {t(lang, 'itinerary.noStops')}
                         </div>
                       ) : (
@@ -688,7 +693,7 @@ export default function ItineraryPanel({
         <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <strong style={{ fontSize: 13.5 }}>{t(lang, 'itinerary.wishlist')}</strong>
           {wishlist.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 12.5, color: '#64748b' }}>
+            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)' }}>
               {t(lang, 'itinerary.noWishlist')}
             </p>
           ) : (
@@ -754,8 +759,8 @@ export default function ItineraryPanel({
                 gap: 8,
                 padding: '6px 8px',
                 borderRadius: 7,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-light)',
                 fontSize: 12,
               }}
             >

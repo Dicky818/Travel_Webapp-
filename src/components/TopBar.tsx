@@ -14,20 +14,27 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Monitor,
+  Moon,
   Pencil,
   Plane,
   Plus,
+  Redo2,
+  Search,
+  ShieldCheck,
   Sparkles,
   Stamp,
+  Sun,
   TrainFront,
   Trash2,
+  Undo2,
   Upload,
   Utensils,
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { APP_VERSION } from '../data/changelogData';
-import type { ActiveTabId, LangCode, Trip } from '../types/travel';
+import { APP_VERSION } from '../data/appVersion';
+import type { ActiveTabId, LangCode, ThemeMode, Trip } from '../types/travel';
 import { LANG_LABELS, LANG_SHORT, SUPPORTED_LANGS, t } from '../utils/i18n';
 
 interface DesktopTabMeta {
@@ -56,6 +63,14 @@ const TOOLBOX_TABS: readonly DesktopTabMeta[] = [
 export interface TopBarProps {
   lang: LangCode;
   onChangeLang: (code: LangCode) => void;
+  themeMode: ThemeMode;
+  onCycleTheme: () => void;
+  onOpenCommandPalette: () => void;
+  onOpenOfflineChecker: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   trips: Trip[];
   activeTrip: Trip | null | undefined;
   onSelectTrip: (tripId: string) => void;
@@ -77,6 +92,14 @@ export interface TopBarProps {
 export default function TopBar({
   lang,
   onChangeLang,
+  themeMode,
+  onCycleTheme,
+  onOpenCommandPalette,
+  onOpenOfflineChecker,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   trips,
   activeTrip,
   onSelectTrip,
@@ -104,6 +127,12 @@ export default function TopBar({
 
   const activeToolboxTab = TOOLBOX_TABS.find((item) => item.id === activeTab) || null;
   const isJapanTrip = String(activeTrip?.country || 'JP').toUpperCase() === 'JP';
+  const themeLabel =
+    themeMode === 'dark'
+      ? t(lang, 'theme.dark')
+      : themeMode === 'light'
+        ? t(lang, 'theme.light')
+        : t(lang, 'theme.system');
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent): void => {
@@ -142,6 +171,7 @@ export default function TopBar({
             onClick={() => setTripMenuOpen((v) => !v)}
             title={t(lang, 'trip.switchTrip')}
             id="trip-switcher-btn"
+            aria-expanded={tripMenuOpen}
           >
             <span className="trip-switcher-label">
               {activeTrip?.title || t(lang, 'trip.switchTrip')}
@@ -210,7 +240,7 @@ export default function TopBar({
               <button
                 type="button"
                 className="dropdown-item"
-                style={{ color: '#b91c1c' }}
+                style={{ color: 'var(--danger-red)' }}
                 onClick={() => {
                   setTripMenuOpen(false);
                   onDeleteTrip();
@@ -312,7 +342,7 @@ export default function TopBar({
           </button>
 
           {toolsMenuOpen && (
-            <div className="dropdown-menu right" style={{ minWidth: 190 }}>
+            <div className="dropdown-menu right" style={{ minWidth: 205 }}>
               {TOOLBOX_TABS.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -335,6 +365,22 @@ export default function TopBar({
                   </button>
                 );
               })}
+              <div className="dropdown-divider" />
+              <button
+                type="button"
+                id="nav-offline-readiness-btn"
+                className="dropdown-item"
+                onClick={() => {
+                  setToolsMenuOpen(false);
+                  onOpenOfflineChecker();
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <ShieldCheck size={14} style={{ color: 'var(--live-green)' }} />
+                  <span>{t(lang, 'offline.menuBtn')}</span>
+                </span>
+                <span className="tag tag-green">PWA</span>
+              </button>
             </div>
           )}
         </div>
@@ -343,9 +389,66 @@ export default function TopBar({
       <div className="topbar-actions">
         <button
           type="button"
+          id="cmd-palette-trigger-btn"
+          className="btn btn-sm topbar-cmd-btn"
+          onClick={onOpenCommandPalette}
+          title={`${t(lang, 'cmd.trigger')} (⌘K / Ctrl+K)`}
+          aria-label={t(lang, 'cmd.trigger')}
+        >
+          <Search size={13} />
+          <span className="cmd-palette-kbd wide-desktop-only">⌘K</span>
+        </button>
+
+        {(canUndo || canRedo) && (
+          <div className="desktop-only" style={{ display: 'inline-flex', gap: 3 }}>
+            <button
+              type="button"
+              id="topbar-undo-btn"
+              className="btn btn-sm"
+              disabled={!canUndo}
+              onClick={onUndo}
+              title={`${t(lang, 'undo.undoBtn')} (⌘Z)`}
+              aria-label={t(lang, 'undo.undoBtn')}
+            >
+              <Undo2 size={13} />
+            </button>
+            <button
+              type="button"
+              id="topbar-redo-btn"
+              className="btn btn-sm"
+              disabled={!canRedo}
+              onClick={onRedo}
+              title={`${t(lang, 'undo.redoBtn')} (⌘⇧Z)`}
+              aria-label={t(lang, 'undo.redoBtn')}
+            >
+              <Redo2 size={13} />
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          id="theme-switcher-btn"
+          className="btn btn-sm"
+          onClick={onCycleTheme}
+          title={`${t(lang, 'theme.switchTooltip')} (${themeLabel})`}
+          aria-label={`${t(lang, 'theme.label')}: ${themeLabel}`}
+        >
+          {themeMode === 'dark' ? (
+            <Moon size={13} />
+          ) : themeMode === 'light' ? (
+            <Sun size={13} />
+          ) : (
+            <Monitor size={13} />
+          )}
+        </button>
+
+        <button
+          type="button"
           className="btn btn-sm desktop-only"
           onClick={onToggleExpand}
           title={panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}
+          aria-label={panelExpanded ? t(lang, 'nav.splitView') : t(lang, 'nav.expandPanel')}
         >
           {panelExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
           <span className="wide-desktop-only">
@@ -356,7 +459,7 @@ export default function TopBar({
         <button
           type="button"
           id="open-snapshots-btn"
-          className="btn btn-sm"
+          className="btn btn-sm desktop-only"
           onClick={onOpenSnapshots}
           title={t(lang, 'nav.snapshots')}
         >
@@ -382,6 +485,8 @@ export default function TopBar({
             id="lang-switcher-btn"
             className="btn btn-sm"
             onClick={() => setLangMenuOpen((v) => !v)}
+            aria-expanded={langMenuOpen}
+            aria-label="Language"
           >
             <Globe size={13} />
             <span>{LANG_SHORT[lang]}</span>

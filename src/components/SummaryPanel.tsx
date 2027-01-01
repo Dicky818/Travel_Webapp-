@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { Doughnut } from 'react-chartjs-2';
 import { BookOpen, Calendar, Camera, Copy, Download, FileText, Map, Printer, Share2, Stamp, Trash2, Upload } from 'lucide-react';
@@ -50,10 +50,18 @@ function isOfflineFontError(err: unknown): boolean {
   return rec.code === 'OFFLINE_FONT' || rec.message === 'OFFLINE_FONT';
 }
 
-const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
-  maintainAspectRatio: false,
-  plugins: { legend: { position: 'bottom' } },
-};
+function readIsDarkTheme(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'dark'
+  );
+}
+
+function resolveCssVar(name: string, fallback: string): string {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
+  const val = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
 
 export default function SummaryPanel({
   lang,
@@ -80,6 +88,49 @@ export default function SummaryPanel({
   const [pdfBusy, setPdfBusy] = useState(false);
   const [photoBookBusy, setPhotoBookBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState<boolean>(readIsDarkTheme);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const root = document.documentElement;
+    const sync = () => setIsDarkTheme(root.getAttribute('data-theme') === 'dark');
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const chartTheme = useMemo(
+    () => ({
+      textColor: resolveCssVar('--text-secondary', isDarkTheme ? '#cbd5e1' : '#334155'),
+      surfaceColor: resolveCssVar('--bg-surface', isDarkTheme ? '#111827' : '#ffffff'),
+      tooltipBg: resolveCssVar('--toast-bg', isDarkTheme ? '#1e293b' : '#0f172a'),
+      tooltipText: resolveCssVar('--toast-text', '#f8fafc'),
+      tooltipBorder: resolveCssVar('--border-med', isDarkTheme ? '#334155' : '#cbd5e1'),
+    }),
+    [isDarkTheme],
+  );
+
+  const doughnutOptions: ChartOptions<'doughnut'> = useMemo(
+    () => ({
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: chartTheme.textColor },
+        },
+        tooltip: {
+          backgroundColor: chartTheme.tooltipBg,
+          titleColor: chartTheme.tooltipText,
+          bodyColor: chartTheme.tooltipText,
+          borderColor: chartTheme.tooltipBorder,
+          borderWidth: 1,
+        },
+      },
+    }),
+    [chartTheme],
+  );
+
   const days = trip?.days || [];
   const totalStops = days.reduce((acc, d) => acc + (d.stops?.length || 0), 0);
   const totalKm = computeTripDistanceKm(days);
@@ -111,6 +162,8 @@ export default function SummaryPanel({
           Number((expenseSummary?.byCategory?.[c.key] || 0).toFixed(2)),
         ),
         backgroundColor: EXPENSE_CATEGORIES.map((c) => c.color),
+        borderColor: chartTheme.surfaceColor,
+        borderWidth: 1,
       },
     ],
   };
@@ -235,7 +288,12 @@ export default function SummaryPanel({
             type="button"
             id="export-pdf-photobook-btn"
             className="btn btn-sm"
-            style={{ borderColor: '#b45309', color: '#92400e', background: '#fffbeb', fontWeight: 700 }}
+            style={{
+              borderColor: 'var(--warn-amber-border)',
+              color: 'var(--warn-amber-text)',
+              background: 'var(--warn-amber-bg)',
+              fontWeight: 700,
+            }}
             disabled={photoBookBusy}
             onClick={handleExportPhotoBookPdf}
           >
@@ -251,7 +309,11 @@ export default function SummaryPanel({
               type="button"
               id="summary-open-passport-btn"
               className="btn btn-sm"
-              style={{ borderColor: '#047857', color: '#047857', fontWeight: 700 }}
+              style={{
+                borderColor: 'var(--live-green)',
+                color: 'var(--live-green-text)',
+                fontWeight: 700,
+              }}
               onClick={onOpenPassport}
             >
               <Stamp size={13} />
@@ -263,7 +325,11 @@ export default function SummaryPanel({
               type="button"
               id="summary-photo-discovery-btn"
               className="btn btn-sm"
-              style={{ borderColor: '#4f46e5', color: '#4f46e5', fontWeight: 700 }}
+              style={{
+                borderColor: 'var(--purple-text)',
+                color: 'var(--purple-text)',
+                fontWeight: 700,
+              }}
               onClick={onOpenPhotoDiscovery}
             >
               <Camera size={13} />
@@ -274,7 +340,11 @@ export default function SummaryPanel({
             type="button"
             id="open-share-trip-btn"
             className="btn btn-sm"
-            style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+            style={{
+              borderColor: 'var(--accent-text)',
+              color: 'var(--accent-text)',
+              fontWeight: 700,
+            }}
             onClick={() => setShareOpen(true)}
           >
             <Share2 size={13} />
@@ -402,7 +472,7 @@ export default function SummaryPanel({
             {t(lang, 'expenses.chartCat')}
           </strong>
           <div className="chart-box" style={{ height: 190 }}>
-            <Doughnut data={chartData} options={DOUGHNUT_OPTIONS} />
+            <Doughnut data={chartData} options={doughnutOptions} />
           </div>
         </div>
 
@@ -411,14 +481,14 @@ export default function SummaryPanel({
             {t(lang, 'summary.settlement')}
           </strong>
           {settlement.transfers.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#0d9468', fontWeight: 600 }}>
+            <div style={{ fontSize: 12, color: 'var(--live-green-text)', fontWeight: 600 }}>
               {t(lang, 'expenses.settlementBalanced')}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {settlement.transfers.map((tr, i) => (
-                <div key={i} style={{ fontSize: 12, padding: '6px 8px', background: '#f8fafc', borderRadius: 6 }}>
-                  <strong>{tr.from}</strong> → <strong style={{ color: '#0b5cab' }}>{tr.to}</strong>:{' '}
+                <div key={i} style={{ fontSize: 12, padding: '6px 8px', background: 'var(--bg-subtle)', borderRadius: 6 }}>
+                  <strong>{tr.from}</strong> → <strong style={{ color: 'var(--accent-text)' }}>{tr.to}</strong>:{' '}
                   <span className="num">{formatMoney(tr.amountHkd, 'HKD')}</span>
                 </div>
               ))}
@@ -452,11 +522,11 @@ export default function SummaryPanel({
         </strong>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {days.map((d, idx) => (
-            <div key={d.id} style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0b5cab' }}>
+            <div key={d.id} style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: 6 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--accent-text)' }}>
                 Day {idx + 1} · {d.title}
               </div>
-              <div style={{ fontSize: 12, color: '#334155', marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
                 {(d.stops || []).map((s) => `${s.time || '--:--'} ${pickLocalized(s.name, lang)}`).join(' → ') || '-'}
               </div>
             </div>

@@ -198,7 +198,7 @@ export default function TripReplayOverlay({
               <span className="tag tag-blue num" style={{ fontSize: 10 }}>
                 Day {current.dayNumber}
               </span>
-              <span className="num" style={{ fontSize: 10.5, color: '#64748b' }}>
+              <span className="num" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                 {[current.date, current.time].filter(Boolean).join(' · ')}
               </span>
             </div>
@@ -207,7 +207,7 @@ export default function TripReplayOverlay({
               style={{
                 fontWeight: 800,
                 fontSize: 13.5,
-                color: '#0f172a',
+                color: 'var(--text-primary)',
                 marginTop: 3,
                 lineHeight: 1.25,
               }}
@@ -218,7 +218,7 @@ export default function TripReplayOverlay({
               <div
                 style={{
                   fontSize: 11,
-                  color: '#475569',
+                  color: 'var(--text-secondary)',
                   marginTop: 2,
                   display: '-webkit-box',
                   WebkitLineClamp: 2,
@@ -239,7 +239,7 @@ export default function TripReplayOverlay({
                 height: 58,
                 borderRadius: 8,
                 objectFit: 'cover',
-                border: '1px solid #cbd5e1',
+                border: '1px solid var(--border-med)',
                 flexShrink: 0,
               }}
             />
@@ -324,6 +324,7 @@ export default function TripReplayOverlay({
               id="replay-close-btn"
               className="btn btn-xs"
               title={tripTitle}
+              aria-label={t(lang, 'common.close')}
               onClick={() => {
                 if (recording) stopRecording();
                 onClose?.();

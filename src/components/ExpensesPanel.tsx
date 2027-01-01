@@ -60,15 +60,18 @@ interface ReceiptPreviewState {
   dataUrl: string;
 }
 
-const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
-  maintainAspectRatio: false,
-  plugins: { legend: { position: 'right' } },
-};
+function readIsDarkTheme(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'dark'
+  );
+}
 
-const BAR_OPTIONS: ChartOptions<'bar'> = {
-  maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
-};
+function resolveCssVar(name: string, fallback: string): string {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
+  const val = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
 
 export default function ExpensesPanel({
   lang,
@@ -90,6 +93,76 @@ export default function ExpensesPanel({
   const [pendingReceiptThumb, setPendingReceiptThumb] = useState<string | null>(null);
   const [saveReceiptThumb, setSaveReceiptThumb] = useState(true);
   const [receiptPreview, setReceiptPreview] = useState<ReceiptPreviewState | null>(null); // { desc, dataUrl } | null
+  const [isDarkTheme, setIsDarkTheme] = useState<boolean>(readIsDarkTheme);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const root = document.documentElement;
+    const sync = () => setIsDarkTheme(root.getAttribute('data-theme') === 'dark');
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const chartTheme = useMemo(
+    () => ({
+      textColor: resolveCssVar('--text-secondary', isDarkTheme ? '#cbd5e1' : '#334155'),
+      gridColor: resolveCssVar('--border-light', isDarkTheme ? '#243248' : '#e2e8f0'),
+      surfaceColor: resolveCssVar('--bg-surface', isDarkTheme ? '#111827' : '#ffffff'),
+      tooltipBg: resolveCssVar('--toast-bg', isDarkTheme ? '#1e293b' : '#0f172a'),
+      tooltipText: resolveCssVar('--toast-text', '#f8fafc'),
+      tooltipBorder: resolveCssVar('--border-med', isDarkTheme ? '#334155' : '#cbd5e1'),
+    }),
+    [isDarkTheme],
+  );
+
+  const doughnutOptions: ChartOptions<'doughnut'> = useMemo(
+    () => ({
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: { color: chartTheme.textColor },
+        },
+        tooltip: {
+          backgroundColor: chartTheme.tooltipBg,
+          titleColor: chartTheme.tooltipText,
+          bodyColor: chartTheme.tooltipText,
+          borderColor: chartTheme.tooltipBorder,
+          borderWidth: 1,
+        },
+      },
+    }),
+    [chartTheme],
+  );
+
+  const barOptions: ChartOptions<'bar'> = useMemo(
+    () => ({
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: chartTheme.tooltipBg,
+          titleColor: chartTheme.tooltipText,
+          bodyColor: chartTheme.tooltipText,
+          borderColor: chartTheme.tooltipBorder,
+          borderWidth: 1,
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: chartTheme.textColor },
+          grid: { color: chartTheme.gridColor },
+        },
+        y: {
+          ticks: { color: chartTheme.textColor },
+          grid: { color: chartTheme.gridColor },
+        },
+      },
+    }),
+    [chartTheme],
+  );
 
   const members = trip?.members?.length ? trip.members : ['Me'];
   const days = trip?.days || [];
@@ -315,6 +388,7 @@ export default function ExpensesPanel({
           Number((expenseSummary?.byCategory?.[c.key] || 0).toFixed(2)),
         ),
         backgroundColor: EXPENSE_CATEGORIES.map((c) => c.color),
+        borderColor: chartTheme.surfaceColor,
         borderWidth: 1,
       },
     ],
@@ -349,7 +423,7 @@ export default function ExpensesPanel({
               type="button"
               id="scan-receipt-btn"
               className="btn btn-sm"
-              style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+              style={{ borderColor: 'var(--accent-text)', color: 'var(--accent-text)', fontWeight: 700 }}
               disabled={Boolean(ocrProgress)}
               onClick={() => ocrFileRef.current?.click()}
             >
@@ -387,7 +461,7 @@ export default function ExpensesPanel({
           <div className="stat-box">
             <div className="stat-label">{t(lang, 'expenses.totalSpent')}</div>
             <div className="stat-val num">{formatMoney(spentHkd, 'HKD')}</div>
-            <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+            <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               ≈ ¥{Math.round(spentHkd * (ratesFromHkd?.JPY || 19.65)).toLocaleString()}
             </div>
           </div>
@@ -398,11 +472,11 @@ export default function ExpensesPanel({
             </div>
             <div
               className="stat-val num"
-              style={{ color: remainingHkd >= 0 ? '#0d9468' : '#b91c1c' }}
+              style={{ color: remainingHkd >= 0 ? 'var(--live-green)' : 'var(--danger-red)' }}
             >
               {formatMoney(Math.abs(remainingHkd), 'HKD')}
             </div>
-            <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+            <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               / {formatMoney(budgetHkd, 'HKD')}
             </div>
           </div>
@@ -410,7 +484,7 @@ export default function ExpensesPanel({
           <div className="stat-box">
             <div className="stat-label">{t(lang, 'expenses.perPerson')}</div>
             <div className="stat-val num">{formatMoney(expenseSummary?.perPersonHkd || 0, 'HKD')}</div>
-            <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+            <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               {members.length} pax
             </div>
           </div>
@@ -456,8 +530,8 @@ export default function ExpensesPanel({
       {showAddForm && (
         <form onSubmit={handleSubmit} className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {ocrProgress && (
-            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, padding: '8px 10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#1e3a8a', fontWeight: 700, marginBottom: 4 }}>
+            <div style={{ background: 'var(--info-bg)', border: '1px solid var(--info-border)', borderRadius: 8, padding: '8px 10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--info-text)', fontWeight: 700, marginBottom: 4 }}>
                 <span>{t(lang, 'expenses.ocrProgressLabel', { status: ocrProgress.status })}</span>
                 <span className="num">{Math.round((ocrProgress.progress || 0) * 100)}%</span>
               </div>
@@ -471,11 +545,11 @@ export default function ExpensesPanel({
           )}
 
           {pendingReceiptThumb && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px', background: 'var(--bg-subtle)', border: '1px solid var(--border-light)', borderRadius: 8 }}>
               <img
                 src={pendingReceiptThumb}
                 alt="Receipt preview"
-                style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid #cbd5e1', flexShrink: 0 }}
+                style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border-med)', flexShrink: 0 }}
               />
               <div style={{ flex: 1, fontSize: 11.5 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 600 }}>
@@ -657,7 +731,7 @@ export default function ExpensesPanel({
                     style={{
                       fontSize: 11,
                       marginTop: 5,
-                      color: Math.abs(diff) < 0.01 ? '#0d9468' : '#b45309',
+                      color: Math.abs(diff) < 0.01 ? 'var(--live-green-text)' : 'var(--warn-amber-text)',
                       fontWeight: 700,
                     }}
                   >
@@ -732,7 +806,7 @@ export default function ExpensesPanel({
           </div>
 
           {filteredExpenses.length === 0 ? (
-            <p style={{ margin: '8px 0', fontSize: 12.5, color: '#64748b' }}>
+            <p style={{ margin: '8px 0', fontSize: 12.5, color: 'var(--text-muted)' }}>
               {t(lang, 'expenses.noExpenses')}
             </p>
           ) : (
@@ -749,7 +823,7 @@ export default function ExpensesPanel({
                     alignItems: 'center',
                     gap: 8,
                     padding: '8px 10px',
-                    border: '1px solid #e2e8f0',
+                    border: '1px solid var(--border-light)',
                     borderRadius: 8,
                   }}
                 >
@@ -760,7 +834,7 @@ export default function ExpensesPanel({
                       <span className="tag">{t(lang, `expenses.cat.${ex.category}`)}</span>
                       {subCategory && <span className="tag tag-purple">{subCategory}</span>}
                       <span className="tag tag-green">{ex.payer}</span>
-                      <span style={{ color: '#64748b' }}>
+                      <span style={{ color: 'var(--text-muted)' }}>
                         ÷ {(ex.splitAmong || members).join(', ')}
                         {ex.splitMode && ex.splitMode !== 'equal' ? ` (${ex.splitMode})` : ''}
                       </span>
@@ -795,7 +869,7 @@ export default function ExpensesPanel({
                         {formatMoney(hkd, 'HKD')}
                       </div>
                       {ex.currency !== 'HKD' && (
-                        <div className="num" style={{ fontSize: 11, color: '#64748b' }}>
+                        <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                           {formatMoney(ex.amount, ex.currency)}
                         </div>
                       )}
@@ -827,7 +901,7 @@ export default function ExpensesPanel({
             </div>
 
             {settlement.transfers.length === 0 ? (
-              <div style={{ fontSize: 12.5, color: '#0d9468', fontWeight: 600 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--live-green-text)', fontWeight: 600 }}>
                 {t(lang, 'expenses.settlementBalanced')}
               </div>
             ) : (
@@ -840,20 +914,20 @@ export default function ExpensesPanel({
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '8px 10px',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-light)',
                       borderRadius: 8,
                       fontSize: 12.5,
                     }}
                   >
                     <div>
                       <strong>{tr.from}</strong>{' '}
-                      <span style={{ color: '#64748b' }}>{t(lang, 'expenses.paysTo')}</span>{' '}
-                      <strong style={{ color: '#0b5cab' }}>{tr.to}</strong>
+                      <span style={{ color: 'var(--text-muted)' }}>{t(lang, 'expenses.paysTo')}</span>{' '}
+                      <strong style={{ color: 'var(--accent-text)' }}>{tr.to}</strong>
                     </div>
                     <div className="num" style={{ textAlign: 'right' }}>
                       <strong>{formatMoney(tr.amountHkd, 'HKD')}</strong>
-                      <div style={{ fontSize: 10.5, color: '#64748b' }}>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                         ≈ ¥{tr.amountJpy.toLocaleString()}
                       </div>
                     </div>
@@ -875,14 +949,14 @@ export default function ExpensesPanel({
                     alignItems: 'center',
                     fontSize: 12,
                     padding: '6px 0',
-                    borderBottom: '1px solid #f1f5f9',
+                    borderBottom: '1px solid var(--border-light)',
                   }}
                 >
                   <strong>{b.member}</strong>
-                  <span className="num" style={{ color: '#64748b' }}>
+                  <span className="num" style={{ color: 'var(--text-muted)' }}>
                     {t(lang, 'expenses.paid')}: {formatMoney(b.paidHkd, 'HKD')}
                   </span>
-                  <span className="num" style={{ color: '#64748b' }}>
+                  <span className="num" style={{ color: 'var(--text-muted)' }}>
                     {t(lang, 'expenses.owed')}: {formatMoney(b.owedHkd, 'HKD')}
                   </span>
                   <span
@@ -905,7 +979,7 @@ export default function ExpensesPanel({
               {t(lang, 'expenses.chartCat')}
             </strong>
             <div className="chart-box">
-              <Doughnut data={catChartData} options={DOUGHNUT_OPTIONS} />
+              <Doughnut data={catChartData} options={doughnutOptions} />
             </div>
           </div>
           <div className="panel-card">
@@ -913,7 +987,7 @@ export default function ExpensesPanel({
               {t(lang, 'expenses.chartDay')}
             </strong>
             <div className="chart-box">
-              <Bar data={dayChartData} options={BAR_OPTIONS} />
+              <Bar data={dayChartData} options={barOptions} />
             </div>
           </div>
         </div>
@@ -936,7 +1010,7 @@ export default function ExpensesPanel({
                 <img
                   src={receiptPreview.dataUrl}
                   alt={receiptPreview.desc}
-                  style={{ maxWidth: '100%', maxHeight: '70dvh', borderRadius: 8, border: '1px solid #e2e8f0' }}
+                  style={{ maxWidth: '100%', maxHeight: '70dvh', borderRadius: 8, border: '1px solid var(--border-light)' }}
                 />
               </div>
             </div>

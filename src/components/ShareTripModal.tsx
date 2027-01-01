@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Copy, Link2, QrCode, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode, Trip } from '../types/travel';
 import { t } from '../utils/i18n';
 
@@ -27,6 +28,9 @@ export default function ShareTripModal({
   const [tooLargeForQr, setTooLargeForQr] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(Boolean(isOpen && trip), onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen || !trip) return undefined;
@@ -94,6 +98,10 @@ export default function ShareTripModal({
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         className="modal-card"
         id="share-trip-modal"
         style={{ maxWidth: 460 }}
@@ -101,28 +109,42 @@ export default function ShareTripModal({
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Link2 size={16} color="#0b5cab" />
+            <Link2 size={16} color="var(--accent-text)" />
             <div>
               <strong style={{ fontSize: 14 }}>{t(lang, 'share.title')}</strong>
-              <div style={{ fontSize: 11, color: '#64748b' }}>{trip.title}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{trip.title}</div>
             </div>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
 
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ margin: 0, fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             {t(lang, 'share.privacyNote')}
           </p>
 
           {loading ? (
-            <div style={{ fontSize: 12.5, color: '#64748b', textAlign: 'center', padding: 18 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', textAlign: 'center', padding: 18 }}>
               {t(lang, 'common.loading')}
             </div>
           ) : errorMsg ? (
-            <div style={{ fontSize: 12, color: '#b91c1c', padding: 10, background: '#fef2f2', borderRadius: 8 }}>
+            <div
+              style={{
+                fontSize: 12,
+                color: 'var(--danger-red-text)',
+                padding: 10,
+                background: 'var(--danger-red-bg)',
+                border: '1px solid var(--danger-red-border)',
+                borderRadius: 8,
+              }}
+            >
               {errorMsg}
             </div>
           ) : (
@@ -134,8 +156,8 @@ export default function ShareTripModal({
                   alignItems: 'center',
                   gap: 8,
                   padding: 14,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
                   borderRadius: 10,
                 }}
               >
@@ -146,13 +168,13 @@ export default function ShareTripModal({
                       background: '#ffffff',
                       padding: 10,
                       borderRadius: 8,
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid var(--border-med)',
                       lineHeight: 0,
                     }}
                     dangerouslySetInnerHTML={{ __html: qrSvg }}
                   />
                 ) : tooLargeForQr ? (
-                  <div style={{ fontSize: 12, color: '#92400e', textAlign: 'center', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 12, color: 'var(--warn-amber-text)', textAlign: 'center', lineHeight: 1.5 }}>
                     <QrCode size={18} style={{ display: 'block', margin: '0 auto 6px' }} />
                     {t(lang, 'share.tooLargeQr')}
                   </div>

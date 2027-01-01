@@ -126,7 +126,11 @@ export default function ToolsPanel({
               <div
                 key={code}
                 className="stat-box"
-                style={highlight ? { borderColor: '#93c5fd', background: '#f8fbff' } : undefined}
+                style={
+                  highlight
+                    ? { borderColor: 'var(--info-border)', background: 'var(--bg-selected)' }
+                    : undefined
+                }
               >
                 <div className="stat-label">{CURRENCY_META[code].label}</div>
                 <div className="stat-val num" style={{ fontSize: 13.5 }}>
@@ -139,7 +143,7 @@ export default function ToolsPanel({
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <label style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>
+            <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
               {t(lang, 'tools.fxCustomRate')}
             </label>
             <input
@@ -173,7 +177,7 @@ export default function ToolsPanel({
       {/* Japan 10% Tax-Free Calculator */}
       <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          <Calculator size={16} color="#0b5cab" />
+          <Calculator size={16} color="var(--accent-text)" />
           <h3 className="panel-title">{t(lang, 'tools.taxTitle')}</h3>
         </div>
 
@@ -239,15 +243,15 @@ export default function ToolsPanel({
             <div className="stat-label">{t(lang, 'tools.taxNetJpy')}</div>
             <div className="stat-val num">¥{taxResult.netJpy.toLocaleString()}</div>
           </div>
-          <div className="stat-box" style={{ borderColor: '#93c5fd', background: '#f8fbff' }}>
+          <div className="stat-box" style={{ borderColor: 'var(--info-border)', background: 'var(--bg-selected)' }}>
             <div className="stat-label">{t(lang, 'tools.taxNetHkd')}</div>
-            <div className="stat-val num" style={{ color: '#0b5cab' }}>
+            <div className="stat-val num" style={{ color: 'var(--accent-text)' }}>
               {formatMoney(taxResult.netHkd, 'HKD')}
             </div>
           </div>
           <div className="stat-box">
             <div className="stat-label">{t(lang, 'tools.taxSaved')}</div>
-            <div className="stat-val num" style={{ color: '#0d9468' }}>
+            <div className="stat-val num" style={{ color: 'var(--live-green)' }}>
               ¥{taxResult.savedJpy.toLocaleString()} ({formatMoney(taxResult.savedHkd, 'HKD')})
             </div>
           </div>
@@ -263,12 +267,12 @@ export default function ToolsPanel({
           justifyContent: 'space-between',
           gap: 10,
           flexWrap: 'wrap',
-          background: '#f8fbff',
-          borderColor: '#bfdbfe',
+          background: 'var(--bg-selected)',
+          borderColor: 'var(--info-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 200 }}>
-          <Languages size={18} color="#0b5cab" />
+          <Languages size={18} color="var(--accent-text)" />
           <div>
             <h3 className="panel-title">{t(lang, 'tools.phraseTitle')}</h3>
             <p className="panel-subtitle">{t(lang, 'tools.phraseMovedHint')}</p>

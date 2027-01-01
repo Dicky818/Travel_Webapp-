@@ -261,7 +261,12 @@ export default function MapOverlayControls({
         <div className="map-layers-popover" id="map-layers-popover">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: 12 }}>{t(lang, 'map.basemap')}</strong>
-            <button type="button" className="btn btn-xs" onClick={onCloseLayers}>
+            <button
+              type="button"
+              className="btn btn-xs"
+              onClick={onCloseLayers}
+              aria-label={t(lang, 'common.close')}
+            >
               <X size={12} />
             </button>
           </div>
@@ -313,8 +318,8 @@ export default function MapOverlayControls({
                     cursor: 'pointer',
                     padding: '3px 6px',
                     borderRadius: 6,
-                    background: checked ? '#f8fafc' : 'transparent',
-                    border: '1px solid #e2e8f0',
+                    background: checked ? 'var(--bg-subtle)' : 'transparent',
+                    border: '1px solid var(--border-light)',
                   }}
                 >
                   <input
@@ -332,7 +337,7 @@ export default function MapOverlayControls({
                     }}
                   />
                   <span style={{ fontWeight: 700 }}>D{idx + 1}</span>
-                  <span className="num" style={{ fontSize: 10, color: '#64748b', marginLeft: 'auto' }}>
+                  <span className="num" style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 'auto' }}>
                     {d.stops?.length || 0}
                   </span>
                 </label>
@@ -385,7 +390,7 @@ export default function MapOverlayControls({
               />
               <span style={{ flex: 1 }}>{t(lang, `rail.cat.${rc.id}`)}</span>
               {loadingNationwideRail && nationwideRailToggles?.[rc.id] && (
-                <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+                <span style={{ fontSize: 10, color: 'var(--accent-text)', fontWeight: 700 }}>…</span>
               )}
             </label>
           ))}
@@ -488,7 +493,7 @@ export default function MapOverlayControls({
               onChange={(e) => onToggleClusterPois(e.target.checked)}
             />
             <span style={{ flex: 1 }}>{t(lang, 'map.clusterToggle')}</span>
-            <span style={{ fontSize: 9.5, color: '#64748b' }}>{t(lang, 'map.clusterHint')}</span>
+            <span style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>{t(lang, 'map.clusterHint')}</span>
           </label>
 
           <div className="dropdown-divider" />
@@ -501,10 +506,10 @@ export default function MapOverlayControls({
                 gap: 6,
                 padding: '6px 8px',
                 borderRadius: 7,
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
+                background: 'var(--warn-amber-bg)',
+                border: '1px solid var(--warn-amber-border)',
                 fontSize: 11,
-                color: '#92400e',
+                color: 'var(--warn-amber-text)',
               }}
             >
               <span style={{ lineHeight: 1.35 }}>{t(lang, 'map.zoomNotice')}</span>
@@ -525,7 +530,7 @@ export default function MapOverlayControls({
                 style={{
                   fontSize: 10.5,
                   fontWeight: 800,
-                  color: '#64748b',
+                  color: 'var(--text-muted)',
                   letterSpacing: '0.02em',
                   marginTop: 2,
                 }}
@@ -546,7 +551,7 @@ export default function MapOverlayControls({
                   {renderLayerSwatch(ov)}
                   <span style={{ flex: 1 }}>{t(lang, ov.key)}</span>
                   {osmLoadingMap[ov.id] ? (
-                    <span style={{ fontSize: 10, color: '#0b5cab', fontWeight: 700 }}>…</span>
+                    <span style={{ fontSize: 10, color: 'var(--accent-text)', fontWeight: 700 }}>…</span>
                   ) : osmErrorMap[ov.id] && osmToggles[ov.id] ? (
                     <button
                       type="button"
@@ -565,7 +570,7 @@ export default function MapOverlayControls({
                       {osmCountMap[ov.id]}
                     </span>
                   ) : ov.extra ? (
-                    <span className="num" style={{ fontSize: 9.5, color: '#64748b' }}>
+                    <span className="num" style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
                       {ov.extra}
                     </span>
                   ) : null}
@@ -592,14 +597,14 @@ export default function MapOverlayControls({
                 gap: 4,
                 fontWeight: 700,
                 border: '1px solid',
-                borderColor: on ? getDayColor(idx) : '#cbd5e1',
-                background: on ? '#ffffff' : '#f1f5f9',
+                borderColor: on ? getDayColor(idx) : 'var(--border-med)',
+                background: on ? 'var(--bg-surface)' : 'var(--bg-muted)',
                 opacity: on ? 1 : 0.45,
                 borderRadius: 999,
                 padding: '2px 7px',
                 fontSize: 10.5,
                 cursor: 'pointer',
-                color: '#0f172a',
+                color: 'var(--text-primary)',
               }}
             >
               <span

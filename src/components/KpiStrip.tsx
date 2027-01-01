@@ -134,14 +134,14 @@ export default function KpiStrip({
                 top: 90,
                 right: 12,
                 zIndex: 2500,
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-med)',
                 borderRadius: 10,
-                boxShadow: '0 10px 28px rgba(15,23,42,0.18)',
+                boxShadow: 'var(--shadow-lg)',
                 padding: '10px 12px',
                 minWidth: 230,
                 fontSize: 12,
-                color: '#0f172a',
+                color: 'var(--text-primary)',
                 lineHeight: 1.5,
                 cursor: 'default',
               }}
@@ -181,7 +181,7 @@ export default function KpiStrip({
                   href={weatherSourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: '#0b5cab', fontWeight: 700, textDecoration: 'underline' }}
+                  style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'underline' }}
                 >
                   {weatherSource} ↗
                 </a>

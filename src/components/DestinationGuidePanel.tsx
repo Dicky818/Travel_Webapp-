@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -25,6 +25,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import {
   CORE_PASSPORT_CODES,
   buildCountryDirectoryList,
@@ -101,6 +102,8 @@ export interface DestinationGuidePanelProps {
   trip?: Trip | null;
   userProfile?: Partial<UserProfile> | null;
   initialSubTab?: GuideSubTabId;
+  selectedCountryCode?: string;
+  onSelectCountryCode?: (code: string) => void;
   onUpdateUserProfile?: (nextProfile: Partial<UserProfile>) => void;
   onLocatePlace?: (target: GuideLocatePlaceTarget) => void;
   onAddWishlistItem?: (stopObj: WishlistItem) => void;
@@ -117,13 +120,16 @@ export default function DestinationGuidePanel({
   trip,
   userProfile = {},
   initialSubTab = 'emergency',
+  selectedCountryCode = '',
+  onSelectCountryCode,
   onUpdateUserProfile,
   onLocatePlace,
   onAddWishlistItem,
   onNotify,
 }: DestinationGuidePanelProps) {
   const tripCountry = String(trip?.country || 'JP').trim().toUpperCase();
-  const [selectedCountry, setSelectedCountry] = useState<string>(tripCountry);
+  const normalizedOverride = String(selectedCountryCode || '').trim().toUpperCase();
+  const [selectedCountry, setSelectedCountry] = useState<string>(normalizedOverride || tripCountry);
   const [countrySearch, setCountrySearch] = useState<string>('');
   const [subTab, setSubTab] = useState<GuideSubTabId>(initialSubTab || 'emergency');
 
@@ -135,7 +141,7 @@ export default function DestinationGuidePanel({
   // Culture state (Tier-1 offline or Tier-2 online)
   const [cultureResult, setCultureResult] = useState<CultureGuideResult>({
     tier: 1,
-    code: tripCountry,
+    code: normalizedOverride || tripCountry,
     guide: null,
     phrases: [],
   });
@@ -147,6 +153,10 @@ export default function DestinationGuidePanel({
   const [phraseCat, setPhraseCat] = useState<string>('all');
   const [activePhrase, setActivePhrase] = useState<CulturePhraseCard | null>(null);
   const [sosModalOpen, setSosModalOpen] = useState<boolean>(false);
+  const phraseDialogRef = useRef<HTMLDivElement | null>(null);
+  const sosDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(Boolean(activePhrase), () => setActivePhrase(null), phraseDialogRef);
+  useDialogA11y(sosModalOpen, () => setSosModalOpen(false), sosDialogRef);
 
   // Field SOS GPS state
   const [gpsState, setGpsState] = useState<GpsState>({
@@ -171,9 +181,9 @@ export default function DestinationGuidePanel({
   const ttsSupported = useMemo<boolean>(() => isSpeechSynthesisSupported(), []);
 
   useEffect(() => {
-    setSelectedCountry(tripCountry);
+    setSelectedCountry(normalizedOverride || tripCountry);
     setCountrySearch('');
-  }, [trip?.id, tripCountry]);
+  }, [trip?.id, tripCountry, normalizedOverride]);
 
   useEffect(() => {
     if (initialSubTab) setSubTab(initialSubTab);
@@ -464,7 +474,7 @@ export default function DestinationGuidePanel({
           <div style={{ position: 'relative', flex: '1 1 140px', minWidth: 130 }}>
             <Search
               size={13}
-              style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }}
+              style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
             />
             <input
               id="guide-country-search"
@@ -481,7 +491,10 @@ export default function DestinationGuidePanel({
             className="select"
             style={{ flex: '1.3 1 175px', minWidth: 160 }}
             value={selectedCountry}
-            onChange={(e) => setSelectedCountry(e.target.value)}
+            onChange={(e) => {
+              setSelectedCountry(e.target.value);
+              onSelectCountryCode?.(e.target.value);
+            }}
           >
             {filteredDirectory.length === 0 ? (
               <option value={selectedCountry}>{selectedCountry}</option>
@@ -501,6 +514,7 @@ export default function DestinationGuidePanel({
               onClick={() => {
                 setSelectedCountry(tripCountry);
                 setCountrySearch('');
+                onSelectCountryCode?.('');
               }}
             >
               {t(lang, 'guide.backToTripCountry', { code: tripCountry })}
@@ -541,7 +555,7 @@ export default function DestinationGuidePanel({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ShieldAlert size={16} color="#dc2626" />
+                <ShieldAlert size={16} color="var(--danger-red)" />
                 <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.localEmergencyTitle')}</strong>
               </div>
               {emergencyInfo.member112 && (
@@ -558,10 +572,10 @@ export default function DestinationGuidePanel({
                 style={{
                   padding: '10px 12px',
                   borderRadius: 9,
-                  background: '#fffbeb',
-                  border: '1px solid #fde68a',
+                  background: 'var(--warn-amber-bg)',
+                  border: '1px solid var(--warn-amber-border)',
                   fontSize: 12.5,
-                  color: '#92400e',
+                  color: 'var(--warn-amber-text)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 6,
@@ -584,7 +598,7 @@ export default function DestinationGuidePanel({
                 <div className="guide-em-grid">
                   {/* Police */}
                   <div className="guide-em-tile police">
-                    <div className="guide-em-label" style={{ color: '#991b1b' }}>
+                    <div className="guide-em-label" style={{ color: 'var(--danger-red-text)' }}>
                       <Shield size={13} />
                       <span>{t(lang, 'guide.policeLabel')}</span>
                     </div>
@@ -602,7 +616,7 @@ export default function DestinationGuidePanel({
 
                   {/* Fire */}
                   <div className="guide-em-tile fire">
-                    <div className="guide-em-label" style={{ color: '#9a3412' }}>
+                    <div className="guide-em-label" style={{ color: 'var(--orange-text)' }}>
                       <Flame size={13} />
                       <span>{t(lang, 'guide.fireLabel')}</span>
                     </div>
@@ -620,7 +634,7 @@ export default function DestinationGuidePanel({
 
                   {/* Ambulance */}
                   <div className="guide-em-tile ambulance">
-                    <div className="guide-em-label" style={{ color: '#1e40af' }}>
+                    <div className="guide-em-label" style={{ color: 'var(--info-text)' }}>
                       <HeartPulse size={13} />
                       <span>{t(lang, 'guide.ambulanceLabel')}</span>
                     </div>
@@ -640,7 +654,7 @@ export default function DestinationGuidePanel({
                 {/* Tourist / Multilingual Helplines */}
                 {emergencyInfo.tourist.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 800, color: '#334155' }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--text-secondary)' }}>
                       {t(lang, 'guide.touristHelplinesTitle')}
                     </div>
                     <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -649,11 +663,11 @@ export default function DestinationGuidePanel({
                           key={`thl_${idx}`}
                           href={sanitizeTelHref(hl.num)}
                           className="btn btn-xs"
-                          style={{ background: '#f8fafc' }}
+                          style={{ background: 'var(--bg-subtle)' }}
                         >
-                          <Phone size={11} color="#0b5cab" />
+                          <Phone size={11} color="var(--accent-text)" />
                           <span>{hl.label}:</span>
-                          <strong className="num" style={{ color: '#0b5cab' }}>{hl.num}</strong>
+                          <strong className="num" style={{ color: 'var(--accent-text)' }}>{hl.num}</strong>
                         </a>
                       ))}
                     </div>
@@ -669,9 +683,9 @@ export default function DestinationGuidePanel({
                     gap: 8,
                     flexWrap: 'wrap',
                     paddingTop: 6,
-                    borderTop: '1px solid #e2e8f0',
+                    borderTop: '1px solid var(--border-light)',
                     fontSize: 11,
-                    color: '#64748b',
+                    color: 'var(--text-muted)',
                   }}
                 >
                   <span className="num">
@@ -682,7 +696,7 @@ export default function DestinationGuidePanel({
                       href={emergencyInfo.source}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#0b5cab', fontWeight: 600 }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--accent-text)', fontWeight: 600 }}
                     >
                       <span>{t(lang, 'guide.officialSource')}</span>
                       <ExternalLink size={11} />
@@ -697,7 +711,7 @@ export default function DestinationGuidePanel({
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Building2 size={15} color="#0b5cab" />
+                <Building2 size={15} color="var(--accent-text)" />
                 <strong style={{ fontSize: 13 }}>{t(lang, 'guide.passportTitle')}</strong>
               </div>
               <span className="tag tag-blue num">{homePassports.length}</span>
@@ -739,12 +753,12 @@ export default function DestinationGuidePanel({
                       gap: 7,
                       padding: '10px 11px',
                       borderRadius: 9,
-                      background: '#fef2f2',
-                      border: '1px solid #fecaca',
+                      background: 'var(--danger-red-bg)',
+                      border: '1px solid var(--danger-red-border)',
                       fontSize: 12,
                     }}
                   >
-                    <div style={{ fontWeight: 800, color: '#991b1b' }}>
+                    <div style={{ fontWeight: 800, color: 'var(--danger-red-text)' }}>
                       {getPassportFlag(passport, code)} {pickLocalized(passport.agency, lang)}
                     </div>
                     <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -773,15 +787,15 @@ export default function DestinationGuidePanel({
 
                     {/* Verified Local Missions in Selected Country */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
-                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#7f1d1d' }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--danger-red-text)' }}>
                         {t(lang, 'guide.localMissionsHeader', { country: selectedCountryDisplay })}
                       </div>
                       {localMissions.length > 0 ? (
                         localMissions.map((m, idx) => (
                           <div key={`${code}_m_${idx}`} className="guide-mission-card">
-                            <div style={{ fontWeight: 800, color: '#0f172a' }}>{m.name}</div>
+                            <div style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{m.name}</div>
                             {m.address && (
-                              <div style={{ fontSize: 11.5, color: '#475569' }}>{m.address}</div>
+                              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{m.address}</div>
                             )}
                             <div className="pill-row" style={{ flexWrap: 'wrap' }}>
                               <a href={sanitizeTelHref(m.phone)} className="btn btn-xs btn-primary num">
@@ -820,7 +834,7 @@ export default function DestinationGuidePanel({
                         ))
                       ) : (
                         <div className="guide-mission-card">
-                          <span style={{ fontSize: 11.5, color: '#475569' }}>
+                          <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
                             {t(lang, 'guide.noBundledMissionHint')}
                           </span>
                           <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -883,15 +897,15 @@ export default function DestinationGuidePanel({
             </div>
 
             {gpsState.error && (
-              <div style={{ fontSize: 11.5, color: '#b45309' }}>{gpsState.error}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--warn-amber-text)' }}>{gpsState.error}</div>
             )}
             {hasGpsCoords && (
               <div
                 style={{
                   padding: '8px 10px',
                   borderRadius: 8,
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-med)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -900,7 +914,7 @@ export default function DestinationGuidePanel({
                   fontSize: 12,
                 }}
               >
-                <span className="num" style={{ fontWeight: 700, color: '#0f172a' }}>
+                <span className="num" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                   GPS: {gpsState.lat}, {gpsState.lng} (±{gpsState.accuracy}m)
                 </span>
                 <div className="pill-row">
@@ -931,15 +945,15 @@ export default function DestinationGuidePanel({
               style={{
                 padding: '10px 11px',
                 borderRadius: 9,
-                background: '#f8fbff',
-                border: '1px solid #bfdbfe',
+                background: 'var(--bg-selected)',
+                border: '1px solid var(--info-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <strong style={{ fontSize: 12.5, color: '#0b5cab' }}>
+                <strong style={{ fontSize: 12.5, color: 'var(--accent-text)' }}>
                   {t(lang, 'guide.insuranceTitle')}
                 </strong>
                 <button
@@ -1022,7 +1036,7 @@ export default function DestinationGuidePanel({
                     </div>
                   )}
                   {insurance.medicalNote && (
-                    <div style={{ color: '#334155', lineHeight: 1.45 }}>{insurance.medicalNote}</div>
+                    <div style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>{insurance.medicalNote}</div>
                   )}
                 </div>
               ) : (
@@ -1047,7 +1061,7 @@ export default function DestinationGuidePanel({
               {/* Quick Practical Facts */}
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Sparkles size={15} color="#0b5cab" />
+                  <Sparkles size={15} color="var(--accent-text)" />
                   <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.quickFactsTitle')}</strong>
                 </div>
                 <div className="guide-facts-grid">
@@ -1077,7 +1091,7 @@ export default function DestinationGuidePanel({
               {/* Famous Attractions (with Map Locate + Add to Wishlist) */}
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Compass size={15} color="#0b5cab" />
+                  <Compass size={15} color="var(--accent-text)" />
                   <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.attractionsTitle')}</strong>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -1090,22 +1104,22 @@ export default function DestinationGuidePanel({
                         style={{
                           padding: '9px 10px',
                           borderRadius: 9,
-                          border: '1px solid #e2e8f0',
-                          background: '#ffffff',
+                          border: '1px solid var(--border-light)',
+                          background: 'var(--bg-elevated)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 5,
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: 13, color: '#0f172a' }}>{displayLabel}</strong>
+                          <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>{displayLabel}</strong>
                           <span className="tag">{attr.city}</span>
                         </div>
                         {attr.en && lang !== 'en' && (
-                          <div style={{ fontSize: 11.5, color: '#64748b' }}>{attr.en}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{attr.en}</div>
                         )}
                         {attr.tip && (
-                          <div style={{ fontSize: 12, color: '#334155', lineHeight: 1.45 }}>{attr.tip}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>{attr.tip}</div>
                         )}
                         <div className="pill-row" style={{ marginTop: 2 }}>
                           {onLocatePlace && (
@@ -1142,7 +1156,7 @@ export default function DestinationGuidePanel({
               {/* Iconic Local Foods */}
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Utensils size={15} color="#ea580c" />
+                  <Utensils size={15} color="var(--orange-text)" />
                   <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.foodsTitle')}</strong>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1152,19 +1166,19 @@ export default function DestinationGuidePanel({
                       style={{
                         padding: '8px 10px',
                         borderRadius: 8,
-                        background: '#fff7ed',
-                        border: '1px solid #fed7aa',
+                        background: 'var(--orange-bg)',
+                        border: '1px solid var(--orange-border)',
                         fontSize: 12,
                       }}
                     >
-                      <div style={{ fontWeight: 800, color: '#9a3412' }}>
+                      <div style={{ fontWeight: 800, color: 'var(--orange-text)' }}>
                         {food.name}{' '}
                         {food.local && (
-                          <span style={{ fontWeight: 600, color: '#c2410c' }}>· {food.local}</span>
+                          <span style={{ fontWeight: 600, color: 'var(--orange-text)' }}>· {food.local}</span>
                         )}
                       </div>
                       {food.tip && (
-                        <div style={{ color: '#475569', marginTop: 2, lineHeight: 1.45 }}>{food.tip}</div>
+                        <div style={{ color: 'var(--text-secondary)', marginTop: 2, lineHeight: 1.45 }}>{food.tip}</div>
                       )}
                     </div>
                   ))}
@@ -1174,7 +1188,7 @@ export default function DestinationGuidePanel({
               {/* Must-Buy Souvenirs */}
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Gift size={15} color="#7c3aed" />
+                  <Gift size={15} color="var(--purple-text)" />
                   <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.souvenirsTitle')}</strong>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1184,14 +1198,14 @@ export default function DestinationGuidePanel({
                       style={{
                         padding: '8px 10px',
                         borderRadius: 8,
-                        background: '#faf5ff',
-                        border: '1px solid #e9d5ff',
+                        background: 'var(--purple-bg)',
+                        border: '1px solid var(--purple-border)',
                         fontSize: 12,
                       }}
                     >
-                      <div style={{ fontWeight: 800, color: '#5b21b6' }}>{item.name}</div>
+                      <div style={{ fontWeight: 800, color: 'var(--purple-text)' }}>{item.name}</div>
                       {item.tip && (
-                        <div style={{ color: '#475569', marginTop: 2, lineHeight: 1.45 }}>{item.tip}</div>
+                        <div style={{ color: 'var(--text-secondary)', marginTop: 2, lineHeight: 1.45 }}>{item.tip}</div>
                       )}
                     </div>
                   ))}
@@ -1203,7 +1217,7 @@ export default function DestinationGuidePanel({
                 <strong style={{ fontSize: 13.5 }}>{t(lang, 'guide.etiquetteTitle')}</strong>
                 <div className="guide-etiquette-grid">
                   <div className="guide-etiquette-box dos">
-                    <strong style={{ color: '#065f46' }}>✅ {t(lang, 'guide.etiquetteDos')}</strong>
+                    <strong style={{ color: 'var(--live-green-text)' }}>✅ {t(lang, 'guide.etiquetteDos')}</strong>
                     <ul>
                       {(guide.etiquette?.dos || []).map((tip, idx) => (
                         <li key={`do_${idx}`}>{tip}</li>
@@ -1211,7 +1225,7 @@ export default function DestinationGuidePanel({
                     </ul>
                   </div>
                   <div className="guide-etiquette-box donts">
-                    <strong style={{ color: '#991b1b' }}>🚫 {t(lang, 'guide.etiquetteDonts')}</strong>
+                    <strong style={{ color: 'var(--danger-red-text)' }}>🚫 {t(lang, 'guide.etiquetteDonts')}</strong>
                     <ul>
                       {(guide.etiquette?.donts || []).map((tip, idx) => (
                         <li key={`dont_${idx}`}>{tip}</li>
@@ -1225,7 +1239,7 @@ export default function DestinationGuidePanel({
               <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Languages size={16} color="#0b5cab" />
+                    <Languages size={16} color="var(--accent-text)" />
                     <div>
                       <h3 className="panel-title">{t(lang, 'guide.phrasebookTitle')}</h3>
                       <p className="panel-subtitle">
@@ -1274,7 +1288,7 @@ export default function DestinationGuidePanel({
                             speakLocalPhrase(card.local, guide.speechLang);
                           }}
                         >
-                          <Volume2 size={15} color="#0b5cab" />
+                          <Volume2 size={15} color="var(--accent-text)" />
                         </button>
                       )}
                     </div>
@@ -1287,7 +1301,7 @@ export default function DestinationGuidePanel({
             <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <Globe size={16} color="#0b5cab" />
+                  <Globe size={16} color="var(--accent-text)" />
                   <strong>{t(lang, 'guide.tier2OverviewTitle', { country: selectedCountryDisplay })}</strong>
                 </div>
                 <span className="tag tag-green">Tier-2</span>
@@ -1331,7 +1345,7 @@ export default function DestinationGuidePanel({
                   </div>
 
                   {onlineGuide.summary && (
-                    <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: '#334155' }}>
+                    <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
                       {onlineGuide.summary}
                     </p>
                   )}
@@ -1356,7 +1370,7 @@ export default function DestinationGuidePanel({
                       <ExternalLink size={11} />
                     </a>
                   </div>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     {t(lang, 'guide.tier2SourceNote')}
                   </div>
                 </>
@@ -1374,23 +1388,36 @@ export default function DestinationGuidePanel({
       {activePhrase &&
         createPortal(
           <div className="modal-backdrop" onClick={() => setActivePhrase(null)}>
-            <div className="modal-card narrow" id="guide-phrase-modal" onClick={(e) => e.stopPropagation()}>
+            <div
+              ref={phraseDialogRef}
+              className="modal-card narrow"
+              id="guide-phrase-modal"
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="modal-header">
                 <strong>{t(lang, `tools.phraseCat.${activePhrase.cat}`)}</strong>
-                <button type="button" className="btn btn-icon" onClick={() => setActivePhrase(null)}>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  onClick={() => setActivePhrase(null)}
+                  aria-label={t(lang, 'common.close')}
+                >
                   <X size={16} />
                 </button>
               </div>
               <div className="modal-body" style={{ textAlign: 'center', padding: '24px 18px', gap: 10 }}>
-                <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.4, color: '#0f172a' }}>
+                <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.4, color: 'var(--text-primary)' }}>
                   {activePhrase.local}
                 </div>
                 {activePhrase.phonetic && (
-                  <div style={{ fontSize: 13.5, color: '#0b5cab', fontWeight: 600 }}>
+                  <div style={{ fontSize: 13.5, color: 'var(--accent-text)', fontWeight: 600 }}>
                     {activePhrase.phonetic}
                   </div>
                 )}
-                <div style={{ fontSize: 14, color: '#475569' }}>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
                   {pickLocalized(activePhrase.meaning, lang)}
                 </div>
                 {ttsSupported && (
@@ -1417,8 +1444,12 @@ export default function DestinationGuidePanel({
         createPortal(
           <div className="modal-backdrop" onClick={() => setSosModalOpen(false)}>
             <div
+              ref={sosDialogRef}
               className="modal-card narrow"
               id="guide-sos-modal"
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
               style={{ border: '2px solid #dc2626' }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -1432,20 +1463,21 @@ export default function DestinationGuidePanel({
                   className="btn btn-icon"
                   style={{ background: 'rgba(255,255,255,0.18)', borderColor: 'transparent', color: '#ffffff' }}
                   onClick={() => setSosModalOpen(false)}
+                  aria-label={t(lang, 'common.close')}
                 >
                   <X size={16} />
                 </button>
               </div>
               <div className="modal-body" style={{ textAlign: 'center', padding: '22px 18px', gap: 12 }}>
-                <div style={{ fontSize: 25, fontWeight: 900, lineHeight: 1.38, color: '#991b1b' }}>
+                <div style={{ fontSize: 25, fontWeight: 900, lineHeight: 1.38, color: 'var(--danger-red-text)' }}>
                   {sosPhrase.local}
                 </div>
                 {sosPhrase.phonetic && (
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#b91c1c' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--danger-red)' }}>
                     {sosPhrase.phonetic}
                   </div>
                 )}
-                <div style={{ fontSize: 14, color: '#334155' }}>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
                   {pickLocalized(sosPhrase.meaning, lang)}
                 </div>
 
@@ -1485,8 +1517,8 @@ export default function DestinationGuidePanel({
                       textAlign: 'left',
                       padding: '8px 10px',
                       borderRadius: 8,
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-med)',
                       fontSize: 12,
                     }}
                   >

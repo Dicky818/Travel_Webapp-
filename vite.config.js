@@ -14,7 +14,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        globPatterns: ['**/*.{html,css,js,svg,ico,webmanifest}'],
+        globPatterns: ['**/*.{html,css,js,svg,png,ico,webmanifest}'],
         globIgnores: [
           '**/jp-poi-*.js',
           '**/jp-all-railways-*.js',
@@ -79,7 +79,8 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/(tile\.openstreetmap\.org|cyberjapandata\.gsi\.go\.jp|tiles\.openfreemap\.org)\//i,
+            urlPattern:
+              /^https:\/\/(tile\.openstreetmap\.org|cyberjapandata\.gsi\.go\.jp|tiles\.openfreemap\.org|[abc]\.basemaps\.cartocdn\.com)\//i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'jp-basemap-tiles-v1',

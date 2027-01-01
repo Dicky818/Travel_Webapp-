@@ -106,6 +106,7 @@ export default function JapanMapCanvas({
   onVisibleDayIndicesChange,
   onOpenRailTab,
   isVisible = true,
+  resolvedTheme = 'light',
 }: JapanMapCanvasProps) {
   const replayWaypoints = useMemo(() => buildTripReplayWaypoints(trip ?? undefined), [trip]);
 
@@ -136,7 +137,10 @@ export default function JapanMapCanvas({
   const onPickCoordsRef = useRef(onPickCoords);
   const measureModeRef = useRef(false);
   const langRef = useRef<LangCode>(lang);
-  const basemapRef = useRef<BasemapId>('openfreemap');
+  const initialBasemap: BasemapId = resolvedTheme === 'dark' ? 'carto-dark' : 'openfreemap';
+  const basemapRef = useRef<BasemapId>(initialBasemap);
+  const lastAppliedBasemapRef = useRef<BasemapId>(initialBasemap);
+  const userPickedBasemapRef = useRef(false);
 
   onOpenDetailRef.current = onOpenDetail;
   onSelectStopRef.current = onSelectStop;
@@ -164,7 +168,7 @@ export default function JapanMapCanvas({
   const [mapNonce, setMapNonce] = useState(0);
   const [webglError, setWebglError] = useState(false);
   const [webglLost, setWebglLost] = useState(false);
-  const [basemap, setBasemap] = useState<BasemapId>('openfreemap');
+  const [basemap, setBasemap] = useState<BasemapId>(initialBasemap);
   const [view3d, setView3d] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [visibleDayIds, setVisibleDayIds] = useState<Record<string, boolean>>({});
@@ -176,6 +180,12 @@ export default function JapanMapCanvas({
 
   basemapRef.current = basemap;
   measureModeRef.current = measureMode;
+
+  useEffect(() => {
+    if (userPickedBasemapRef.current) return;
+    const autoTarget: BasemapId = resolvedTheme === 'dark' ? 'carto-dark' : 'openfreemap';
+    setBasemap((prev) => (prev === autoTarget ? prev : autoTarget));
+  }, [resolvedTheme]);
 
   const syncAllVectorSourcesRef = useRef<() => void>(() => {});
   const cleanupSubLayersRef = useRef<() => void>(() => {});
@@ -535,7 +545,7 @@ export default function JapanMapCanvas({
                   <div>
                     <div class="jp-popup-title">${escapeHtml(String(p.name || ''))}</div>
                     <div class="jp-popup-sub">${escapeHtml(String(p.operator || ''))} · ${escapeHtml(t(langRef.current, `rail.cat.${String(p.catGroup || 'jr')}`))}</div>
-                    <div style="font-size:11.5px;color:#334155;">${escapeHtml(String(p.stations || 0))} ${escapeHtml(t(langRef.current, 'rail.stationsUnit'))} · ${escapeHtml(String(p.km || 0))} km</div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(String(p.stations || 0))} ${escapeHtml(t(langRef.current, 'rail.stationsUnit'))} · ${escapeHtml(String(p.km || 0))} km</div>
                   </div>
                 `;
               } else if (layerId === 'jp-imported-tracks') {
@@ -571,7 +581,7 @@ export default function JapanMapCanvas({
           // If OpenFreeMap remote style fails (e.g. offline/blocked), fall back once to OSM raster
           if (
             !styleReadyRef.current &&
-            basemapRef.current === 'openfreemap' &&
+            (basemapRef.current === 'openfreemap' || basemapRef.current === 'carto-dark') &&
             !fallbackAttemptedRef.current
           ) {
             fallbackAttemptedRef.current = true;
@@ -712,7 +722,8 @@ export default function JapanMapCanvas({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    if (!styleReadyRef.current && basemap === 'openfreemap') return;
+    if (lastAppliedBasemapRef.current === basemap) return;
+    lastAppliedBasemapRef.current = basemap;
     styleReadyRef.current = false;
     map.setStyle(getMapStyle(basemap));
   }, [basemap, mapReady]);
@@ -920,10 +931,10 @@ export default function JapanMapCanvas({
         const popupNoteLines = parseFormattedNoteLines(stop.notes).slice(0, 2);
         const popupHighlightLines = parseFormattedNoteLines(stop.highlights).slice(0, 1);
         const popupNotesHtml = popupNoteLines.length
-          ? `<div style="font-size:11.5px;color:#334155;display:flex;flex-direction:column;gap:2px;">${popupNoteLines.map((ln) => `<div>${escapeHtml(ln.text)}</div>`).join('')}</div>`
+          ? `<div style="font-size:11.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:2px;">${popupNoteLines.map((ln) => `<div>${escapeHtml(ln.text)}</div>`).join('')}</div>`
           : '';
         const popupHighlightHtml = popupHighlightLines.length
-          ? `<div style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:5px;padding:3px 6px;margin-top:4px;">${escapeHtml(popupHighlightLines[0].raw.startsWith('📸') ? popupHighlightLines[0].raw : `📸 ${popupHighlightLines[0].raw}`)}</div>`
+          ? `<div style="font-size:11px;color:var(--warn-amber-text);background:var(--warn-amber-bg);border:1px solid var(--warn-amber-border);border-radius:5px;padding:3px 6px;margin-top:4px;">${escapeHtml(popupHighlightLines[0].raw.startsWith('📸') ? popupHighlightLines[0].raw : `📸 ${popupHighlightLines[0].raw}`)}</div>`
           : '';
         const popupHtml = `
           <div>
@@ -932,7 +943,7 @@ export default function JapanMapCanvas({
             ${popupNotesHtml}
             ${popupHighlightHtml}
             <div class="jp-popup-detail-footer">
-              <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener" style="font-size:11px;color:#0b5cab;font-weight:700;text-decoration:none;">Google Maps ↗</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}" target="_blank" rel="noopener" style="font-size:11px;color:var(--accent-text);font-weight:700;text-decoration:none;">Google Maps ↗</a>
               <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
             </div>
           </div>
@@ -1032,12 +1043,12 @@ export default function JapanMapCanvas({
         <div>
           <div class="jp-popup-title">${escapeHtml(name)}</div>
           <div style="margin:3px 0 5px;">
-            <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:${needRes ? '#fee2e2' : '#dcfce7'};color:${needRes ? '#b91c1c' : '#15803d'};font-size:10.5px;font-weight:800;">${escapeHtml(resFullLabel)}</span>
+            <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:${needRes ? 'var(--danger-red-bg-hover)' : 'var(--live-green-bg-strong)'};color:${needRes ? 'var(--danger-red-text)' : 'var(--live-green-text)'};font-size:10.5px;font-weight:800;">${escapeHtml(resFullLabel)}</span>
           </div>
           <div class="jp-popup-sub">Tabelog ★ ${item.tabelogScore?.toFixed(2) || '-'} · ¥${Number(item.priceJpy || 0).toLocaleString()} · ${escapeHtml(item.area || '')}</div>
-          <div style="font-size:11.5px;color:#334155;">${escapeHtml(pickLocalized(item.mustOrder, lang))}</div>
+          <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(pickLocalized(item.mustOrder, lang))}</div>
           <div class="jp-popup-detail-footer">
-            <a href="${escapeHtml(links.tabelog)}" target="_blank" rel="noopener" style="font-size:11px;color:#c2410c;font-weight:700;text-decoration:none;">Tabelog ↗</a>
+            <a href="${escapeHtml(links.tabelog)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--orange-text);font-weight:700;text-decoration:none;">Tabelog ↗</a>
             <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
           </div>
         </div>
@@ -1086,7 +1097,7 @@ export default function JapanMapCanvas({
           <div class="jp-popup-title">${escapeHtml(photo.name || 'Photo')}</div>
           <div class="jp-popup-sub">${escapeHtml(subParts.join(' · ') || 'EXIF GPS')}</div>
           <div class="jp-popup-detail-footer">
-            <span style="font-size:10px;color:#64748b;">EXIF Local</span>
+            <span style="font-size:10px;color:var(--text-muted);">EXIF Local</span>
             <button type="button" class="jp-popup-detail-btn" data-detail-id="${escapeHtml(detailKey)}">${escapeHtml(t(lang, 'map.detailsBtn'))}</button>
           </div>
         </div>
@@ -1280,7 +1291,10 @@ export default function JapanMapCanvas({
           setMeasureMode(false);
         }}
         basemap={basemap}
-        onSelectBasemap={setBasemap}
+        onSelectBasemap={(nextBm) => {
+          userPickedBasemapRef.current = true;
+          setBasemap(nextBm);
+        }}
         visibleDayIds={visibleDayIds}
         onToggleDayVisibility={toggleDayVisibility}
         onSetAllDaysVisibility={setAllDaysVisibility}

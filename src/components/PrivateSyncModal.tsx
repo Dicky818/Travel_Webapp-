@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloudDownload, CloudUpload, FolderUp, GitMerge, Lock, ShieldCheck, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import {
   loadSyncConfig,
   pullTripsFromPrivateRepo,
@@ -39,6 +40,9 @@ export default function PrivateSyncModal({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const multiFileRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,27 +161,40 @@ export default function PrivateSyncModal({
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" id="private-sync-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card"
+        id="private-sync-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Lock size={16} color="#0b5cab" />
+            <Lock size={16} color="var(--accent-text)" />
             <div>
               <strong style={{ fontSize: 14 }}>{t(lang, 'sync.title')}</strong>
-              <div style={{ fontSize: 11, color: '#64748b' }}>{t(lang, 'sync.subtitle')}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t(lang, 'sync.subtitle')}</div>
             </div>
           </div>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
 
         <div className="modal-body">
           {/* Option 1: Multi-File Local JSON Import */}
-          <div className="panel-card" style={{ background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="panel-card" style={{ background: 'var(--bg-subtle)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <div>
                 <strong style={{ fontSize: 13 }}>{t(lang, 'sync.localMultiTitle')}</strong>
-                <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                   {t(lang, 'sync.localMultiDesc')}
                 </div>
               </div>
@@ -208,10 +225,10 @@ export default function PrivateSyncModal({
           {/* Option 2: Private GitHub Repo Sync */}
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ShieldCheck size={15} color="#0d9468" />
+              <ShieldCheck size={15} color="var(--live-green)" />
               <strong style={{ fontSize: 13 }}>{t(lang, 'sync.ghTitle')}</strong>
             </div>
-            <p style={{ margin: 0, fontSize: 11.5, color: '#475569', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {t(lang, 'sync.ghDesc')}
             </p>
 
@@ -239,7 +256,7 @@ export default function PrivateSyncModal({
                 onChange={(e) => setToken(e.target.value)}
                 placeholder="github_pat_..."
               />
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
                 {t(lang, 'sync.tokenHint')}
               </div>
             </div>
@@ -257,7 +274,7 @@ export default function PrivateSyncModal({
                 type="button"
                 id="crdt-merge-sync-btn"
                 className="btn btn-sm"
-                style={{ borderColor: '#0b5cab', color: '#0b5cab', fontWeight: 700 }}
+                style={{ borderColor: 'var(--accent-text)', color: 'var(--accent-text)', fontWeight: 700 }}
                 disabled={busy}
                 onClick={() => void handleCrdtSync()}
               >
@@ -265,7 +282,7 @@ export default function PrivateSyncModal({
                 <span>{busy ? t(lang, 'common.loading') : t(lang, 'sync.crdtBtn')}</span>
               </button>
             </div>
-            <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.45 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
               {t(lang, 'sync.crdtDesc')}
             </div>
 
@@ -275,8 +292,8 @@ export default function PrivateSyncModal({
                   fontSize: 12,
                   padding: '7px 10px',
                   borderRadius: 7,
-                  background: '#f1f5f9',
-                  color: '#0f172a',
+                  background: 'var(--bg-muted)',
+                  color: 'var(--text-primary)',
                   wordBreak: 'break-word',
                 }}
               >

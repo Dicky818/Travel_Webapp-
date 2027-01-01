@@ -304,8 +304,8 @@ export default function JapanRailPanel({
 
         {/* Rail Pass Selector (NAVITIME Style) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
-            <Ticket size={13} color="#0b5cab" />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <Ticket size={13} color="var(--accent-text)" />
             <span>{t(lang, 'rail.passLabel')}</span>
           </span>
           <select
@@ -325,7 +325,7 @@ export default function JapanRailPanel({
 
         {/* Nationwide Map Overlay Quick Switches */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <Layers size={12} />
             <span>{t(lang, 'rail.mapOverlayLabel')}</span>
           </span>
@@ -396,7 +396,7 @@ export default function JapanRailPanel({
         </div>
 
         {loadError && (
-          <div style={{ fontSize: 11.5, color: '#b91c1c' }}>{loadError}</div>
+          <div style={{ fontSize: 11.5, color: 'var(--danger-red)' }}>{loadError}</div>
         )}
       </div>
 
@@ -405,7 +405,7 @@ export default function JapanRailPanel({
         <>
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: '#64748b' }} />
+              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: 'var(--text-muted)' }} />
               <input
                 className="input"
                 style={{ paddingLeft: 28 }}
@@ -445,15 +445,15 @@ export default function JapanRailPanel({
                   flexDirection: 'column',
                   gap: 7,
                   borderLeft: `4px solid ${tr.color}`,
-                  background: isHighlighted ? '#f8fbff' : '#ffffff',
+                  background: isHighlighted ? 'var(--bg-selected)' : 'var(--bg-surface)',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)' }}>
                       {pickLocalized(tr.name, lang)}
                     </div>
-                    <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                       {tr.operator} · {tr.route}
                     </div>
                   </div>
@@ -473,7 +473,7 @@ export default function JapanRailPanel({
                   </span>
                 </div>
 
-                <div style={{ fontSize: 11.5, color: '#334155', background: '#f8fafc', padding: '5px 8px', borderRadius: 6 }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', background: 'var(--bg-subtle)', padding: '5px 8px', borderRadius: 6 }}>
                   {pickLocalized(tr.reservationNote, lang)}
                 </div>
 
@@ -537,7 +537,7 @@ export default function JapanRailPanel({
         <>
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: '#64748b' }} />
+              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: 'var(--text-muted)' }} />
               <input
                 id="rail-lines-search-input"
                 className="input"
@@ -568,7 +568,7 @@ export default function JapanRailPanel({
           </div>
 
           {loadingData && !railwaysData ? (
-            <div className="panel-card" style={{ fontSize: 12.5, color: '#64748b' }}>
+            <div className="panel-card" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {t(lang, 'common.loading')}
             </div>
           ) : (
@@ -588,13 +588,13 @@ export default function JapanRailPanel({
                     flexDirection: 'column',
                     gap: 6,
                     borderLeft: `4px solid ${ln.color}`,
-                    background: isHighlighted ? '#f8fbff' : '#ffffff',
+                    background: isHighlighted ? 'var(--bg-selected)' : 'var(--bg-surface)',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a' }}>{ln.n}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-primary)' }}>{ln.n}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                         {ln.o} · {ln.st} {t(lang, 'rail.stationsUnit')} · {ln.km} km
                       </div>
                     </div>
@@ -641,8 +641,8 @@ export default function JapanRailPanel({
                   </div>
 
                   {isExpanded && (
-                    <div style={{ paddingTop: 6, borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#475569' }}>
+                    <div style={{ paddingTop: 6, borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
                         {t(lang, 'rail.lineStationsTitle')} ({expandedLineStations.length})
                       </div>
                       {expandedLineStations.length > 0 ? (
@@ -659,7 +659,7 @@ export default function JapanRailPanel({
                           ))}
                         </div>
                       ) : (
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                           {t(lang, 'rail.noLineStations')}
                         </div>
                       )}
@@ -677,7 +677,7 @@ export default function JapanRailPanel({
         <>
           <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: '#64748b' }} />
+              <Search size={14} style={{ position: 'absolute', left: 9, top: 9, color: 'var(--text-muted)' }} />
               <input
                 id="rail-station-search-input"
                 className="input"
@@ -710,7 +710,7 @@ export default function JapanRailPanel({
           </div>
 
           {loadingData && !stationsData ? (
-            <div className="panel-card" style={{ fontSize: 12.5, color: '#64748b' }}>
+            <div className="panel-card" style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {t(lang, 'common.loading')}
             </div>
           ) : (
@@ -721,10 +721,10 @@ export default function JapanRailPanel({
                 <div key={st.id} className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>
-                        {st.name} {st.enName ? <span style={{ fontWeight: 500, color: '#64748b', fontSize: 11.5 }}>({st.enName})</span> : null}
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                        {st.name} {st.enName ? <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: 11.5 }}>({st.enName})</span> : null}
                       </div>
-                      <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                         {st.operator || t(lang, `rail.cat.${st.catGroup}`)}
                       </div>
                     </div>
@@ -741,7 +741,7 @@ export default function JapanRailPanel({
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingTop: 4, borderTop: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingTop: 4, borderTop: '1px solid var(--border-light)' }}>
                     <div className="pill-row">
                       <button
                         type="button"
@@ -843,14 +843,14 @@ export default function JapanRailPanel({
                       key={m.id}
                       type="button"
                       className="dropdown-item"
-                      style={{ border: '1px solid #e2e8f0', padding: '4px 7px' }}
+                      style={{ border: '1px solid var(--border-light)', padding: '4px 7px' }}
                       onClick={() => {
                         setFromStation(m);
                         setFromQuery(m.name);
                       }}
                     >
                       <span>{m.name}</span>
-                      <span style={{ fontSize: 10, color: '#64748b' }}>{m.operator}</span>
+                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{m.operator}</span>
                     </button>
                   ))}
                 </div>
@@ -872,14 +872,14 @@ export default function JapanRailPanel({
                       key={m.id}
                       type="button"
                       className="dropdown-item"
-                      style={{ border: '1px solid #e2e8f0', padding: '4px 7px' }}
+                      style={{ border: '1px solid var(--border-light)', padding: '4px 7px' }}
                       onClick={() => {
                         setToStation(m);
                         setToQuery(m.name);
                       }}
                     >
                       <span>{m.name}</span>
-                      <span style={{ fontSize: 10, color: '#64748b' }}>{m.operator}</span>
+                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{m.operator}</span>
                     </button>
                   ))}
                 </div>
@@ -925,7 +925,7 @@ export default function JapanRailPanel({
 
           {journeyEstimate && fromStation && toStation && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div className="num" style={{ fontSize: 12, color: '#475569', fontWeight: 700 }}>
+              <div className="num" style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700 }}>
                 {fromStation.name} ↔ {toStation.name} · {t(lang, 'rail.estDistance')}: ~{journeyEstimate.railKm} km
               </div>
 
@@ -939,19 +939,19 @@ export default function JapanRailPanel({
                       alignItems: 'center',
                       padding: '8px 10px',
                       borderRadius: 8,
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-light)',
                     }}
                   >
                     <div>
                       <strong style={{ fontSize: 12.5 }}>{t(lang, `rail.mode.${opt.mode}`)}</strong>
-                      <div className="num" style={{ fontSize: 11.5, color: '#64748b' }}>
+                      <div className="num" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                         ~{opt.mins} {t(lang, 'common.min')}
                       </div>
                     </div>
                     <div className="num" style={{ textAlign: 'right' }}>
                       <strong style={{ fontSize: 13 }}>¥{opt.jpy.toLocaleString()}</strong>
-                      <div style={{ fontSize: 11, color: '#0b5cab' }}>
+                      <div style={{ fontSize: 11, color: 'var(--accent-text)' }}>
                         {formatMoney(opt.hkd, 'HKD')}
                       </div>
                     </div>

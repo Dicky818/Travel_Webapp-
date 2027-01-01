@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, Download, X } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode, Trip } from '../types/travel';
 import { t } from '../utils/i18n';
 
@@ -34,6 +35,9 @@ export default function IcsExportModal({
   const [includeFlights, setIncludeFlights] = useState(true);
   const [includeHotels, setIncludeHotels] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   const counts = useMemo(() => {
     if (!trip) return { stops: 0, flights: 0, hotels: 0 };
@@ -75,25 +79,38 @@ export default function IcsExportModal({
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card"
+        style={{ maxWidth: 460 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Calendar size={16} />
             <span>{t(lang, 'icsExport.title')}</span>
           </strong>
-          <button type="button" className="btn btn-icon" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={(e) => void handleExport(e)}>
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p style={{ margin: 0, fontSize: 12.5, color: '#475569' }}>
+            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
               {t(lang, 'icsExport.subtitle')}
             </p>
 
-            <div className="panel-card" style={{ background: '#f8fafc', padding: '8px 12px', fontSize: 12 }}>
-              <span style={{ color: '#64748b' }}>{t(lang, 'icsExport.timezoneLabel')}: </span>
+            <div className="panel-card" style={{ background: 'var(--bg-subtle)', padding: '8px 12px', fontSize: 12 }}>
+              <span style={{ color: 'var(--text-muted)' }}>{t(lang, 'icsExport.timezoneLabel')}: </span>
               <strong className="num">{timezone}</strong>
             </div>
 
@@ -105,7 +122,7 @@ export default function IcsExportModal({
                 gap: 10,
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border-light)',
                 cursor: 'pointer',
                 fontSize: 14,
               }}
@@ -129,7 +146,7 @@ export default function IcsExportModal({
                 gap: 10,
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border-light)',
                 cursor: 'pointer',
                 fontSize: 14,
               }}
@@ -153,7 +170,7 @@ export default function IcsExportModal({
                 gap: 10,
                 padding: '10px 12px',
                 borderRadius: 8,
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border-light)',
                 cursor: 'pointer',
                 fontSize: 14,
               }}
@@ -169,7 +186,7 @@ export default function IcsExportModal({
               <span className="tag tag-purple num">{counts.hotels}</span>
             </label>
 
-            <div style={{ fontSize: 12.5, color: selectedCount > 0 ? '#0f172a' : '#b91c1c', marginTop: 2 }}>
+            <div style={{ fontSize: 12.5, color: selectedCount > 0 ? 'var(--text-primary)' : 'var(--danger-red)', marginTop: 2 }}>
               {selectedCount > 0
                 ? t(lang, 'icsExport.selectedCount', { n: selectedCount })
                 : t(lang, 'icsExport.emptySelection')}

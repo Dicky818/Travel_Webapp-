@@ -102,27 +102,27 @@ export default function FlightsHotelsCard({
                   gap: 8,
                   padding: '6px 9px',
                   borderRadius: 7,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
                   fontSize: 11.5,
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, color: '#0b5cab' }}>
+                  <div style={{ fontWeight: 800, color: 'var(--accent-text)' }}>
                     <Plane size={12} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                     {fl.flightNo} {fl.airline ? `· ${fl.airline}` : ''}
                   </div>
-                  <div className="num" style={{ color: '#334155', marginTop: 2 }}>
+                  <div className="num" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
                     {fromCode} → {toCode} · {fl.date} {fl.depTime}
                     {fl.arrTime ? `–${fl.arrTime}` : ''}
                   </div>
                   {metaLine && (
-                    <div className="num" style={{ color: '#475569', fontSize: 11, marginTop: 2 }}>
+                    <div className="num" style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>
                       {metaLine}
                     </div>
                   )}
                   {returnDate && (
-                    <div className="num" style={{ color: '#64748b', fontSize: 11 }}>
+                    <div className="num" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                       {t(lang, 'bookings.returnFlight')}: {returnDate} {returnDepTime}
                       {returnArrTime ? `–${returnArrTime}` : ''}
                     </div>
@@ -138,7 +138,12 @@ export default function FlightsHotelsCard({
                       className="btn btn-xs"
                       style={
                         fl.boardingPassMediaId
-                          ? { borderColor: '#059669', color: '#047857', background: '#ecfdf5', fontWeight: 700 }
+                          ? {
+                              borderColor: 'var(--live-green-border)',
+                              color: 'var(--live-green-text)',
+                              background: 'var(--live-green-bg)',
+                              fontWeight: 700,
+                            }
                           : undefined
                       }
                       onClick={() => setActiveBpFlightId(fl.id)}
@@ -168,20 +173,20 @@ export default function FlightsHotelsCard({
                   gap: 8,
                   padding: '6px 9px',
                   borderRadius: 7,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
                   fontSize: 11.5,
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, color: '#5b21b6' }}>
+                  <div style={{ fontWeight: 800, color: 'var(--purple-text)' }}>
                     <Building2 size={12} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                     {acc.name}
                   </div>
                   {acc.address && (
-                    <div style={{ color: '#475569', marginTop: 2 }}>{acc.address}</div>
+                    <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{acc.address}</div>
                   )}
-                  <div className="num" style={{ color: '#64748b', marginTop: 2 }}>
+                  <div className="num" style={{ color: 'var(--text-muted)', marginTop: 2 }}>
                     {acc.checkIn} → {acc.checkOut}
                   </div>
                 </div>

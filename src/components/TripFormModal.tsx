@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { GLOBAL_CITIES, JAPAN_CITIES } from '../data/japanCities';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { LangCode, Trip } from '../types/travel';
 import { pickLocalized, t } from '../utils/i18n';
 import { COUNTRY_CURRENCY_MAP, getDefaultCurrencyForCountry } from '../utils/tripImporter';
@@ -38,6 +39,9 @@ export default function TripFormModal({
   const [daysCount, setDaysCount] = useState<number | string>(5);
   const [budgetHkd, setBudgetHkd] = useState<number | string>(15000);
   const [membersText, setMembersText] = useState('Dicky, Ken');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -82,10 +86,22 @@ export default function TripFormModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card narrow" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className="modal-card narrow"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <strong>{initialTrip ? t(lang, 'trip.editTrip') : t(lang, 'trip.newTrip')}</strong>
-          <button type="button" className="btn btn-icon" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={onClose}
+            aria-label={t(lang, 'common.close')}
+          >
             <X size={16} />
           </button>
         </div>
@@ -180,7 +196,7 @@ export default function TripFormModal({
                 onChange={(e) => setMembersText(e.target.value)}
                 placeholder="Dicky, Ken, Mina"
               />
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                 {t(lang, 'trip.membersHint')}
               </div>
             </div>

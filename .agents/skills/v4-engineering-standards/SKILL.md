@@ -25,3 +25,8 @@ description: Engineering standards introduced in Global Travel Pro v4.0.0 — St
 
 ## 5. CI Gate Order
 `typecheck → lint → check:i18n → test → build` in `.github/workflows/deploy.yml`. Playwright desktop 1280×800 + mobile cold-start 390×844 runs locally before each release.
+
+## 6. Dark Mode, Accessibility & Bundle Discipline (`v4.1.0`)
+- Never hardcode light surface/border/text hexes in JSX; use semantic `var(--*)` tokens from `src/styles/index.css` (intentional exceptions: WebGL/MapLibre paint expressions, Chart.js dataset palette colors, QR scanner white quiet zones, and permanently dark-navy passport hero cover).
+- Every Portal modal/drawer MUST use `useDialogA11y(open, onClose, dialogRef)` with `role="dialog" aria-modal="true" tabIndex={-1}` and localized `aria-label` on icon-only close buttons.
+- Keep `APP_VERSION` in `src/data/appVersion.ts` (never import `src/data/changelogData.ts` from eager shell components) so main `index-*.js` stays under **650 KB** uncompressed.

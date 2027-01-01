@@ -9,6 +9,7 @@ import type {
 } from '../types/travel';
 import { loadStateFromIdb, requestPersistentStorage, saveStateToIdb } from './db';
 import { normalizeLang } from './i18n';
+import { normalizeThemeMode } from './theme';
 
 export const STORAGE_KEY = 'jp_travel_pro_state_v1';
 const SAVED_AT_KEY = 'jp_travel_pro_saved_at_v1';
@@ -22,6 +23,7 @@ export function buildDefaultState(): AppState {
   return {
     version: 1,
     lang: 'zh-HK',
+    theme: 'system',
     baseCurrency: 'HKD',
     customJpyPerHkd: '',
     userProfile: {
@@ -147,6 +149,7 @@ function normalizeLoadedState(parsed: unknown): AppState | null {
     ...(parsed as Partial<AppState>),
     trips,
     lang: normalizeLang(parsed.lang),
+    theme: normalizeThemeMode(parsed.theme),
     baseCurrency: typeof parsed.baseCurrency === 'string' && parsed.baseCurrency ? parsed.baseCurrency : 'HKD',
     userProfile: normalizeUserProfile(parsed.userProfile),
     activeTripId: activeExists ? activeTripIdCandidate : trips[0].id,

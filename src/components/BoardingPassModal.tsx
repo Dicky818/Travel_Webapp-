@@ -9,40 +9,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { FlightRecord, LangCode } from '../types/travel';
+import { compressBoardingPassImage } from '../utils/boardingPassImage';
 import { deleteMediaBlob, getMediaBlob, saveMediaBlob } from '../utils/db';
 import { t } from '../utils/i18n';
-
-export async function compressBoardingPassImage(
-  file: Blob | File,
-  maxSize = 1400,
-  quality = 0.88,
-): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('decode failed'));
-      el.src = url;
-    });
-    const ratio = Math.min(1, maxSize / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-    const w = Math.max(1, Math.round((img.naturalWidth || maxSize) * ratio));
-    const h = Math.max(1, Math.round((img.naturalHeight || maxSize) * ratio));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-    }
-    return canvas.toDataURL('image/jpeg', quality);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 export interface BoardingPassModalProps {
   lang: LangCode;
@@ -64,9 +35,12 @@ export default function BoardingPassModal({
   onNotify,
 }: BoardingPassModalProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useDialogA11y(Boolean(isOpen && flight), onClose, dialogRef);
 
   useEffect(() => {
     if (!isOpen || !flight?.boardingPassMediaId) {
@@ -144,32 +118,29 @@ export default function BoardingPassModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         id="boarding-pass-modal"
         className="modal-card"
         style={{
           maxWidth: 460,
-          background: '#ffffff',
-          color: '#0f172a',
-          border: '2px solid #0f172a',
+          background: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+          border: '1.5px solid var(--border-strong)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* High-contrast Airport Boarding Pass Header */}
-        <div
-          className="modal-header"
-          style={{
-            background: '#0f172a',
-            color: '#ffffff',
-            borderBottom: '1px solid #1e293b',
-          }}
-        >
+        <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Ticket size={16} color="#fbbf24" />
+            <Ticket size={16} color="var(--warn-amber)" />
             <div>
               <div className="num" style={{ fontWeight: 800, fontSize: 14, letterSpacing: '0.04em' }}>
                 {flight.flightNo} · {fromLabel} → {toLabel}
               </div>
-              <div className="num" style={{ fontSize: 11, color: '#cbd5e1' }}>
+              <div className="num" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 {[flight.date, flight.depTime, flight.airline].filter(Boolean).join(' · ')}
               </div>
             </div>
@@ -177,35 +148,35 @@ export default function BoardingPassModal({
           <button
             type="button"
             className="btn btn-icon"
-            style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', borderColor: 'rgba(255,255,255,0.22)' }}
             onClick={onClose}
+            aria-label={t(lang, 'common.close')}
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="modal-body" style={{ background: '#ffffff', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="modal-body" style={{ background: 'var(--bg-surface)', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Quick scan metadata strip */}
           <div className="grid-4" style={{ gap: 6 }}>
-            <div className="stat-box" style={{ padding: '6px 8px', background: '#f8fafc' }}>
+            <div className="stat-box" style={{ padding: '6px 8px', background: 'var(--bg-subtle)' }}>
               <div className="stat-label">{t(lang, 'aviation.fieldTerminal')}</div>
               <div className="stat-val num" style={{ fontSize: 13 }}>
                 {terminalLabel}
               </div>
             </div>
-            <div className="stat-box" style={{ padding: '6px 8px', background: '#f8fafc' }}>
+            <div className="stat-box" style={{ padding: '6px 8px', background: 'var(--bg-subtle)' }}>
               <div className="stat-label">{t(lang, 'aviation.fieldGate')}</div>
               <div className="stat-val num" style={{ fontSize: 13 }}>
                 {gateLabel}
               </div>
             </div>
-            <div className="stat-box" style={{ padding: '6px 8px', background: '#f8fafc' }}>
+            <div className="stat-box" style={{ padding: '6px 8px', background: 'var(--bg-subtle)' }}>
               <div className="stat-label">{t(lang, 'aviation.fieldSeat')}</div>
-              <div className="stat-val num" style={{ fontSize: 13, color: '#0b5cab' }}>
+              <div className="stat-val num" style={{ fontSize: 13, color: 'var(--accent-text)' }}>
                 {flight.boardingPassNote || '—'}
               </div>
             </div>
-            <div className="stat-box" style={{ padding: '6px 8px', background: '#f8fafc' }}>
+            <div className="stat-box" style={{ padding: '6px 8px', background: 'var(--bg-subtle)' }}>
               <div className="stat-label">PNR</div>
               <div className="stat-val num" style={{ fontSize: 13 }}>
                 {flight.bookingRef || '—'}
@@ -213,11 +184,11 @@ export default function BoardingPassModal({
             </div>
           </div>
 
-          {/* Pure-white high-contrast QR / Boarding Pass Canvas */}
+          {/* Pure-white high-contrast QR / Boarding Pass Canvas when displaying barcode/QR */}
           <div
             style={{
-              background: '#ffffff',
-              border: '2px dashed #cbd5e1',
+              background: imgSrc ? '#ffffff' : 'var(--bg-subtle)',
+              border: '2px dashed var(--border-med)',
               borderRadius: 12,
               padding: imgSrc ? 10 : '28px 16px',
               display: 'flex',
@@ -229,7 +200,7 @@ export default function BoardingPassModal({
             }}
           >
             {loading ? (
-              <div style={{ fontSize: 12.5, color: '#64748b' }}>{t(lang, 'common.loading')}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t(lang, 'common.loading')}</div>
             ) : imgSrc ? (
               <img
                 id="boarding-pass-preview-img"
@@ -245,8 +216,8 @@ export default function BoardingPassModal({
               />
             ) : (
               <>
-                <Plane size={28} color="#94a3b8" />
-                <div style={{ fontWeight: 700, fontSize: 13, color: '#334155', textAlign: 'center' }}>
+                <Plane size={28} color="var(--text-muted)" />
+                <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center' }}>
                   {t(lang, 'aviation.bpEmptyTitle')}
                 </div>
                 <p className="panel-subtitle" style={{ margin: 0, textAlign: 'center', maxWidth: 320 }}>
@@ -277,17 +248,17 @@ export default function BoardingPassModal({
               gap: 8,
               padding: '7px 10px',
               borderRadius: 8,
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-light)',
               fontSize: 11,
-              color: '#475569',
+              color: 'var(--text-secondary)',
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <Sun size={13} color="#d97706" />
+              <Sun size={13} color="var(--warn-amber)" />
               {t(lang, 'aviation.bpBrightnessHint')}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#047857', fontWeight: 700, flexShrink: 0 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--live-green-text)', fontWeight: 700, flexShrink: 0 }}>
               <ShieldCheck size={12} /> Offline
             </span>
           </div>
@@ -306,7 +277,7 @@ export default function BoardingPassModal({
           />
         </div>
 
-        <div className="modal-footer" style={{ justifyContent: 'space-between', background: '#f8fafc' }}>
+        <div className="modal-footer" style={{ justifyContent: 'space-between', background: 'var(--bg-subtle)' }}>
           <div className="pill-row">
             {onUpdateFlight && imgSrc && (
               <>

@@ -2,11 +2,17 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v4.0.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v4.1.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v4.0.0` · 2026-12-31)
+## 最新版本更新 (`v4.1.0` · 2027-01-01)
+
+- **(`v4.1.0`) 原生暗黑模式 & OpenFreeMap Dark 夜間底圖**：系統性將全站 360+ 處硬編碼色碼清算為語義 CSS Variables（`src/styles/index.css`），支援 `System / Light / Dark` 三態切換、防閃白啟動腳本、`<meta name="theme-color">` 與 Chart.js 同步配色，並新增免 Key **OpenFreeMap Dark** 夜間底圖自動聯動。
+- **(`v4.1.0`) `⌘K / Ctrl+K` 全域快速指令列 & `⌘Z / ⌘⇧Z` 30 步復原**：手機／桌面均可一鍵啟動 `CommandPaletteModal`，支援秒搜景點、5,341 全球機場、203 國指南、所有功能與即時 22 幣別匯率算式（如 `5000 JPY`、`120 EUR to HKD`）；所有旅程變更皆支援 30 步記憶體 Undo/Redo 與 Toast 撤銷提示。
+- **(`v4.1.0`) Deep-Link 路由、全站無障礙與原生 PWA**：新增 `?trip=&tab=&day=&country=&airport=` 雙向同步（與 `#share=` 100% 隔離）；全站 Modal/Drawer 具備 Focus Trap、`Esc`、`role="dialog"`、`aria-modal="true"`，支援 Skip Link、`aria-live` 與 `prefers-reduced-motion`；補齊實體 180/192/512 Maskable PNG 圖示、4 項桌面捷徑、Android `share_target` 快速加站及合規 **Offline Readiness Checker**；主包再由 722 KB 壓縮至 ~624 KB。
+
+## 先前版本 (`v4.0.0` · 2026-12-31)
 
 - **(`v4.0.0`) 工程現代化**：全站 `src/` 遷移至 **Strict TypeScript**（`.ts/.tsx`，`npm run typecheck` 零錯誤、零 `any`）；`App` 與 `JapanMapCanvas` 拆分為模組／Hooks（`src/components/map/*`、`src/hooks/*`、`src/context/AppContext.tsx`），面板／彈窗／地圖以 `React.lazy` + `Suspense` 按需載入，主程式包由約 1.5 MB 降至約 0.7 MB；4 個非預設語言包與 CJK 字型按需載入（`ensureLocaleLoaded` / `fontLoader`）。
 - **(`v4.0.0`) 品質門檻**：新增 **Vitest**（`npm run test`，23 項）與嚴格 oxlint；GitHub Actions 部署前依序執行 `typecheck → lint → check:i18n → test → build`。同時修正相片足跡國家判定（最小多邊形優先）與相片行程線上補全逾時參數錯置。

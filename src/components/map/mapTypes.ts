@@ -153,6 +153,7 @@ export interface JapanMapCanvasProps {
   onVisibleDayIndicesChange?: (indices: number[]) => void;
   onOpenRailTab?: () => void;
   isVisible?: boolean;
+  resolvedTheme?: 'light' | 'dark';
 }
 
 export type MarkerListRef = MutableRefObject<Marker[]>;

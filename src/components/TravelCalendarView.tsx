@@ -12,11 +12,11 @@ interface TripPillColor {
 }
 
 const TRIP_PILL_COLORS: readonly TripPillColor[] = [
-  { bg: '#eff6ff', border: '#93c5fd', text: '#1d4ed8' },
-  { bg: '#ecfdf5', border: '#6ee7b7', text: '#047857' },
-  { bg: '#fef3c7', border: '#fcd34d', text: '#b45309' },
-  { bg: '#f5f3ff', border: '#c4b5fd', text: '#6d28d9' },
-  { bg: '#fff1f2', border: '#fda4af', text: '#be123c' },
+  { bg: 'var(--info-bg)', border: 'var(--info-border)', text: 'var(--info-text)' },
+  { bg: 'var(--live-green-bg)', border: 'var(--live-green-border)', text: 'var(--live-green-text)' },
+  { bg: 'var(--warn-amber-bg-strong)', border: 'var(--warn-amber-border)', text: 'var(--warn-amber-text)' },
+  { bg: 'var(--purple-bg)', border: 'var(--purple-border)', text: 'var(--purple-text)' },
+  { bg: 'var(--danger-red-bg)', border: 'var(--danger-red-border)', text: 'var(--danger-red-text)' },
 ];
 
 function formatMonthLabel(monthNum: number, lang: LangCode): string {
@@ -93,7 +93,7 @@ export default function TravelCalendarView({
       <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Calendar size={15} color="#0b5cab" />
+            <Calendar size={15} color="var(--accent-text)" />
             <strong style={{ fontSize: 13 }}>{t(lang, 'passport.calendarTitle')}</strong>
           </div>
           <div className="pill-row" style={{ flexWrap: 'wrap' }}>
@@ -115,13 +115,13 @@ export default function TravelCalendarView({
         <div className="grid-4" style={{ gap: 6 }}>
           <div className="stat-box" style={{ padding: '6px 8px' }}>
             <div className="stat-label">{t(lang, 'passport.calStatTrips')}</div>
-            <div className="stat-val num" style={{ fontSize: 14, color: '#0b5cab' }}>
+            <div className="stat-val num" style={{ fontSize: 14, color: 'var(--accent-text)' }}>
               {model.stats.totalTrips}
             </div>
           </div>
           <div className="stat-box" style={{ padding: '6px 8px' }}>
             <div className="stat-label">{t(lang, 'passport.calStatDays')}</div>
-            <div className="stat-val num" style={{ fontSize: 14, color: '#047857' }}>
+            <div className="stat-val num" style={{ fontSize: 14, color: 'var(--live-green-text)' }}>
               {model.stats.totalDays}D
             </div>
           </div>
@@ -133,7 +133,7 @@ export default function TravelCalendarView({
           </div>
           <div className="stat-box" style={{ padding: '6px 8px' }}>
             <div className="stat-label">{t(lang, 'passport.calStatPeak')}</div>
-            <div className="stat-val num" style={{ fontSize: 13, color: '#b45309' }}>
+            <div className="stat-val num" style={{ fontSize: 13, color: 'var(--warn-amber-text)' }}>
               {model.stats.busiestMonth
                 ? `${formatMonthLabel(model.stats.busiestMonth.month, lang)} (${model.stats.busiestMonth.days}D)`
                 : '—'}
@@ -151,14 +151,14 @@ export default function TravelCalendarView({
                 </span>
               ))
             ) : (
-              <span style={{ fontSize: 11.5, color: '#64748b' }}>
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                 {t(lang, 'passport.calEmptyYear', { year: model.selectedYear })}
               </span>
             )}
           </div>
 
           {userProfile?.homeCountry && onUpdateUserProfile && (
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#475569', cursor: 'pointer' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--text-secondary)', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={Boolean(userProfile.includeHomeInStats)}
@@ -183,7 +183,7 @@ export default function TravelCalendarView({
               className={`passport-month-card ${hasTrips ? 'has-trips' : ''} ${isBusiest ? 'is-peak' : ''}`}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                <strong style={{ fontSize: 12, color: hasTrips ? '#0f172a' : '#64748b' }}>
+                <strong style={{ fontSize: 12, color: hasTrips ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                   {formatMonthLabel(m.month, lang)}
                 </strong>
                 {hasTrips ? (
@@ -195,7 +195,7 @@ export default function TravelCalendarView({
                     {m.travelDays}D
                   </span>
                 ) : (
-                  <span className="num" style={{ fontSize: 10, color: '#cbd5e1' }}>
+                  <span className="num" style={{ fontSize: 10, color: 'var(--text-muted)', opacity: 0.7 }}>
                     {String(m.month).padStart(2, '0')}
                   </span>
                 )}
@@ -264,7 +264,7 @@ export default function TravelCalendarView({
                   })}
                 </div>
               ) : (
-                <div style={{ fontSize: 10.5, color: '#cbd5e1', marginTop: 'auto', paddingTop: 6 }}>
+                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 'auto', paddingTop: 6 }}>
                   <Globe size={11} style={{ verticalAlign: 'middle', opacity: 0.55 }} />
                 </div>
               )}
@@ -274,7 +274,7 @@ export default function TravelCalendarView({
       </div>
 
       {model.stats.excludedHomeTripCount > 0 && (
-        <div style={{ fontSize: 11.5, color: '#64748b', display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
           <MapPin size={12} />
           <span>
             {t(lang, 'passport.calExcludedHomeHint', { n: model.stats.excludedHomeTripCount })}
