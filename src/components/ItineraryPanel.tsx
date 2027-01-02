@@ -18,9 +18,11 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Bookmark,
+  Check,
   Clock,
   GripVertical,
   Info,
@@ -29,9 +31,12 @@ import {
   Pencil,
   Plus,
   Route,
+  Sparkles,
   Stamp,
   Trash2,
+  Umbrella,
   Upload,
+  X,
 } from 'lucide-react';
 import { getDayColor } from '../data/seedTrips';
 import { buildLegCacheKey } from '../services/routingApi';
@@ -53,6 +58,14 @@ import {
   type TransitMode,
 } from '../utils/geo';
 import { pickLocalized, t } from '../utils/i18n';
+import {
+  dayHasPlanBStops,
+  diagnoseDayItinerary,
+  optimizeDayRoute2Opt,
+  resolveStopForPlanB,
+  type ItineraryIssue,
+  type RouteOptimizationPreview,
+} from '../utils/itineraryDiagnostics';
 import { parseFormattedNoteLines } from '../utils/noteFormatter';
 
 type ItinerarySubView = 'timeline' | 'wishlist';
@@ -80,6 +93,9 @@ export interface ItineraryPanelProps {
   realRoutesByLegKey?: Record<string, CachedRouteEntry>;
   routingDayIdx?: number | null;
   onFetchDayRealRoutes?: (dayIdx: number) => void;
+  planBDayIds?: Record<string, boolean>;
+  onTogglePlanBDay?: (dayId: string) => void;
+  onApplyOptimizedDayOrder?: (dayIdx: number, orderedStopIds: string[]) => void;
   onAddDay: () => void;
   onUpdateDayTitle: (dayIdx: number, title: string) => void;
   onRemoveEmptyDay: (dayIdx: number) => void;
@@ -163,11 +179,33 @@ function DroppableDaySection({ dIdx, children }: DroppableDaySectionProps) {
   );
 }
 
+function formatDiagnosticIssue(lang: LangCode, issue: ItineraryIssue): string {
+  switch (issue.kind) {
+    case 'overlap':
+      return t(lang, 'diag.issueOverlap');
+    case 'transit_conflict':
+      return t(lang, 'diag.issueTransit', {
+        need: issue.needMin ?? 0,
+        gap: issue.gapMin ?? 0,
+      });
+    case 'before_open':
+      return t(lang, 'diag.issueBeforeOpen', { time: issue.openTime || '' });
+    case 'near_close':
+      return t(lang, 'diag.issueNearClose', { time: issue.closeTime || '' });
+    case 'after_close':
+      return t(lang, 'diag.issueAfterClose', { time: issue.closeTime || '' });
+    default:
+      return '';
+  }
+}
+
 interface SortableStopCardProps {
   lang: LangCode;
   dIdx: number;
   sIdx: number;
   stop: Stop;
+  displayStop: Stop;
+  issues?: ItineraryIssue[];
   stopsCount: number;
   color: string;
   selectedStopId: string | null;
@@ -187,6 +225,8 @@ function SortableStopCard({
   dIdx,
   sIdx,
   stop,
+  displayStop,
+  issues = [],
   stopsCount,
   color,
   selectedStopId,
@@ -218,6 +258,7 @@ function SortableStopCard({
     transform: CSS.Transform.toString(transform),
     transition,
   };
+  const isPlanBActive = Boolean(displayStop.planBActive);
 
   return (
     <div
@@ -241,7 +282,14 @@ function SortableStopCard({
             {sIdx + 1}
           </span>
           <div style={{ minWidth: 0 }}>
-            <div className="stop-name">{pickLocalized(stop.name, lang)}</div>
+            <div className="stop-name">
+              {pickLocalized(displayStop.name, lang)}
+              {isPlanBActive && (
+                <span className="tag tag-purple" style={{ marginLeft: 6, verticalAlign: 'middle' }}>
+                  ☔ Plan B
+                </span>
+              )}
+            </div>
             <div className="stop-meta">
               <span className="num">
                 <Clock size={11} style={{ verticalAlign: 'middle', marginRight: 2 }} />
@@ -250,8 +298,13 @@ function SortableStopCard({
               <span>·</span>
               <span>{t(lang, 'itinerary.stayMin', { min: stop.stayMin || 60 })}</span>
               <span className="tag tag-blue">
-                {t(lang, `itinerary.cat.${stop.category || 'sight'}`)}
+                {t(lang, `itinerary.cat.${displayStop.category || 'sight'}`)}
               </span>
+              {(stop.openTime || stop.closeTime) && (
+                <span className="tag num">
+                  {stop.openTime || '--:--'}–{stop.closeTime || '--:--'}
+                </span>
+              )}
               {estJpy > 0 && (
                 <span className="tag tag-amber num">
                   ¥{estJpy.toLocaleString()} ({formatMoney(estHkd, 'HKD')})
@@ -265,8 +318,22 @@ function SortableStopCard({
         </div>
       </div>
 
-      {stop.notes && <FormattedNoteLines text={stop.notes} className="stop-notes" />}
-      {stop.highlights && (
+      {issues.length > 0 && (
+        <div className="diag-issues-row">
+          {issues.map((issue) => (
+            <span
+              key={issue.id}
+              className={`diag-chip ${issue.severity === 'error' ? 'diag-chip-error' : 'diag-chip-warn'}`}
+            >
+              <AlertTriangle size={11} />
+              <span>{formatDiagnosticIssue(lang, issue)}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {displayStop.notes && <FormattedNoteLines text={displayStop.notes} className="stop-notes" />}
+      {stop.highlights && !isPlanBActive && (
         <div className="stop-highlights">
           <div className="stop-highlights-title">📸 {t(lang, 'itinerary.highlightsTitle')}</div>
           <FormattedNoteLines text={stop.highlights} className="" />
@@ -296,7 +363,7 @@ function SortableStopCard({
           <button
             type="button"
             className="btn btn-xs"
-            onClick={() => onLocateStop(dIdx, stop)}
+            onClick={() => onLocateStop(dIdx, displayStop)}
           >
             <MapPin size={11} />
             <span>{t(lang, 'itinerary.locateMap')}</span>
@@ -304,7 +371,7 @@ function SortableStopCard({
           <button
             type="button"
             className="btn btn-xs"
-            onClick={() => onOpenStopDetail(dIdx, sIdx, stop)}
+            onClick={() => onOpenStopDetail(dIdx, sIdx, displayStop)}
           >
             <Info size={11} />
             <span>{t(lang, 'itinerary.details')}</span>
@@ -373,6 +440,9 @@ export default function ItineraryPanel({
   realRoutesByLegKey = {},
   routingDayIdx = null,
   onFetchDayRealRoutes,
+  planBDayIds = {},
+  onTogglePlanBDay,
+  onApplyOptimizedDayOrder,
   onAddDay,
   onUpdateDayTitle,
   onRemoveEmptyDay,
@@ -397,6 +467,10 @@ export default function ItineraryPanel({
   onNotify,
 }: ItineraryPanelProps) {
   const [subView, setSubView] = useState<ItinerarySubView>('timeline');
+  const [optPreview, setOptPreview] = useState<{
+    dayIdx: number;
+    preview: RouteOptimizationPreview;
+  } | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -549,13 +623,21 @@ export default function ItineraryPanel({
             {visibleDays.map(({ day, idx: dIdx }) => {
               const color = getDayColor(dIdx);
               const stops = day.stops || [];
-              const dayKm = computeDayDistanceKm(stops);
+              const isPlanBOn = Boolean(planBDayIds?.[day.id]);
+              const hasPlanB = dayHasPlanBStops(day);
+              const displayStops = isPlanBOn
+                ? stops.map((s) => resolveStopForPlanB(s, true))
+                : stops;
+              const diag = diagnoseDayItinerary(displayStops, realRoutesByLegKey);
+              const dayKm = computeDayDistanceKm(displayStops);
               const isRouting = routingDayIdx === dIdx;
+              const totalIssues = diag.errorCount + diag.warnCount;
+              const showOptPreview = optPreview && optPreview.dayIdx === dIdx;
 
               return (
                 <DroppableDaySection key={day.id} dIdx={dIdx}>
-                  <div className="day-header">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                  <div className="day-header" style={{ flexWrap: 'wrap', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 160 }}>
                       <span className="day-badge" style={{ background: color }}>
                         D{dIdx + 1}
                       </span>
@@ -567,7 +649,50 @@ export default function ItineraryPanel({
                         onChange={(e) => onUpdateDayTitle(dIdx, e.target.value)}
                       />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', flexShrink: 0 }}>
+                      {totalIssues > 0 && (
+                        <span
+                          id={`diag-day-${dIdx}-badge`}
+                          className={`tag ${diag.errorCount > 0 ? 'tag-red' : 'tag-amber'} num`}
+                          title={t(lang, 'diag.dayIssuesTitle', {
+                            errors: diag.errorCount,
+                            warns: diag.warnCount,
+                          })}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                        >
+                          <AlertTriangle size={10} />
+                          <span>{totalIssues}</span>
+                        </span>
+                      )}
+                      {hasPlanB && onTogglePlanBDay && (
+                        <button
+                          type="button"
+                          id={`planb-day-${dIdx}-btn`}
+                          className={`btn btn-xs ${isPlanBOn ? 'planb-btn-active' : ''}`}
+                          title={t(lang, 'planB.switchBtn')}
+                          onClick={() => onTogglePlanBDay(day.id)}
+                        >
+                          <Umbrella size={11} />
+                          <span>{isPlanBOn ? t(lang, 'planB.activeShort') : t(lang, 'planB.shortBtn')}</span>
+                        </button>
+                      )}
+                      {stops.length >= 4 && onApplyOptimizedDayOrder && (
+                        <button
+                          type="button"
+                          id={`optimize-day-${dIdx}-btn`}
+                          className="btn btn-xs"
+                          title={t(lang, 'diag.optimizeTitle')}
+                          onClick={() => {
+                            const preview = optimizeDayRoute2Opt(displayStops);
+                            setOptPreview((curr) =>
+                              curr && curr.dayIdx === dIdx ? null : { dayIdx: dIdx, preview },
+                            );
+                          }}
+                        >
+                          <Sparkles size={11} />
+                          <span>{t(lang, 'diag.optimizeShort')}</span>
+                        </button>
+                      )}
                       {stops.length >= 2 && (
                         <button
                           type="button"
@@ -602,6 +727,82 @@ export default function ItineraryPanel({
                     </div>
                   </div>
 
+                  {showOptPreview && optPreview && (
+                    <div id="optimize-preview-card" className="optimize-preview-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <strong style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
+                          <Sparkles size={13} style={{ color: 'var(--accent-text)' }} />
+                          <span>{t(lang, 'diag.optimizeTitle')}</span>
+                        </strong>
+                        <button
+                          type="button"
+                          className="btn btn-xs"
+                          onClick={() => setOptPreview(null)}
+                          aria-label={t(lang, 'common.close')}
+                        >
+                          <X size={11} />
+                        </button>
+                      </div>
+
+                      {optPreview.preview.canOptimize ? (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
+                            <span className="num" style={{ color: 'var(--text-secondary)' }}>
+                              {optPreview.preview.originalKm} km → <strong>{optPreview.preview.optimizedKm} km</strong>
+                            </span>
+                            <span className="tag tag-green num">
+                              {t(lang, 'diag.savedKmBadge', {
+                                km: optPreview.preview.savedKm,
+                                pct: optPreview.preview.savedPct,
+                              })}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            {t(lang, 'diag.endpointsLockedHint')}
+                          </div>
+                          <div className="pill-row" style={{ gap: 4 }}>
+                            {optPreview.preview.optimizedStops.map((st, oIdx) => (
+                              <span
+                                key={st.id}
+                                className={`tag ${oIdx === 0 || oIdx === optPreview.preview.optimizedStops.length - 1 ? 'tag-blue' : ''}`}
+                              >
+                                {oIdx + 1}. {pickLocalized(st.name, lang)}
+                              </span>
+                            ))}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-xs"
+                              onClick={() => setOptPreview(null)}
+                            >
+                              {t(lang, 'common.cancel')}
+                            </button>
+                            <button
+                              type="button"
+                              id="apply-optimize-day-btn"
+                              className="btn btn-xs btn-primary"
+                              onClick={() => {
+                                onApplyOptimizedDayOrder?.(
+                                  dIdx,
+                                  optPreview.preview.optimizedStops.map((s) => s.id),
+                                );
+                                setOptPreview(null);
+                              }}
+                            >
+                              <Check size={12} />
+                              <span>{t(lang, 'diag.applyOptimizeBtn')}</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div style={{ fontSize: 12, color: 'var(--live-green-text)', fontWeight: 700 }}>
+                          {t(lang, 'diag.alreadyOptimal')}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <SortableContext
                     items={stops.map((s) => s.id)}
                     strategy={verticalListSortingStrategy}
@@ -613,13 +814,14 @@ export default function ItineraryPanel({
                         </div>
                       ) : (
                         stops.map((stop, sIdx) => {
-                          const prev = sIdx > 0 ? stops[sIdx - 1] : null;
-                          const mode = stop.modeFromPrev || 'rail';
+                          const displayStop = displayStops[sIdx] || stop;
+                          const prev = sIdx > 0 ? displayStops[sIdx - 1] : null;
+                          const mode = displayStop.modeFromPrev || 'rail';
                           const estKm =
-                            prev && Number.isFinite(Number(prev.lat)) && Number.isFinite(Number(stop.lat))
-                              ? haversineKm([Number(prev.lat), Number(prev.lng)], [Number(stop.lat), Number(stop.lng)])
+                            prev && Number.isFinite(Number(prev.lat)) && Number.isFinite(Number(displayStop.lat))
+                              ? haversineKm([Number(prev.lat), Number(prev.lng)], [Number(displayStop.lat), Number(displayStop.lng)])
                               : 0;
-                          const legKey = prev ? buildLegCacheKey(mode, prev, stop) : '';
+                          const legKey = prev ? buildLegCacheKey(mode, prev, displayStop) : '';
                           const realRoute = legKey ? realRoutesByLegKey?.[legKey] : null;
                           const legKm = realRoute?.distanceKm ?? estKm;
                           const legMin =
@@ -665,6 +867,8 @@ export default function ItineraryPanel({
                                 dIdx={dIdx}
                                 sIdx={sIdx}
                                 stop={stop}
+                                displayStop={displayStop}
+                                issues={diag.issuesByStopId[stop.id] || []}
                                 stopsCount={stops.length}
                                 color={color}
                                 selectedStopId={selectedStopId}

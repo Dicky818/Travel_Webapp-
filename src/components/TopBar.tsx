@@ -19,6 +19,7 @@ import {
   Pencil,
   Plane,
   Plus,
+  Radio,
   Redo2,
   Search,
   ShieldCheck,
@@ -67,6 +68,8 @@ export interface TopBarProps {
   onCycleTheme: () => void;
   onOpenCommandPalette: () => void;
   onOpenOfflineChecker: () => void;
+  onOpenVault: () => void;
+  isInTrip?: boolean;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => void;
@@ -96,6 +99,8 @@ export default function TopBar({
   onCycleTheme,
   onOpenCommandPalette,
   onOpenOfflineChecker,
+  onOpenVault,
+  isInTrip = false,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -309,6 +314,17 @@ export default function TopBar({
       </div>
 
       <nav className="nav-tabs desktop-only" aria-label="Main navigation">
+        <button
+          type="button"
+          id="nav-tab-now"
+          className={`nav-tab nav-tab-now ${activeTab === 'now' ? 'active' : ''}`}
+          onClick={() => onSelectTab('now')}
+          title={t(lang, 'now.title')}
+        >
+          <Radio size={13} style={{ color: isInTrip ? 'var(--live-green)' : undefined }} />
+          <span>{t(lang, 'nav.now')}</span>
+        </button>
+
         {PRIMARY_DESKTOP_TABS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -342,7 +358,7 @@ export default function TopBar({
           </button>
 
           {toolsMenuOpen && (
-            <div className="dropdown-menu right" style={{ minWidth: 205 }}>
+            <div className="dropdown-menu right" style={{ minWidth: 215 }}>
               {TOOLBOX_TABS.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -366,6 +382,21 @@ export default function TopBar({
                 );
               })}
               <div className="dropdown-divider" />
+              <button
+                type="button"
+                id="nav-vault-btn"
+                className="dropdown-item"
+                onClick={() => {
+                  setToolsMenuOpen(false);
+                  onOpenVault();
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <Lock size={14} style={{ color: 'var(--warn-amber)' }} />
+                  <span>{t(lang, 'vault.menuBtn')}</span>
+                </span>
+                <span className="tag tag-amber">AES</span>
+              </button>
               <button
                 type="button"
                 id="nav-offline-readiness-btn"

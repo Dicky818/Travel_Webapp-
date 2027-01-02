@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { AppState, CachedRouteEntry, MediaBlobRecord } from '../types/travel';
+import type { VaultDocRecord, VaultSecurityConfig } from './vaultCrypto';
 
 const DB_NAME = 'jp_travel_pro_db';
 const APP_STATE_KV_KEY = 'app_state_v1';
+const VAULT_CONFIG_KV_KEY = 'vault_config_v1';
 const MAX_ROUTE_CACHE_ENTRIES = 400;
 
-export interface KvRecord<T = AppState> {
+export interface KvRecord<T = unknown> {
   key: string;
   value: T;
   updatedAt: number;
@@ -57,11 +59,12 @@ export interface StoredAppStateRecord {
 }
 
 type TravelProDb = Dexie & {
-  kv: EntityTable<KvRecord<AppState>, 'key'>;
+  kv: EntityTable<KvRecord<unknown>, 'key'>;
   snapshots: EntityTable<SnapshotTableRecord, 'id'>;
   routeCache: EntityTable<RouteCacheRecord, 'key'>;
   mediaBlobs: EntityTable<MediaBlobRecord, 'id'>;
   ocrCache: EntityTable<OcrCacheRecord<unknown>, 'key'>;
+  vaultDocs: EntityTable<VaultDocRecord, 'id'>;
 };
 
 let dbInstance: TravelProDb | null = null;
@@ -78,6 +81,15 @@ function getDb(): TravelProDb | null {
         routeCache: 'key, updatedAt',
         mediaBlobs: 'id, tripId, kind, createdAt',
         ocrCache: 'key, updatedAt',
+      });
+      // v4.2.0: Dedicated vaultDocs store isolated from mediaBlobs 600-item FIFO pruning
+      db.version(2).stores({
+        kv: 'key',
+        snapshots: 'id, tripId, createdAt',
+        routeCache: 'key, updatedAt',
+        mediaBlobs: 'id, tripId, kind, createdAt',
+        ocrCache: 'key, updatedAt',
+        vaultDocs: 'id, tripId, category, createdAt, updatedAt',
       });
       dbInstance = db;
     } catch {
@@ -125,7 +137,7 @@ export async function loadStateFromIdb(): Promise<StoredAppStateRecord | null> {
     const rec = await db.kv.get(APP_STATE_KV_KEY);
     if (!rec || !rec.value) return null;
     return {
-      value: rec.value,
+      value: rec.value as AppState,
       updatedAt: Number(rec.updatedAt || 0),
     };
   } catch {
@@ -347,3 +359,99 @@ export async function putCachedOcr<T = unknown>(
     return false;
   }
 }
+
+// ===== v4.2.0 Isolated Travel Document Vault (Dexie v2 `vaultDocs` + `vault_config_v1`) =====
+
+export async function saveVaultDoc(record: VaultDocRecord): Promise<boolean> {
+  const db = getDb();
+  if (!db || !record?.id) return false;
+  try {
+    await db.vaultDocs.put(record);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getVaultDoc(id: string): Promise<VaultDocRecord | null> {
+  const db = getDb();
+  if (!db || !id) return null;
+  try {
+    return (await db.vaultDocs.get(id)) || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function listVaultDocs(tripId?: string): Promise<VaultDocRecord[]> {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = tripId
+      ? await db.vaultDocs.where('tripId').equals(tripId).toArray()
+      : await db.vaultDocs.toArray();
+    return rows.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteVaultDoc(id: string): Promise<boolean> {
+  const db = getDb();
+  if (!db || !id) return false;
+  try {
+    await db.vaultDocs.delete(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearAllVaultDocs(): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await db.vaultDocs.clear();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveVaultConfig(config: VaultSecurityConfig): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await db.kv.put({
+      key: VAULT_CONFIG_KV_KEY,
+      value: config,
+      updatedAt: Date.now(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadVaultConfig(): Promise<VaultSecurityConfig | null> {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    const rec = await db.kv.get(VAULT_CONFIG_KV_KEY);
+    return (rec?.value as VaultSecurityConfig | undefined) || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearVaultConfig(): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await db.kv.delete(VAULT_CONFIG_KV_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+

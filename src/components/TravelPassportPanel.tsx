@@ -10,6 +10,7 @@ import {
   HardDrive,
   ImagePlus,
   Layers,
+  Lock,
   MapPin,
   Navigation,
   Pencil,
@@ -128,6 +129,7 @@ export interface TravelPassportPanelProps {
   onOpenGlobeFootprint?: () => void;
   onOpenPhotoDiscovery?: () => void;
   onStartTripReplay?: () => void;
+  onOpenVault?: () => void;
   onImportMemoriesArchive?: (targetTripId: string, merged: ImportMemoriesZipResult) => void;
   onSelectTrip?: (tripId: string) => void;
   onPruneOrphanMedia?: () => void | Promise<unknown>;
@@ -626,6 +628,7 @@ export default function TravelPassportPanel({
   onOpenGlobeFootprint,
   onOpenPhotoDiscovery,
   onStartTripReplay,
+  onOpenVault,
   onImportMemoriesArchive,
   onSelectTrip,
   onPruneOrphanMedia,
@@ -975,6 +978,24 @@ export default function TravelPassportPanel({
               <Share2 size={12} />
               <span>{t(lang, 'shareCard.openBtn')}</span>
             </button>
+
+            {onOpenVault && (
+              <button
+                type="button"
+                id="passport-open-vault-btn"
+                className="btn btn-xs"
+                style={{
+                  background: 'rgba(16,185,129,0.22)',
+                  color: '#ecfdf5',
+                  borderColor: 'rgba(167,243,208,0.45)',
+                  fontWeight: 700,
+                }}
+                onClick={() => onOpenVault()}
+              >
+                <Lock size={12} />
+                <span>{t(lang, 'vault.openBtn')}</span>
+              </button>
+            )}
 
             {onStartTripReplay && (
               <button

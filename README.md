@@ -2,11 +2,17 @@
 
 [![Deploy to GitHub Pages](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dicky818/Travel_Webapp-/actions/workflows/deploy.yml)
 
-**Global Travel Pro (`v4.1.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
+**Global Travel Pro (`v4.2.0`)**（前身 JP Travel Pro）是一款純前端 **Local-First** 全球旅遊規劃與數位護照 Web App（保留日本深度加速模式：全日本 89.3 萬離線 OSM POI 與全國鐵道圖層），免伺服器、免 API Key 即可於 GitHub Pages 運行：
 
 - **Live Demo (GitHub Pages)**: `https://dicky818.github.io/Travel_Webapp-/`
 
-## 最新版本更新 (`v4.1.0` · 2027-01-01)
+## 最新版本更新 (`v4.2.0` · 2027-01-02)
+
+- **(`v4.2.0`) Now Mode 旅途中當下儀表板（`NowModePanel`）**：TopBar 常駐「當下」入口＋手機更多選單＋旅程期間自動彈出頂部提示橫幅（出發前自動顯示倒數天數與 Day 1 模擬預覽）；一屏整合進行中／下一站倒數、Google／Apple Maps 一鍵步行導航、降雨提醒與雨天 Plan B 切換、現場小匯率換算、今日航班與加密證件夾入口，以及當地一鍵撥號 SOS 緊急救援條。
+- **(`v4.2.0`) 智慧行程診斷、2-opt TSP 順路優化與雨天 Plan B**：100% 離線自動偵測每日交通時間緊張、時間重疊及選填開關門時間（`openTime`／`closeTime`）風險；內建**首尾景點鎖定 2-opt 單日順路優化器**（顯示節省公里數與路線預覽，確認套用後支援 `⌘Z` 復原）；支援每日**☔ 雨天 Plan B** 一鍵切換室內備案，同步替換行程卡片、地圖標記與真實路線。
+- **(`v4.2.0`) AES-GCM 256 離線旅遊保險庫（`VaultModal`）**：擴充 Dexie `version(2)` 獨立 `vaultDocs` 表，分類收納登機證、酒店憑證、交通票券、門票 QR、旅遊保險與護照簽證（圖片壓縮＋原生 PDF 檢視＋純白全螢幕高對比掃碼模式）；可選啟用 6 位數 PIN（Web Crypto PBKDF2-SHA256 + AES-GCM-256）與一次性 12 位復原金鑰及 5 分鐘閒置自動上鎖；嚴格排除於一般 JSON 與 `.gtp-memories.zip` 之外，並提供獨立密碼加密 `.gtp-vault` 匯出匯入，同步新增專案 Skill `travel-vault-security`。
+
+## 先前版本 (`v4.1.0` · 2027-01-01)
 
 - **(`v4.1.0`) 原生暗黑模式 & OpenFreeMap Dark 夜間底圖**：系統性將全站 360+ 處硬編碼色碼清算為語義 CSS Variables（`src/styles/index.css`），支援 `System / Light / Dark` 三態切換、防閃白啟動腳本、`<meta name="theme-color">` 與 Chart.js 同步配色，並新增免 Key **OpenFreeMap Dark** 夜間底圖自動聯動。
 - **(`v4.1.0`) `⌘K / Ctrl+K` 全域快速指令列 & `⌘Z / ⌘⇧Z` 30 步復原**：手機／桌面均可一鍵啟動 `CommandPaletteModal`，支援秒搜景點、5,341 全球機場、203 國指南、所有功能與即時 22 幣別匯率算式（如 `5000 JPY`、`120 EUR to HKD`）；所有旅程變更皆支援 30 步記憶體 Undo/Redo 與 Toast 撤銷提示。

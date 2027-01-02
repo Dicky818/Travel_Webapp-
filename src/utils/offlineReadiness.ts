@@ -10,7 +10,7 @@ import { loadNationwideRailways } from '../services/japanRailService';
 import { buildLegCacheKey, fetchDayRealRoutes, isRoutableMode } from '../services/routingApi';
 import { fetchJapanWeather } from '../services/weatherApi';
 import type { Trip } from '../types/travel';
-import { getAllCachedRoutes, getMediaStorageStats } from './db';
+import { getAllCachedRoutes, getMediaStorageStats, listVaultDocs } from './db';
 
 export type OfflineCheckStatus = 'ready' | 'partial' | 'missing';
 
@@ -31,6 +31,7 @@ export interface OfflineReadinessReport {
   totalRoutableLegs: number;
   cachedRoutableLegs: number;
   boardingPassCount: number;
+  vaultDocCount: number;
   mediaCount: number;
   items: OfflineCheckItem[];
 }
@@ -95,10 +96,11 @@ export async function inspectOfflineReadiness(
   const countryCode = String(trip?.country || 'JP').toUpperCase();
   const isJapan = countryCode === 'JP';
 
-  const [cachedRoutes, mediaStats, cachedTileCount, hasGlobalGuideCache, hasAirportsCache, hasRailCache] =
+  const [cachedRoutes, mediaStats, vaultDocs, cachedTileCount, hasGlobalGuideCache, hasAirportsCache, hasRailCache] =
     await Promise.all([
       getAllCachedRoutes().catch(() => ({})),
       getMediaStorageStats().catch(() => ({ count: 0, totalBytes: 0 })),
+      listVaultDocs().catch(() => []),
       countCacheEntries('jp-basemap-tiles-v1'),
       hasCacheMatching('global-travel-data-v1', /global-emergency|culture-/i),
       hasCacheMatching('global-travel-data-v1', /global-airports/i),
@@ -127,6 +129,7 @@ export async function inspectOfflineReadiness(
   const transportReady = Boolean(options?.preloadedTransport || (hasAirportsCache && hasRailCache));
 
   const boardingPassCount = (trip?.flights || []).filter((f) => Boolean(f.boardingPassMediaId)).length;
+  const vaultDocCount = vaultDocs.length;
 
   const guideStatus: OfflineCheckStatus = guideReady ? 'ready' : isTier1CultureCountry(countryCode) ? 'partial' : 'missing';
   const transportStatus: OfflineCheckStatus = transportReady ? 'ready' : hasAirportsCache ? 'partial' : 'missing';
@@ -138,7 +141,7 @@ export async function inspectOfflineReadiness(
         ? 'partial'
         : 'missing';
   const mediaTilesStatus: OfflineCheckStatus =
-    cachedTileCount > 0 || mediaStats.count > 0 || boardingPassCount > 0 ? 'ready' : 'partial';
+    cachedTileCount > 0 || mediaStats.count > 0 || boardingPassCount > 0 || vaultDocCount > 0 ? 'ready' : 'partial';
 
   const items: OfflineCheckItem[] = [
     {
@@ -164,7 +167,7 @@ export async function inspectOfflineReadiness(
     {
       id: 'mediaTiles',
       status: mediaTilesStatus,
-      detail: `${mediaStats.count} media · ${boardingPassCount} BP · ${cachedTileCount} tiles`,
+      detail: `${vaultDocCount} vault · ${boardingPassCount} BP · ${mediaStats.count} media · ${cachedTileCount} tiles`,
     },
   ];
 
@@ -185,6 +188,7 @@ export async function inspectOfflineReadiness(
     totalRoutableLegs,
     cachedRoutableLegs,
     boardingPassCount,
+    vaultDocCount,
     mediaCount: mediaStats.count,
     items,
   };

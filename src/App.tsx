@@ -54,6 +54,9 @@ import {
   subscribeSystemThemeChange,
   type ResolvedTheme,
 } from './utils/theme';
+import { Radio, X } from 'lucide-react';
+import { getEffectiveTripForPlanB } from './utils/itineraryDiagnostics';
+import { computeNowModeState } from './utils/nowModeEngine';
 import { getDefaultCurrencyForCountry } from './utils/tripImporter';
 import { buildUrlWithQueryState, parseUrlQueryState } from './utils/urlState';
 
@@ -64,6 +67,7 @@ const DestinationGuidePanel = lazy(() => import('./components/DestinationGuidePa
 const ExpensesPanel = lazy(() => import('./components/ExpensesPanel'));
 const GourmetPanel = lazy(() => import('./components/GourmetPanel'));
 const JapanRailPanel = lazy(() => import('./components/JapanRailPanel'));
+const NowModePanel = lazy(() => import('./components/NowModePanel'));
 const PackingPanel = lazy(() => import('./components/PackingPanel'));
 const SummaryPanel = lazy(() => import('./components/SummaryPanel'));
 const ToolsPanel = lazy(() => import('./components/ToolsPanel'));
@@ -81,6 +85,7 @@ const ShareTripModal = lazy(() => import('./components/ShareTripModal'));
 const StopEditorModal = lazy(() => import('./components/StopEditorModal'));
 const TripFormModal = lazy(() => import('./components/TripFormModal'));
 const TripVersionDrawer = lazy(() => import('./components/TripVersionDrawer'));
+const VaultModal = lazy(() => import('./components/VaultModal'));
 
 interface PrefillExpenseDraft {
   desc: string;
@@ -163,6 +168,9 @@ export default function App() {
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [offlineCheckerOpen, setOfflineCheckerOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState<boolean>(() => Boolean(initialQuery.openVault));
+  const [planBDayIds, setPlanBDayIds] = useState<Record<string, boolean>>({});
+  const [nowBannerDismissed, setNowBannerDismissed] = useState(false);
   const [quickShareOpen, setQuickShareOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [photoDiscoveryOpen, setPhotoDiscoveryOpen] = useState(false);
@@ -329,6 +337,7 @@ export default function App() {
     const onPopState = (): void => {
       const q = parseUrlQueryState(window.location.search);
       if (q.tab) setActiveTab(q.tab);
+      if (q.openVault) setVaultOpen(true);
       if (q.dayIndex !== undefined) setActiveDayIndex(q.dayIndex);
       if (q.airport) {
         setSelectedAirportCode(q.airport);
@@ -344,6 +353,11 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  useEffect(() => {
+    setPlanBDayIds({});
+    setNowBannerDismissed(false);
+  }, [activeTrip?.id]);
 
   const notify = useCallback((msg: string, allowUndo = false) => {
     setToast({ msg, allowUndo });
@@ -363,6 +377,53 @@ export default function App() {
       }));
     },
     [recordUndoPoint],
+  );
+
+  const handleTogglePlanBDay = useCallback(
+    (dayId: string) => {
+      setPlanBDayIds((prev) => {
+        const nextVal = !prev[dayId];
+        notify(t(lang, nextVal ? 'planB.enabledToast' : 'planB.disabledToast'));
+        return { ...prev, [dayId]: nextVal };
+      });
+    },
+    [lang, notify],
+  );
+
+  const handleApplyOptimizedDayOrder = useCallback(
+    (dIdx: number, orderedStopIds: string[]) => {
+      if (!orderedStopIds.length) return;
+      updateActiveTrip((tr) => ({
+        ...tr,
+        days: (tr.days || []).map((day, idx) => {
+          if (idx !== dIdx) return day;
+          const byId = new Map((day.stops || []).map((s) => [s.id, s]));
+          const reordered: Stop[] = [];
+          const seen = new Set<string>();
+          for (const id of orderedStopIds) {
+            const found = byId.get(id);
+            if (found && !seen.has(id)) {
+              reordered.push(found);
+              seen.add(id);
+            }
+          }
+          for (const s of day.stops || []) {
+            if (!seen.has(s.id)) reordered.push(s);
+          }
+          return { ...day, stops: reordered };
+        }),
+      }));
+      notify(t(lang, 'diag.optimizeAppliedToast'), true);
+    },
+    [lang, notify, updateActiveTrip],
+  );
+
+  const nowOverview = useMemo(() => computeNowModeState(activeTrip), [activeTrip]);
+  const isInTrip = nowOverview.phase === 'in_trip';
+
+  const mapTrip = useMemo(
+    () => getEffectiveTripForPlanB(activeTrip, planBDayIds),
+    [activeTrip, planBDayIds],
   );
 
   const handleUndo = useCallback(() => {
@@ -440,7 +501,7 @@ export default function App() {
     routingDayIdx,
     setVisibleMapDayIndices,
     handleFetchDayRealRoutes,
-  } = useRealRoutes(activeTrip, activeDayIndex, lang, notify);
+  } = useRealRoutes(mapTrip ?? undefined, activeDayIndex, lang, notify);
 
   const expenseSummary = useMemo(
     () =>
@@ -625,6 +686,8 @@ export default function App() {
             onCycleTheme={handleCycleTheme}
             onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
+            onOpenVault={() => setVaultOpen(true)}
+            isInTrip={isInTrip}
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={handleUndo}
@@ -663,6 +726,41 @@ export default function App() {
             visitedCount={validVisitedGourmetIds.length}
           />
 
+          {isInTrip && activeTab !== 'now' && !nowBannerDismissed && (
+            <div id="now-mode-banner" className="now-mode-banner no-print" role="region">
+              <div className="now-mode-banner-left">
+                <Radio size={14} style={{ color: 'var(--live-green)', flexShrink: 0 }} />
+                <span>
+                  {t(lang, 'now.bannerText', {
+                    day: nowOverview.activeDayIndex + 1,
+                    title: activeTrip?.title || '',
+                  })}
+                </span>
+              </div>
+              <div className="now-mode-banner-actions">
+                <button
+                  type="button"
+                  id="now-mode-banner-enter-btn"
+                  className="btn btn-xs btn-live"
+                  onClick={() => {
+                    setActiveTab('now');
+                    setMobileView('panel');
+                  }}
+                >
+                  {t(lang, 'now.bannerEnterBtn')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  aria-label={t(lang, 'common.close')}
+                  onClick={() => setNowBannerDismissed(true)}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+          )}
+
           <main className="workspace-split">
             <section
               id="main-content"
@@ -677,6 +775,9 @@ export default function App() {
                   onSelectDayIndex={setActiveDayIndex}
                   selectedStopId={selectedStopId}
                   ratesFromHkd={effectiveRates}
+                  planBDayIds={planBDayIds}
+                  onTogglePlanBDay={handleTogglePlanBDay}
+                  onApplyOptimizedDayOrder={handleApplyOptimizedDayOrder}
                   onAddDay={() =>
                     updateActiveTrip((tr) => ({
                       ...tr,
@@ -799,6 +900,35 @@ export default function App() {
               )}
 
               <Suspense fallback={<PanelSkeleton />}>
+                {activeTab === 'now' && (
+                  <NowModePanel
+                    lang={lang}
+                    trip={activeTrip}
+                    weather={weather}
+                    effectiveRates={effectiveRates}
+                    baseCurrency={appState.baseCurrency || 'HKD'}
+                    planBDayIds={planBDayIds}
+                    onTogglePlanBDay={handleTogglePlanBDay}
+                    onLocateStop={(dIdx, stop) => {
+                      setSelectedStopId(stop.id);
+                      setActiveDayIndex(dIdx);
+                      setFocusTarget({ lat: Number(stop.lat), lng: Number(stop.lng), zoom: 15, nonce: Date.now() });
+                      if (window.innerWidth <= 820) setMobileView('map');
+                    }}
+                    onOpenVault={() => setVaultOpen(true)}
+                    onOpenEmergencyGuide={() => {
+                      setGuideSubTab('emergency');
+                      setActiveTab('guide');
+                      setMobileView('panel');
+                    }}
+                    onOpenAviation={() => {
+                      setAviationSubTab('flights');
+                      setActiveTab('aviation');
+                      setMobileView('panel');
+                    }}
+                  />
+                )}
+
                 {activeTab === 'aviation' && (
                   <AviationHubPanel
                     lang={lang}
@@ -1062,6 +1192,7 @@ export default function App() {
                       setReplayActive(true);
                       if (window.innerWidth <= 820) setMobileView('map');
                     }}
+                    onOpenVault={() => setVaultOpen(true)}
                     onImportMemoriesArchive={(targetTripId, merged) => {
                       const tid = targetTripId || activeTrip?.id;
                       if (!tid || !merged) return;
@@ -1151,7 +1282,7 @@ export default function App() {
               <Suspense fallback={<PanelSkeleton compact />}>
                 <JapanMapCanvas
                   lang={lang}
-                  trip={activeTrip}
+                  trip={mapTrip}
                   activeDayIndex={activeDayIndex}
                   selectedStopId={selectedStopId}
                   focusTarget={focusTarget}
@@ -1248,6 +1379,7 @@ export default function App() {
             themeMode={themeMode}
             onCycleTheme={handleCycleTheme}
             onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
+            onOpenVault={() => setVaultOpen(true)}
             onSelectMobileView={setMobileView}
             onSelectTab={setActiveTab}
             onOpenSnapshots={() => setSnapshotsOpen(true)}
@@ -1439,6 +1571,7 @@ export default function App() {
                 onNewTrip={() => setTripModal({ open: true, mode: 'new' })}
                 onOpenSnapshots={() => setSnapshotsOpen(true)}
                 onOpenOfflineChecker={() => setOfflineCheckerOpen(true)}
+                onOpenVault={() => setVaultOpen(true)}
                 onOpenShareTrip={() => setQuickShareOpen(true)}
                 onExportJson={() => exportStateAsJson(appState)}
                 onToggleGlobe={() => {
@@ -1454,6 +1587,16 @@ export default function App() {
                   setReplayActive(true);
                   if (window.innerWidth <= 820) setMobileView('map');
                 }}
+              />
+            )}
+
+            {vaultOpen && (
+              <VaultModal
+                open={vaultOpen}
+                onClose={() => setVaultOpen(false)}
+                lang={lang}
+                activeTrip={activeTrip}
+                onNotify={notify}
               />
             )}
 

@@ -2,6 +2,7 @@ import type { ActiveTabId } from '../types/travel';
 
 export const VALID_URL_TABS: readonly ActiveTabId[] = [
   'itinerary',
+  'now',
   'aviation',
   'guide',
   'gourmet',
@@ -20,6 +21,7 @@ export interface UrlQueryState {
   dayIndex?: number;
   country?: string;
   airport?: string;
+  openVault?: boolean;
   shareTitle?: string;
   shareText?: string;
   shareUrl?: string;
@@ -57,6 +59,10 @@ export function parseUrlQueryState(search: string): UrlQueryState {
   const rawAirport = (params.get('airport') || '').trim().toUpperCase();
   if (/^[A-Z]{3}$/.test(rawAirport)) {
     out.airport = rawAirport;
+  }
+
+  if (params.get('vault') === '1' || params.get('vault') === 'true') {
+    out.openVault = true;
   }
 
   const shareTitle = (params.get('share_title') || '').trim();

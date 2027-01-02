@@ -27,6 +27,11 @@ description: Engineering standards introduced in Global Travel Pro v4.0.0 — St
 `typecheck → lint → check:i18n → test → build` in `.github/workflows/deploy.yml`. Playwright desktop 1280×800 + mobile cold-start 390×844 runs locally before each release.
 
 ## 6. Dark Mode, Accessibility & Bundle Discipline (`v4.1.0`)
-- Never hardcode light surface/border/text hexes in JSX; use semantic `var(--*)` tokens from `src/styles/index.css` (intentional exceptions: WebGL/MapLibre paint expressions, Chart.js dataset palette colors, QR scanner white quiet zones, and permanently dark-navy passport hero cover).
+- Never hardcode light surface/border/text hexes in JSX; use semantic `var(--*)` tokens from `src/styles/index.css` (intentional exceptions: WebGL/MapLibre paint expressions, Chart.js dataset palette colors, QR scanner white quiet zones, SOS emergency solid buttons, and permanently dark-navy passport hero cover).
 - Every Portal modal/drawer MUST use `useDialogA11y(open, onClose, dialogRef)` with `role="dialog" aria-modal="true" tabIndex={-1}` and localized `aria-label` on icon-only close buttons.
 - Keep `APP_VERSION` in `src/data/appVersion.ts` (never import `src/data/changelogData.ts` from eager shell components) so main `index-*.js` stays under **650 KB** uncompressed.
+
+## 7. Travel Vault Cryptography & Isolation (`v4.2.0`, see `travel-vault-security`)
+- Sensitive travel documents (`VaultModal.tsx`, `src/utils/vaultCrypto.ts`) MUST live exclusively in Dexie `version(2)` table `vaultDocs` (config under `kv` key `vault_config_v1`) and MUST NEVER be serialized into `exportStateAsJson`, `#share=` trip URLs, GitHub CRDT sync, or `.gtp-memories.zip`.
+- Optional 6-digit PIN encryption uses Web Crypto `PBKDF2-SHA256` (120,000 iterations) wrapping a random 256-bit Master DEK (`AES-GCM-256`) under both PIN and a one-time 12-char Recovery Key (`XXXX-XXXX-XXXX`). Never persist plaintext PINs or raw DEKs to storage; enforce idle auto-lock when unlocked.
+- Use `Uint8Array<ArrayBuffer>` (not bare `Uint8Array`) for Web Crypto inputs under strict TypeScript 7 (`tsgo`/DOM libs) and avoid leading underscores in runtime property names (oxlint `no-underscore-dangle`).

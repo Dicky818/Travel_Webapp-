@@ -1777,12 +1777,15 @@ a.btn-primary {
     font-size: 13.5px;
   }
   .trip-switcher-label {
-    max-width: 112px;
+    max-width: 92px;
   }
   .nav-tab {
-    padding: 5px 8px;
+    padding: 5px 6px;
     gap: 4px;
     font-size: 11.5px;
+  }
+  .topbar-actions {
+    gap: 4px;
   }
 }
 
@@ -2611,6 +2614,104 @@ textarea:focus-visible,
   }
 }
 
+/* ===== v4.2.0 Now Mode, Smart Diagnostics, Plan B & Travel Vault ===== */
+.nav-tab-now {
+  color: var(--live-green-text);
+  border: 1px solid transparent;
+}
+
+.nav-tab-now.active {
+  background: var(--live-green-bg);
+  color: var(--live-green-text);
+  border-color: var(--live-green-border);
+}
+
+.now-mode-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--live-green-bg);
+  border-bottom: 1px solid var(--live-green-border);
+  color: var(--live-green-text);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.now-mode-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.now-mode-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.diag-issues-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.diag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.diag-chip-error {
+  background: var(--danger-red-bg);
+  border-color: var(--danger-red-border);
+  color: var(--danger-red-text);
+}
+
+.diag-chip-warn {
+  background: var(--warn-amber-bg);
+  border-color: var(--warn-amber-border);
+  color: var(--warn-amber-text);
+}
+
+.optimize-preview-card {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planb-btn-active {
+  background: var(--purple-bg) !important;
+  border-color: var(--purple-border) !important;
+  color: var(--purple-text) !important;
+  font-weight: 700;
+}
+
+.vault-doc-row {
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vault-doc-row:hover {
+  border-color: var(--border-strong) !important;
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2627,6 +2728,7 @@ textarea:focus-visible,
 @media print {
   .topbar,
   .kpi-strip,
+  .now-mode-banner,
   .map-pane,
   .mobile-bottom-nav,
   .no-print {

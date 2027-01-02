@@ -6,11 +6,13 @@ import {
   Compass,
   FileSpreadsheet,
   History,
+  Lock,
   Map,
   Monitor,
   Moon,
   MoreHorizontal,
   Plane,
+  Radio,
   ShieldCheck,
   Sparkles,
   Stamp,
@@ -25,6 +27,7 @@ import type { ActiveTabId, LangCode, MobileViewMode, ThemeMode } from '../types/
 import { t } from '../utils/i18n';
 
 const MORE_DRAWER_TABS: readonly ActiveTabId[] = [
+  'now',
   'passport',
   'gourmet',
   'expenses',
@@ -41,6 +44,7 @@ export interface MobileBottomNavProps {
   themeMode: ThemeMode;
   onCycleTheme: () => void;
   onOpenOfflineChecker: () => void;
+  onOpenVault: () => void;
   onSelectMobileView: (view: MobileViewMode) => void;
   onSelectTab: (tabId: ActiveTabId) => void;
   onOpenSnapshots: () => void;
@@ -54,6 +58,7 @@ export default function MobileBottomNav({
   themeMode,
   onCycleTheme,
   onOpenOfflineChecker,
+  onOpenVault,
   onSelectMobileView,
   onSelectTab,
   onOpenSnapshots,
@@ -105,6 +110,29 @@ export default function MobileBottomNav({
             </div>
             <div className="drawer-body">
               <div className="grid-2">
+                <button
+                  type="button"
+                  id="mobile-more-now-btn"
+                  className={`btn ${isTab('now') ? 'btn-primary' : ''}`}
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => openPanelTab('now')}
+                >
+                  <Radio size={16} style={{ color: isTab('now') ? '#ffffff' : 'var(--live-green)' }} />
+                  <span>{t(lang, 'nav.now')}</span>
+                </button>
+                <button
+                  type="button"
+                  id="mobile-more-vault-btn"
+                  className="btn"
+                  style={{ padding: '12px 10px', justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onOpenVault();
+                  }}
+                >
+                  <Lock size={16} style={{ color: 'var(--warn-amber)' }} />
+                  <span>{t(lang, 'vault.menuBtn')}</span>
+                </button>
                 <button
                   type="button"
                   id="mobile-more-passport-btn"

@@ -9,11 +9,13 @@ import {
   FileSpreadsheet,
   Globe,
   History,
+  Lock,
   MapPin,
   Moon,
   Plane,
   Play,
   Plus,
+  Radio,
   Redo2,
   Search,
   Share2,
@@ -65,6 +67,7 @@ export interface CommandPaletteModalProps {
   onNewTrip: () => void;
   onOpenSnapshots: () => void;
   onOpenOfflineChecker: () => void;
+  onOpenVault: () => void;
   onOpenShareTrip: () => void;
   onExportJson: () => void;
   onToggleGlobe: () => void;
@@ -93,6 +96,7 @@ export default function CommandPaletteModal({
   onNewTrip,
   onOpenSnapshots,
   onOpenOfflineChecker,
+  onOpenVault,
   onOpenShareTrip,
   onExportJson,
   onToggleGlobe,
@@ -138,6 +142,8 @@ export default function CommandPaletteModal({
 
   const navAndActionItems = useMemo<CommandSearchItem[]>(() => {
     const items: CommandSearchItem[] = [
+      { id: 'nav:now', kind: 'nav', tab: 'now', title: t(lang, 'nav.now'), subtitle: t(lang, 'now.title'), badge: 'Live', keywords: 'now today live walk dashboard' },
+      { id: 'act:vault', kind: 'action', actionId: 'vault', title: t(lang, 'vault.menuBtn'), subtitle: t(lang, 'vault.subtitle'), badge: 'AES', keywords: 'vault pin ticket qr pdf boarding pass passport' },
       { id: 'nav:itinerary', kind: 'nav', tab: 'itinerary', title: t(lang, 'nav.itinerary'), badge: 'Tab', keywords: 'schedule timeline plan day' },
       { id: 'nav:aviation', kind: 'nav', tab: 'aviation', title: t(lang, 'nav.aviation'), badge: 'Tab', keywords: 'flight airport radar iata' },
       { id: 'nav:guide', kind: 'nav', tab: 'guide', title: t(lang, 'nav.guide'), badge: 'Tab', keywords: 'sos emergency police phrase culture' },
@@ -149,7 +155,7 @@ export default function CommandPaletteModal({
       { id: 'nav:rail', kind: 'nav', tab: 'rail', title: t(lang, 'nav.rail'), badge: 'JP', keywords: 'jr shinkansen train station' },
       { id: 'nav:summary', kind: 'nav', tab: 'summary', title: t(lang, 'nav.summary'), badge: 'Tab', keywords: 'pdf ics export overview' },
       { id: 'act:offline', kind: 'action', actionId: 'offline', title: t(lang, 'offline.menuBtn'), subtitle: t(lang, 'offline.subtitle'), badge: 'PWA', keywords: 'offline readiness preload cache' },
-      { id: 'act:theme-dark', kind: 'action', actionId: 'theme:dark', title: `${t(lang, 'theme.label')}: ${t(lang, 'theme.dark')}`, badge: themeMode === 'dark' ? '✓' : 'Dark', keywords: 'dark mode night carto' },
+      { id: 'act:theme-dark', kind: 'action', actionId: 'theme:dark', title: `${t(lang, 'theme.label')}: ${t(lang, 'theme.dark')}`, badge: themeMode === 'dark' ? '✓' : 'Dark', keywords: 'dark mode night' },
       { id: 'act:theme-light', kind: 'action', actionId: 'theme:light', title: `${t(lang, 'theme.label')}: ${t(lang, 'theme.light')}`, badge: themeMode === 'light' ? '✓' : 'Light', keywords: 'light mode day' },
       { id: 'act:theme-system', kind: 'action', actionId: 'theme:system', title: `${t(lang, 'theme.label')}: ${t(lang, 'theme.system')}`, badge: themeMode === 'system' ? '✓' : 'Auto', keywords: 'system auto theme' },
       { id: 'act:new-trip', kind: 'action', actionId: 'new-trip', title: t(lang, 'trip.newTrip'), keywords: 'create trip' },
@@ -226,6 +232,9 @@ export default function CommandPaletteModal({
       return;
     }
     switch (item.actionId) {
+      case 'vault':
+        onOpenVault();
+        break;
       case 'offline':
         onOpenOfflineChecker();
         break;
@@ -272,6 +281,7 @@ export default function CommandPaletteModal({
     if (item.kind === 'trip') return <Globe size={15} />;
     if (item.kind === 'airport') return <Plane size={15} />;
     if (item.kind === 'country') return <Compass size={15} />;
+    if (item.tab === 'now') return <Radio size={15} />;
     if (item.tab === 'itinerary') return <Calendar size={15} />;
     if (item.tab === 'aviation') return <Plane size={15} />;
     if (item.tab === 'guide') return <Compass size={15} />;
@@ -282,6 +292,7 @@ export default function CommandPaletteModal({
     if (item.tab === 'tools') return <Coins size={15} />;
     if (item.tab === 'rail') return <TrainFront size={15} />;
     if (item.tab === 'summary') return <FileSpreadsheet size={15} />;
+    if (item.actionId === 'vault') return <Lock size={15} />;
     if (item.actionId === 'offline') return <ShieldCheck size={15} />;
     if (item.actionId === 'theme:dark') return <Moon size={15} />;
     if (item.actionId === 'theme:light') return <Sun size={15} />;

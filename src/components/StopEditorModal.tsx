@@ -47,6 +47,14 @@ export default function StopEditorModal({
   const [stayMin, setStayMin] = useState<number | string>(60);
   const [estJpy, setEstJpy] = useState<number | string>(0);
   const [bookingCode, setBookingCode] = useState('');
+  const [openTime, setOpenTime] = useState('');
+  const [closeTime, setCloseTime] = useState('');
+  const [planBOpen, setPlanBOpen] = useState(false);
+  const [planBName, setPlanBName] = useState('');
+  const [planBCategory, setPlanBCategory] = useState('sight');
+  const [planBLat, setPlanBLat] = useState('');
+  const [planBLng, setPlanBLng] = useState('');
+  const [planBNotes, setPlanBNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [highlights, setHighlights] = useState('');
   const [lat, setLat] = useState<number | string>(35.6812);
@@ -70,6 +78,15 @@ export default function StopEditorModal({
       setStayMin(initialStop.stayMin ?? 60);
       setEstJpy(initialStop.estJpy ?? 0);
       setBookingCode(initialStop.bookingCode || '');
+      setOpenTime(initialStop.openTime || '');
+      setCloseTime(initialStop.closeTime || '');
+      const pb = initialStop.planB || null;
+      setPlanBOpen(Boolean(pb?.name));
+      setPlanBName(pb?.name || '');
+      setPlanBCategory(pb?.category || initialStop.category || 'sight');
+      setPlanBLat(pb?.lat !== undefined ? String(pb.lat) : '');
+      setPlanBLng(pb?.lng !== undefined ? String(pb.lng) : '');
+      setPlanBNotes(pb?.notes || '');
       const rawNotes = initialStop.notes || '';
       setNotes(rawNotes ? formatNoteToMultilineText(rawNotes) : '');
       setHighlights(initialStop.highlights || '');
@@ -82,6 +99,14 @@ export default function StopEditorModal({
       setStayMin(60);
       setEstJpy(0);
       setBookingCode('');
+      setOpenTime('');
+      setCloseTime('');
+      setPlanBOpen(false);
+      setPlanBName('');
+      setPlanBCategory('sight');
+      setPlanBLat('');
+      setPlanBLng('');
+      setPlanBNotes('');
       setNotes('');
       setHighlights('');
       setLat(35.6812);
@@ -164,6 +189,9 @@ export default function StopEditorModal({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
+    const cleanPlanBName = planBName.trim();
+    const parsedPbLat = planBLat.trim() !== '' && Number.isFinite(Number(planBLat)) ? Number(planBLat) : undefined;
+    const parsedPbLng = planBLng.trim() !== '' && Number.isFinite(Number(planBLng)) ? Number(planBLng) : undefined;
     onSave(targetDayIndex, {
       id: initialStop?.id || `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: name.trim(),
@@ -172,6 +200,17 @@ export default function StopEditorModal({
       stayMin: Math.max(5, Number(stayMin) || 60),
       estJpy: Math.max(0, Number(estJpy) || 0),
       bookingCode: bookingCode.trim(),
+      openTime: openTime.trim() || undefined,
+      closeTime: closeTime.trim() || undefined,
+      planB: cleanPlanBName
+        ? {
+            name: cleanPlanBName,
+            category: planBCategory,
+            lat: parsedPbLat,
+            lng: parsedPbLng,
+            notes: planBNotes.trim() || undefined,
+          }
+        : null,
       notes: notes.trim(),
       highlights: highlights.trim(),
       lat: Number(lat),
@@ -369,14 +408,128 @@ export default function StopEditorModal({
               </button>
             </div>
 
-            <div>
-              <label className="form-label">{t(lang, 'itinerary.editor.booking')}</label>
-              <input
-                className="input"
-                value={bookingCode}
-                onChange={(e) => setBookingCode(e.target.value)}
-                placeholder="SKY-44820"
-              />
+            <div className="grid-2">
+              <div>
+                <label className="form-label">{t(lang, 'itinerary.editor.booking')}</label>
+                <input
+                  className="input"
+                  value={bookingCode}
+                  onChange={(e) => setBookingCode(e.target.value)}
+                  placeholder="SKY-44820"
+                />
+              </div>
+              <div className="grid-2">
+                <div>
+                  <label className="form-label">{t(lang, 'diag.openTimeLabel')}</label>
+                  <input
+                    id="stop-open-time-input"
+                    type="time"
+                    className="input num"
+                    value={openTime}
+                    onChange={(e) => setOpenTime(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">{t(lang, 'diag.closeTimeLabel')}</label>
+                  <input
+                    id="stop-close-time-input"
+                    type="time"
+                    className="input num"
+                    value={closeTime}
+                    onChange={(e) => setCloseTime(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Optional Rainy-Day Plan B Backup Stop */}
+            <div
+              className="panel-card"
+              style={{
+                background: 'var(--purple-bg)',
+                borderColor: 'var(--purple-border)',
+                padding: '9px 11px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--purple-text)' }}>
+                  ☔ {t(lang, 'planB.editorTitle')}
+                </span>
+                <button
+                  type="button"
+                  id="stop-planb-expand-btn"
+                  className="btn btn-xs"
+                  onClick={() => setPlanBOpen((v) => !v)}
+                >
+                  {planBOpen ? t(lang, 'planB.collapseBtn') : t(lang, 'planB.expandBtn')}
+                </button>
+              </div>
+              {planBOpen && (
+                <>
+                  <div className="grid-2">
+                    <div>
+                      <label className="form-label">{t(lang, 'planB.nameLabel')}</label>
+                      <input
+                        id="stop-planb-name-input"
+                        className="input"
+                        value={planBName}
+                        onChange={(e) => setPlanBName(e.target.value)}
+                        placeholder={t(lang, 'planB.namePlaceholder')}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t(lang, 'itinerary.editor.category')}</label>
+                      <select
+                        className="select"
+                        value={planBCategory}
+                        onChange={(e) => setPlanBCategory(e.target.value)}
+                      >
+                        {STOP_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {t(lang, `itinerary.cat.${cat}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid-2">
+                    <div>
+                      <label className="form-label">Plan B Lat ({t(lang, 'planB.optional')})</label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        className="input num"
+                        value={planBLat}
+                        onChange={(e) => setPlanBLat(e.target.value)}
+                        placeholder={String(lat)}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">Plan B Lng ({t(lang, 'planB.optional')})</label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        className="input num"
+                        value={planBLng}
+                        onChange={(e) => setPlanBLng(e.target.value)}
+                        placeholder={String(lng)}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">{t(lang, 'planB.notesLabel')}</label>
+                    <input
+                      className="input"
+                      value={planBNotes}
+                      onChange={(e) => setPlanBNotes(e.target.value)}
+                      placeholder={t(lang, 'planB.notesPlaceholder')}
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             <div>

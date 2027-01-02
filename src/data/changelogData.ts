@@ -25,6 +25,59 @@ export { APP_RELEASE_DATE, APP_VERSION };
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: 'v4.2.0',
+    date: '2027-01-02',
+    title: {
+      'zh-HK': '旅途中神隊友：Now Mode 當下儀表板、智慧行程診斷＋2-opt 順路優化＋雨天 Plan B、AES-GCM 256 離線保險庫',
+      en: 'On-Trip Superpowers: Now Mode Live Dashboard, Smart Diagnostics + 2-opt Route Optimizer + Rainy Plan B, and AES-GCM 256 Travel Vault',
+      ja: '旅先スーパー機能：Now Mode ライブダッシュボード・スマート行程診断＆2-opt順路最適化＆雨天プランB・AES-GCM 256 オフライン旅行金庫',
+      'zh-CN': '旅途中神队友：Now Mode 当下仪表板、智能行程诊断＋2-opt 顺路优化＋雨天 Plan B、AES-GCM 256 离线保险库',
+      ko: '여행 중 필수 기능: Now Mode 실시간 대시보드, 스마트 일정 진단 & 2-opt 동선 최적화 & 우천 Plan B, AES-GCM 256 오프라인 여행 금고',
+    },
+    items: [
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '推出 **Now Mode 旅途中當下儀表板（`NowModePanel`＋旅程進行中自動頂部橫幅＋出發前倒數／Day 1 模擬預覽）**：整合進行中與下一站倒數、Google／Apple Maps 一鍵步行導航、即時降雨提醒與雨天 Plan B 切換、現場小匯率換算器、今日航班與加密證件夾入口及當地一鍵撥號 SOS 條',
+          en: 'Added **Now Mode Live On-Trip Dashboard (`NowModePanel` + automatic in-trip banner + pre-trip countdown & Day 1 simulated preview)**: combines current/next stop progress, 1-tap Google/Apple Maps walking navigation, rain alert + Plan B shortcut, pocket FX converter, today’s flights, Vault shortcut, and 1-tap local emergency SOS strip',
+          ja: '**Now Mode 旅先ライブダッシュボード（`NowModePanel`・旅行中自動バナー・出発前カウントダウン＆模擬プレビュー）**を新搭載：現在/次のスポット、Google/Appleマップ徒歩ナビ、雨天アラート＆プランB切替、現地為替換算、本日のフライト＆旅行金庫ショートカット、現地SOSワンタップ発信を集約',
+          'zh-CN': '推出 **Now Mode 旅途中当下仪表板（`NowModePanel`＋旅程进行中自动顶部横幅＋出发前倒计时／Day 1 模拟预览）**：整合进行中与下一站倒计时、Google／Apple Maps 一键步行导航、实时降雨提醒与雨天 Plan B 切换、现场小汇率换算器、今日航班与加密证件夹入口及当地一键拨号 SOS 条',
+          ko: '**Now Mode 여행 중 실시간 대시보드(`NowModePanel` + 여행 중 자동 배너 + 출발 카운트다운 및 모의 미리보기)** 출시: 현재/다음 일정, 구글·애플 지도 도보 길안내, 우천 알림 및 Plan B 전환, 즉시 환율 계산기, 오늘의 항공편·여행 금고 바로가기, 현지 원탭 SOS 제공',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增**智慧行程診斷（距離／交通衝突、時間重疊與選填開關門時間預警）**、**首尾鎖定 2-opt TSP 單日順路優化器**（顯示節省公里數與路線預覽，套用後可 `⌘Z` 復原）及**單日雨天 Plan B 一鍵切換**（景點、備註、地圖標記與真實路線同步切換）',
+          en: 'Added **Smart Itinerary Diagnostics (distance/transit conflicts, schedule overlaps & optional opening/closing hours alerts)**, **Single-Day 2-opt TSP Route Optimizer** (locked start/end stops, km savings preview, undoable via `⌘Z`), and **Per-Day Rainy Plan B Toggle** syncing venue names, map pins, and real routing',
+          ja: '**スマート行程診断（移動時間不足・時刻重複・開閉店時間リスク検知）**、**始点・終点固定 2-opt TSP 1日順路最適化**（短縮距離プレビュー＋`⌘Z`で取消可能）、および**1日単位の雨天プランB切替**（スポット・地図ピン・ルート同期）を追加',
+          'zh-CN': '新增**智能行程诊断（距离／交通冲突、时间重叠与选填开关门时间预警）**、**首尾锁定 2-opt TSP 单日顺路优化器**（显示节省公里数与路线预览，应用后可 `⌘Z` 撤销）及**单日雨天 Plan B 一键切换**（景点、备注、地图标记与真实路线同步切换）',
+          ko: '**스마트 일정 진단(이동 시간 충돌·시간 중복·개폐장 시간 위험 감지)**, **출발/도착 고정 2-opt TSP 하루 동선 최적화**(단축 km 미리보기·`⌘Z` 실행 취소 지원), 지도 핀·경로와 동기화되는 **우천 Plan B 원탭 전환** 추가',
+        },
+      },
+      {
+        type: 'feat',
+        text: {
+          'zh-HK': '新增 **AES-GCM 256 離線旅遊保險庫（`VaultModal`＋Dexie `version(2)` 獨立 `vaultDocs` 表）**：支援 6 大證件分類（登機證／酒店／交通／門票 QR／保單／護照簽證）、圖片壓縮與原生 PDF 檢視、全螢幕純白高對比掃碼模式；選配 6 位 PIN（Web Crypto PBKDF2-SHA256＋AES-GCM）＋一次性 12 位復原金鑰＋5 分鐘閒置自動上鎖；嚴格隔離於一般 JSON／回憶包並支援獨立加密 `.gtp-vault` 匯出匯入',
+          en: 'Added **AES-GCM 256 Offline Travel Vault (`VaultModal` + Dexie `version(2)` isolated `vaultDocs` table)**: supports 6 document categories, image compression & native PDF viewing, full-screen pure-white high-contrast QR scan stage, optional 6-digit PIN (PBKDF2-SHA256 + AES-GCM) with one-time 12-char Recovery Key & 5-min idle auto-lock, strictly excluded from regular JSON / Memories ZIP with standalone encrypted `.gtp-vault` export/import',
+          ja: '**AES-GCM 256 オフライン旅行金庫（`VaultModal`＋Dexie `version(2)` 独立 `vaultDocs` テーブル）**を搭載：6カテゴリ書類管理・画像圧縮＆ネイティブPDF表示・全画面純白高コントラストQRスキャン、任意6桁PIN（PBKDF2-SHA256＋AES-GCM）＆12文字リカバリーキー＆5分自動ロック対応。通常JSON／思い出ZIPから完全分離し暗号化 `.gtp-vault` 出力に対応',
+          'zh-CN': '新增 **AES-GCM 256 离线旅游保险库（`VaultModal`＋Dexie `version(2)` 独立 `vaultDocs` 表）**：支持 6 大证件分类（登机牌／酒店／交通／门票 QR／保单／护照签证）、图片压缩与原生 PDF 查看、全屏纯白高对比扫码模式；选配 6 位 PIN（Web Crypto PBKDF2-SHA256＋AES-GCM）＋一次性 12 位恢复密钥＋5 分钟闲置自动上锁；严格隔离于普通 JSON／回忆包并支持独立加密 `.gtp-vault` 导出导入',
+          ko: '**AES-GCM 256 오프라인 여행 금고(`VaultModal` + Dexie `version(2)` 독립 `vaultDocs` 테이블)** 추가: 6종 서류 분류, 이미지 압축 및 기본 PDF 뷰어, 전체 화면 순백 고대비 QR 스캔, 선택형 6자리 PIN(PBKDF2-SHA256+AES-GCM)·일회용 12자리 복구 키·5분 유휴 자동 잠금, 일반 JSON/추억 ZIP 완전 격리 및 암호화 `.gtp-vault` 백업 지원',
+        },
+      },
+      {
+        type: 'improve',
+        text: {
+          'zh-HK': '升級 PWA 桌面長按捷徑（Now Mode / SOS 指南 / Vault / 記賬）、`?tab=now` 與 `?vault=1` Deep-Link、`⌘K` 快速入口、離線出發體檢納入保險庫文件計數，並擴充至 42 項 Vitest 單元測試（含真實 Web Crypto 加解密與 2-opt 驗證）',
+          en: 'Updated PWA shortcuts (Now Mode, SOS Guide, Travel Vault, Expenses), `?tab=now` & `?vault=1` deep-links, `⌘K` entries, Offline Readiness Vault doc counts, and expanded Vitest suite to 42 unit tests including live Web Crypto & 2-opt verification',
+          ja: 'PWAショートカット（Now Mode・SOS・金庫・家計簿）、`?tab=now`・`?vault=1` ディープリンク、`⌘K`コマンド、オフライン診断の金庫件数連携を更新し、Vitest を42件へ拡充',
+          'zh-CN': '升级 PWA 桌面长按快捷方式（Now Mode / SOS 指南 / Vault / 记账）、`?tab=now` 与 `?vault=1` Deep-Link、`⌘K` 快速入口、离线出发体检纳入保险库文件计数，并扩充至 42 项 Vitest 单元测试（含真实 Web Crypto 加解密与 2-opt 验证）',
+          ko: 'PWA 앱 바로가기(Now Mode·SOS·금고·가계부), `?tab=now`·`?vault=1` 딥링크, `⌘K` 항목 및 오프라인 준비 점검 금고 카운트 연동, Web Crypto·2-opt 포함 Vitest 42개 테스트로 확장',
+        },
+      },
+    ],
+  },
+  {
     version: 'v4.1.0',
     date: '2027-01-01',
     title: {

@@ -41,27 +41,27 @@
   ],
   "shortcuts": [
     {
+      "name": "Now Mode (On-Trip Dashboard)",
+      "short_name": "Now Mode",
+      "url": "./?tab=now",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Emergency SOS & Local Guide",
       "short_name": "SOS Guide",
       "url": "./?tab=guide",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "Travel Document Vault",
+      "short_name": "Vault",
+      "url": "./?vault=1",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Quick Expenses & Split",
       "short_name": "Expenses",
       "url": "./?tab=expenses",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Flights & Airports",
-      "short_name": "Flights",
-      "url": "./?tab=aviation",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Digital Travel Passport",
-      "short_name": "Passport",
-      "url": "./?tab=passport",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
