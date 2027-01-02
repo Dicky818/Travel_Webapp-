@@ -6,3 +6,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# On-demand Graphify local AST graph outputs
+graphify-out/
+.graphify/
